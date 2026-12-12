@@ -282,6 +282,7 @@ export function shouldReloadOnVisibilityWake(
  */
 export function usePlatformState() {
   const status = useConnectionStore((s) => s.status)
+  const monitorsHeartbeat = status === 'online' || status === 'reconnecting'
   const { client } = useXMPP()
   const { notifyIdle, notifyActive, autoAwayConfig } = useSystemState()
   const { connect: presenceConnect, disconnect: presenceDisconnect } = usePresence()
@@ -292,7 +293,7 @@ export function usePlatformState() {
   const lastActivityEventRef = useRef(0)
   const lastWakeTimeRef = useRef(0)
   const hiddenAtRef = useRef<number | null>(null)
-  const lastHeartbeatRef = useRef(Date.now())
+  const lastHeartbeatRef = useRef<number | null>(null)
   const sleepStartRef = useRef<number | null>(null)
   const statusRef = useRef(status)
   const osIdleUnavailableRef = useRef(false)
@@ -596,19 +597,19 @@ export function usePlatformState() {
   }, [client, shouldHandleWake, logEvent, maybeReloadOnLongWake])
 
   // ── Effect 3: Time-gap wake detection (JS heartbeat) ──────────────────────
-  // Also runs during 'reconnecting' status so we still update the heartbeat
-  // reference while the machine is retrying. We do NOT re-kick a wake while
-  // already reconnecting — the state machine owns that retry loop.
-
   useEffect(() => {
-    if (status !== 'online' && status !== 'reconnecting') return
+    if (!monitorsHeartbeat) return
     // A suspended app's timer gap is its time in the background, which the
     // return to the foreground (Effect 4) already handles.
     if (platform().suspendedInBackground) return
 
+    // Time on the sign-in screen is not a missed heartbeat. Keep measuring
+    // through reconnects, but start fresh after monitoring has stopped.
+    lastHeartbeatRef.current = Date.now()
+
     const checkForWake = () => {
       const now = Date.now()
-      const gap = now - lastHeartbeatRef.current
+      const gap = now - (lastHeartbeatRef.current ?? now)
       lastHeartbeatRef.current = now
 
       if (gap < SLEEP_THRESHOLD_MS) return
@@ -626,8 +627,9 @@ export function usePlatformState() {
 
     return () => {
       clearInterval(interval)
+      lastHeartbeatRef.current = null
     }
-  }, [status, shouldHandleWake, handleWakeFromSleep])
+  }, [monitorsHeartbeat, shouldHandleWake, handleWakeFromSleep])
 
   // ── Effect 4: Page visibility and window focus ──────────────────────────────
   // Runs during 'reconnecting' so window focus can still nudge a stalled
@@ -678,7 +680,7 @@ export function usePlatformState() {
 
       if (!shouldHandleWake('visibility')) return
 
-      const heartbeatGap = now - lastHeartbeatRef.current
+      const heartbeatGap = now - (lastHeartbeatRef.current ?? now)
       console.log(`[PlatformState] Page visible after ${Math.round(hiddenDuration / 1000)}s`)
 
       // If the hide was long enough to count as a real sleep on Tauri,
