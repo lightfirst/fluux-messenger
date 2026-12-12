@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { setPlatformForTesting } from '@/platform'
@@ -40,6 +42,30 @@ describe('Safari share-sheet link paste', () => {
         expect(fireEvent.paste(screen.getByPlaceholderText('Message'), { clipboardData })).toBe(allowsDefault)
       })
       expect(onFileSelect).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform()
+    }
+  })
+
+  it('selects one PNG and does not insert its accompanying URI on iOS', async () => {
+    const restorePlatform = setPlatformForTesting({ shell: 'mobile', os: 'ios' })
+    const onFileSelect = vi.fn()
+    try {
+      // WKWebView exposed this copied logo as image.png alongside the URI-list item.
+      const png = new Uint8Array(readFileSync(resolve(__dirname, '../../../../assets/readme/fluux-logo.png')))
+      const file = new File([png], 'image.png', { type: 'image/png' })
+      render(<MessageComposer placeholder="Message" onSend={vi.fn()} onFileSelect={onFileSelect} />)
+      await act(async () => {
+        expect(fireEvent.paste(screen.getByPlaceholderText('Message'), {
+          clipboardData: {
+            ...clipboardData,
+            files: [file],
+            items: [...clipboardData.items, { kind: 'file', type: file.type, getAsFile: () => file }],
+            types: ['Files', type],
+          },
+        })).toBe(false)
+      })
+      expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(file)
     } finally {
       restorePlatform()
     }
