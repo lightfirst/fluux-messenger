@@ -462,7 +462,7 @@ describe('usePlatformState', () => {
 
     const advanceClock = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
-    // FLM-1270: a signed-out wait is not a gap between active heartbeat checks.
+    // A signed-out wait is not a gap between active heartbeat checks.
     it.each(['disconnected', 'online'])('does not reload after a long signed-out wait (initially %s)', async (initialStatus) => {
       installTauriIpc()
       mockConnectionStatus.current = initialStatus
@@ -483,8 +483,8 @@ describe('usePlatformState', () => {
       expect(readReloadMarker()).toBe(0)
     })
 
-    // FLM-1270 control: the first tick must still measure time spent actively monitoring,
-    // even if the existing connection recovered between arming and that tick.
+    // The first tick must still measure time spent actively monitoring, even if the
+    // existing connection recovered between arming and that tick.
     it.each(['online', 'reconnecting'])('reloads after an active gap before the first tick (initially %s)', async (initialStatus) => {
       installTauriIpc()
       mockConnectionStatus.current = initialStatus
@@ -498,6 +498,28 @@ describe('usePlatformState', () => {
       await advanceClock(10_000)
 
       expect(readReloadMarker()).toBe(Date.now())
+    })
+
+    it('reloads on window return when reconnecting starts just before the overdue tick', async () => {
+      installTauriIpc()
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+      try {
+        const { rerender } = renderHook(() => usePlatformState())
+        await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+        await advanceClock(9_000)
+
+        vi.setSystemTime(Date.now() + 200_000)
+        mockConnectionStatus.current = 'reconnecting'
+        rerender()
+        await advanceClock(1_000)
+        expect(readReloadMarker()).toBe(0)
+
+        hidden.mockReturnValue(false)
+        await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+        expect(readReloadMarker()).toBe(Date.now())
+      } finally {
+        hidden.mockRestore()
+      }
     })
 
     it('should NOT re-fire notifySystemState("awake") while already reconnecting', async () => {

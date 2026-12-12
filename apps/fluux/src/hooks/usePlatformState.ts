@@ -282,7 +282,6 @@ export function shouldReloadOnVisibilityWake(
  */
 export function usePlatformState() {
   const status = useConnectionStore((s) => s.status)
-  const monitorsHeartbeat = status === 'online' || status === 'reconnecting'
   const { client } = useXMPP()
   const { notifyIdle, notifyActive, autoAwayConfig } = useSystemState()
   const { connect: presenceConnect, disconnect: presenceDisconnect } = usePresence()
@@ -598,14 +597,15 @@ export function usePlatformState() {
 
   // ── Effect 3: Time-gap wake detection (JS heartbeat) ──────────────────────
   useEffect(() => {
-    if (!monitorsHeartbeat) return
-    // A suspended app's timer gap is its time in the background, which the
-    // return to the foreground (Effect 4) already handles.
-    if (platform().suspendedInBackground) return
+    // Mobile suspension is handled by the return to the foreground (Effect 4).
+    if ((status !== 'online' && status !== 'reconnecting') || platform().suspendedInBackground) {
+      lastHeartbeatRef.current = null
+      return
+    }
 
-    // Time on the sign-in screen is not a missed heartbeat. Keep measuring
-    // through reconnects, but start fresh after monitoring has stopped.
-    lastHeartbeatRef.current = Date.now()
+    // Rearming cancels an overdue online tick when a reconnect starts.
+    // Keep the last active sample so visibility can still detect the gap.
+    lastHeartbeatRef.current ??= Date.now()
 
     const checkForWake = () => {
       const now = Date.now()
@@ -627,9 +627,8 @@ export function usePlatformState() {
 
     return () => {
       clearInterval(interval)
-      lastHeartbeatRef.current = null
     }
-  }, [monitorsHeartbeat, shouldHandleWake, handleWakeFromSleep])
+  }, [status, shouldHandleWake, handleWakeFromSleep])
 
   // ── Effect 4: Page visibility and window focus ──────────────────────────────
   // Runs during 'reconnecting' so window focus can still nudge a stalled

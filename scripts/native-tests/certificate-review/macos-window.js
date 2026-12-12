@@ -113,7 +113,8 @@ function run(argv) {
   const reloads = () => logged(/\[Auth\] Reconnecting on page reload/)
   const record = who => { try { return JSON.stringify(JSON.parse(read(records)).entries[who] || null) } catch (e) { return 'null' } }
 
-  // Count sign-ins after a page reload separately so the server comparison still isolates certificate decisions from page recovery.
+  // The log marks attempts, not completed sign-ins. Include them in the expected count so verification still catches missing
+  // server authentications.
   let instance = null
   function quit() {
     if (!instance) return
