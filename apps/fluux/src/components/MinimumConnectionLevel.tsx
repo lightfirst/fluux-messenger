@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { connectionStore, useConnection, useXMPPContext, validateBareJid } from '@fluux/sdk'
 import { platform } from '@/platform'
 import { useAdvancedModeStore } from '@/stores/advancedModeStore'
-import { useAvailableMinimumLevels, useNativeLevelsPending } from '@/utils/nativeMinimumLevels'
+import { loadNativeMinimumLevels, useAvailableMinimumLevels, useNativeLevelDiscoveryFailed, useNativeLevelsPending } from '@/utils/nativeMinimumLevels'
 import { canonicalAccount, commitConnectionMinimum, connectionMinimumForDisplay, subscribeConnectionMinimum } from '@/utils/connectionMinimum'
 import { minimumRefusal } from '@/utils/minimumRefusal'
 import { TlsLevelHelp } from './TlsLevelHelp'
@@ -59,6 +59,7 @@ export function LoginMinimumConnectionLevel({ jid, disabled, defaultLevel, waiti
 }) {
   const { t } = useTranslation()
   const saved = useSavedMinimum(jid)
+  const discoveryFailed = useNativeLevelDiscoveryFailed()
   const value = minimumUnreadable ? -1 : defaultLevel ?? saved
   const available = useMinimumSelectorAvailable(jid, defaultLevel === 1 || waitingForDefault || minimumUnreadable)
   const [error, setError] = useState('')
@@ -69,7 +70,11 @@ export function LoginMinimumConnectionLevel({ jid, disabled, defaultLevel, waiti
   return <div className="space-y-2">
     {waitingForDefault ? (
       <div className="space-y-2 text-sm">
-        <p role="status">{t('connectionMinimum.checkingLevels')}</p>
+        {discoveryFailed ? (
+          <button type="button" className="me-3 text-fluux-brand hover:underline" disabled={disabled} onClick={() => void loadNativeMinimumLevels()}>
+            {t('errorBoundary.retry')}
+          </button>
+        ) : <p role="status">{t('connectionMinimum.checkingLevels')}</p>}
         <button type="button" className="text-fluux-brand hover:underline" disabled={disabled} onClick={() => save(0)}>
           {t('connectionMinimum.none')}
         </button>

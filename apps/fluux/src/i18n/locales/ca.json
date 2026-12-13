@@ -2142,7 +2142,7 @@
         "saveReconnect": "Desa i torna a connectar",
         "description": "S’aplica a aquest compte en aquest dispositiu.",
         "checkingLevels": "S’estan comprovant els nivells TLS disponibles…",
-        "webSocketChoice": "Per iniciar sessió per WebSocket, trieu «Sense mínim». El certificat del servidor es continua comprovant.",
+        "webSocketChoice": "Per iniciar sessió per WebSocket, trieu «Sense mínim». El certificat es comprova amb wss://; ws:// no està xifrat.",
         "invalid": "El mínim desat no és vàlid o no és compatible",
         "notSaved": "El nivell que has triat no s’ha desat, així que continua aplicant-se l’anterior. Torna-ho a provar.",
         "accountAddress": "No es pot desar un nivell per a aquesta adreça de compte. Escriu-la com a name@example.com, sense port ni camí.",

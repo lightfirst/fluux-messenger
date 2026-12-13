@@ -7,7 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/i18n/locales/en.json'
 import { setPlatformForTesting } from '@/platform'
 import { useAdvancedModeStore } from '@/stores/advancedModeStore'
+import { useLoginPrefillStore } from '@/stores/loginPrefillStore'
 import { readStoredConnectionMinimum, resetConnectionMinimumForTesting, saveConnectionMinimum, setMinimumRetirement } from '@/utils/connectionMinimum'
+import { type StorageChange } from '@/utils/nativeLocalStorage'
+import { installPhoneStorage } from '@/test-utils/phoneStorage'
 import { loadNativeMinimumLevels, resetNativeMinimumLevelsForTesting } from '@/utils/nativeMinimumLevels'
 import { saveSession } from '@/utils/sessionStorage'
 import { LoginScreen } from './LoginScreen'
@@ -24,6 +27,20 @@ const i18n = createInstance()
 await i18n.init({ lng: 'en', resources: { en: { translation: en } } })
 let restorePlatform: () => void
 let client: XMPPClient
+let restoreStorage: (() => Promise<void>) | undefined
+
+function deferred() {
+  let resolve!: () => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<void>((done, fail) => { resolve = done; reject = fail })
+  return { promise, resolve, reject }
+}
+
+function usePhoneStorage(initial: Record<string, string>, apply: (change: StorageChange) => Promise<void>) {
+  restorePlatform()
+  restorePlatform = setPlatformForTesting({ shell: 'mobile', os: 'ios' })
+  restoreStorage = installPhoneStorage(initial, apply)
+}
 
 beforeEach(() => {
   restorePlatform = setPlatformForTesting({ shell: 'desktop', os: 'linux' })
@@ -31,6 +48,7 @@ beforeEach(() => {
   sessionStorage.clear()
   connectionStore.getState().reset()
   useAdvancedModeStore.getState().setAdvancedMode(false)
+  useLoginPrefillStore.getState().clearPrefill()
   resetConnectionMinimumForTesting()
   resetNativeMinimumLevelsForTesting()
   native.levels = Promise.resolve([1, 2])
@@ -39,6 +57,8 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup()
   await client.disconnect()
+  await restoreStorage?.()
+  restoreStorage = undefined
   restorePlatform()
 })
 
@@ -158,6 +178,87 @@ describe('new native account minimum', () => {
       await act(async () => { answer([1, 2]); await loading })
       expect(floor()).toHaveValue('0')
     } finally { answer([]); await loading }
+  })
+
+  it('blocks sign-in when the capability query fails and rechecks on retry', async () => {
+    native.levels = Promise.reject(new Error('Native capability query unavailable'))
+    await loadNativeMinimumLevels()
+    const { attempts, jid, clickConnect } = await login()
+    setJid(jid)
+    password()
+    expect(screen.getByRole('button', { name: en.login.connect })).toBeDisabled()
+    expect(screen.getByRole('button', { name: en.connectionMinimum.none })).toBeEnabled()
+    await act(async () => { fireEvent.submit(jid.closest('form')!) })
+    expect(attempts).toEqual([])
+    native.levels = Promise.resolve([1, 2])
+    fireEvent.click(screen.getByRole('button', { name: en.errorBoundary.retry }))
+    await waitFor(() => expect(floor()).toHaveValue('1'))
+    clickConnect()
+    await waitFor(() => expect(attempts[0]?.stored).toBe(1))
+  })
+
+  it('leaves the floor uncommitted when iPhone storage refuses it and waits for acknowledgement on retry', async () => {
+    const closedStore = deferred()
+    const reopenedStore = deferred()
+    const started = deferred()
+    let write = closedStore
+    const floorKey = `fluux:tls-minimum:${encodeURIComponent(first)}`
+    usePhoneStorage({}, async change => {
+      if (floorKey in change.set) { started.resolve(); await write.promise }
+    })
+    await loadNativeMinimumLevels()
+    const { attempts, jid, clickConnect } = await login()
+    setJid(jid)
+    password()
+    clickConnect()
+    try {
+      await act(async () => { await started.promise })
+      expect(attempts).toEqual([])
+      expect(readStoredConnectionMinimum(first)).toBeNull()
+      await act(async () => { closedStore.reject(new Error('iPhone storage file cannot be written')) })
+      await screen.findByText(en.connectionMinimum.refusal.notSaved.title)
+      expect(attempts).toEqual([])
+      expect(readStoredConnectionMinimum(first)).toBeNull()
+      write = reopenedStore
+      clickConnect()
+      await act(async () => {})
+      expect(attempts).toEqual([])
+      await act(async () => { reopenedStore.resolve() })
+      await waitFor(() => expect(attempts[0]?.stored).toBe(1))
+    } finally {
+      closedStore.resolve()
+      reopenedStore.resolve()
+    }
+  })
+
+  it('recognizes an iPhone draft saved under an account alias', async () => {
+    usePhoneStorage({ 'fluux-room-drafts:ALex@Xmpp.fixture.test': '{}' }, async () => {})
+    await loadNativeMinimumLevels()
+    const { attempts, jid, clickConnect } = await login()
+    setJid(jid)
+    password()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    clickConnect()
+    await waitFor(() => expect(attempts[0]?.stored).toBeNull())
+  })
+
+  it('does not write old prefill data or connect when a link replaces the form during the floor save', async () => {
+    const saving = deferred()
+    const retirement = deferred()
+    setMinimumRetirement({ begin: () => { saving.resolve(); return retirement.promise }, end: () => {} })
+    await loadNativeMinimumLevels()
+    const { attempts, jid, clickConnect } = await login()
+    setJid(jid)
+    password()
+    clickConnect()
+    await act(async () => { await saving.promise })
+    await act(async () => {
+      useLoginPrefillStore.getState().setPrefill({ jid: second, server: 'tls://xmpp.fixture.test:5223', resource: 'linked' })
+    })
+    await act(async () => { retirement.resolve() })
+    expect(jid).toHaveValue(second)
+    expect(attempts).toEqual([])
+    expect(localStorage.getItem('xmpp-last-jid')).toBeNull()
   })
 
   it('does not send a connection attempt if saving the new floor is refused', async () => {

@@ -1,4 +1,6 @@
 import { ConnectionError, getBareJid, validateBareJid } from '@fluux/sdk'
+import { platform } from '@/platform'
+import { persistNativeLocalItem } from './nativeLocalStorage'
 
 const minimumChanged = 'fluux:tls-minimum-changed'
 
@@ -140,7 +142,12 @@ export function commitConnectionMinimum(jid: string, value: number): Promise<voi
     await previous
     try {
       await retirement?.begin(account)
-      saveConnectionMinimum(jid, value)
+      if (platform().nativeLocalStorage) {
+        await persistNativeLocalItem(localStorage, accountKey(account), String(value))
+        window.dispatchEvent(new Event(minimumChanged))
+      } else {
+        saveConnectionMinimum(jid, value)
+      }
       refusedChanges.delete(account)
       retireStarted(account)
     } catch (error) {

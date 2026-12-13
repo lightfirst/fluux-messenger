@@ -1,5 +1,5 @@
-import { getBareJid } from '@fluux/sdk'
 import { canonicalAccount, readStoredConnectionMinimum } from './connectionMinimum'
+import { storageKeys } from './nativeLocalStorage'
 
 export const LAST_LOGIN_JID = 'xmpp-last-jid'
 const legacyPrefix = 'fluux:tls-legacy-account:'
@@ -28,15 +28,23 @@ export function loginMinimum(jid: string): number | null {
   try {
     const saved = readStoredConnectionMinimum(jid)
     if (saved !== null) return saved
-    const entered = getBareJid(jid.trim())
     const known = account === accountOrNull(localStorage.getItem(LAST_LOGIN_JID))
       || localStorage.getItem(legacyKey(account)) !== null
-      // Native-backed entries aren't enumerable on iPhone, and key(index) rebuilds the key list.
-      || legacyLocalScopes.some(prefix => localStorage.getItem(prefix + account) !== null || localStorage.getItem(prefix + entered) !== null)
-      || hasAccountScope(Object.keys(localStorage), legacyLocalScopes, account)
-      || hasAccountScope(Object.keys(sessionStorage), [legacySessionScope], account)
+      || hasAccountScope(storageKeys(localStorage), legacyLocalScopes, account)
+      || hasAccountScope(storageKeys(sessionStorage), [legacySessionScope], account)
     return known ? 0 : null
   } catch { return -1 }
+}
+
+export function clearLegacyLoginHistory(jid: string | null, allAccounts: boolean): void {
+  if (allAccounts) {
+    for (const key of storageKeys(localStorage)) {
+      if (key.startsWith(legacyPrefix)) localStorage.removeItem(key)
+    }
+  } else {
+    const account = accountOrNull(jid)
+    if (account) localStorage.removeItem(legacyKey(account))
+  }
 }
 
 /** Keep the old login prefill's account recognizable when another account replaces it. */

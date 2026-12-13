@@ -2138,7 +2138,7 @@
         "saveReconnect": "Opslaan en opnieuw verbinden",
         "description": "Geldt voor dit account op dit apparaat.",
         "checkingLevels": "Beschikbare TLS-niveaus controleren…",
-        "webSocketChoice": "Kies ‘Geen minimum’ om via WebSocket in te loggen. Het servercertificaat wordt nog steeds gecontroleerd.",
+        "webSocketChoice": "Kies ‘Geen minimum’ om via WebSocket in te loggen. Bij wss:// wordt het servercertificaat gecontroleerd; ws:// is niet versleuteld.",
         "invalid": "Opgeslagen minimum is ongeldig of niet ondersteund",
         "notSaved": "Het gekozen niveau is niet opgeslagen, dus het vorige blijft gelden. Probeer het opnieuw.",
         "accountAddress": "Voor dit accountadres kan geen niveau worden opgeslagen. Voer het in als name@example.com, zonder poort of pad.",

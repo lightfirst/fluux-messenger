@@ -92,8 +92,10 @@ test.describe('Minimum connection level in Advanced mode', () => {
 
   test('sign-in: Advanced mode on shows the server field, then the selector after it', async ({ page }, info) => {
     await boot(page, 'desktop', [1, 2, 3])
+    await page.evaluate(account => localStorage.setItem('xmpp-last-jid', account), ACCOUNT)
     await setAdvanced(page, false)
     await openSignIn(page)
+    await expect(selector(page)).toHaveCount(0)
     const advancedSwitch = page.getByRole('switch', { name: 'Advanced mode' })
     await advancedSwitch.click()
     await expect(advancedSwitch).toHaveAttribute('aria-checked', 'true')

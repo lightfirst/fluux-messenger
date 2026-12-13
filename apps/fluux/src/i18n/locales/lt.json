@@ -2146,7 +2146,7 @@
         "saveReconnect": "Įrašyti ir prisijungti iš naujo",
         "description": "Taikoma šiai paskyrai šiame įrenginyje.",
         "checkingLevels": "Tikrinami galimi TLS lygiai…",
-        "webSocketChoice": "Norėdami prisijungti per „WebSocket“, pasirinkite „Be minimumo“. Serverio sertifikatas vis tiek tikrinamas.",
+        "webSocketChoice": "Norėdami prisijungti per „WebSocket“, pasirinkite „Be minimumo“. Naudojant wss:// serverio sertifikatas tikrinamas; ws:// nėra šifruojamas.",
         "invalid": "Įrašytas minimumas netinkamas arba nepalaikomas",
         "notSaved": "Pasirinktas lygis neišsaugotas, todėl vis dar taikomas ankstesnis. Bandykite dar kartą.",
         "accountAddress": "Šiam paskyros adresui negalima išsaugoti lygio. Įveskite jį kaip name@example.com, be prievado ar kelio.",

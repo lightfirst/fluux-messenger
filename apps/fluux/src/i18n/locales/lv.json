@@ -2143,7 +2143,7 @@
         "saveReconnect": "Saglabāt un savienot atkārtoti",
         "description": "Attiecas uz šo kontu šajā ierīcē.",
         "checkingLevels": "Pārbauda pieejamos TLS līmeņus…",
-        "webSocketChoice": "Lai pierakstītos, izmantojot WebSocket, izvēlieties “Bez minimuma”. Servera sertifikāts joprojām tiek pārbaudīts.",
+        "webSocketChoice": "Lai pierakstītos, izmantojot WebSocket, izvēlieties “Bez minimuma”. Izmantojot wss://, servera sertifikāts tiek pārbaudīts; ws:// nav šifrēts.",
         "invalid": "Saglabātais minimums ir nederīgs vai netiek atbalstīts",
         "notSaved": "Izvēlētais līmenis netika saglabāts, tāpēc joprojām ir spēkā iepriekšējais. Mēģiniet vēlreiz.",
         "accountAddress": "Šai konta adresei nevar saglabāt līmeni. Ievadiet to formā name@example.com bez porta vai ceļa.",

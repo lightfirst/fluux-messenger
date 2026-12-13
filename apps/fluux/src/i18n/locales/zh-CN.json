@@ -2138,7 +2138,7 @@
         "saveReconnect": "保存并重新连接",
         "description": "适用于此设备上的此账户。",
         "checkingLevels": "正在检查可用的 TLS 级别…",
-        "webSocketChoice": "要通过 WebSocket 登录，请选择“无最低要求”。服务器证书仍会接受验证。",
+        "webSocketChoice": "要通过 WebSocket 登录，请选择“无最低要求”。wss:// 会验证服务器证书；ws:// 未加密。",
         "invalid": "保存的最低要求无效或不受支持",
         "notSaved": "您选择的级别未能保存，之前的级别仍然有效。请重试。",
         "accountAddress": "无法为此账户地址保存级别。请按 name@example.com 的格式输入，不含端口或路径。",

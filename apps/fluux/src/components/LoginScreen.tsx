@@ -1,7 +1,7 @@
 import { withdrawCertificateReview } from '@/utils/certificateTrust'
 import { LoginMinimumConnectionLevel } from './MinimumConnectionLevel'
 import { acceptSavedMinimum, commitConnectionMinimum, holdForMinimumSaves, subscribeConnectionMinimum } from '@/utils/connectionMinimum'
-import { availableMinimumLevels, useAvailableMinimumLevels, useNativeLevelDiscoveryPending, useNativeLevelsPending } from '@/utils/nativeMinimumLevels'
+import { availableMinimumLevels, nativeLevelDiscoveryUnconfirmed, useAvailableMinimumLevels, useNativeLevelDiscoveryUnconfirmed, useNativeLevelsPending } from '@/utils/nativeMinimumLevels'
 import { LAST_LOGIN_JID as STORAGE_KEY_JID, loginMinimum, retainPreviousLoginMinimum } from '@/utils/loginMinimum'
 import { prepareNativePushAccount } from '@/hooks/useNativePush'
 import { reportStartupShell, isStartupRecoveryDisconnect } from '@/utils/startupRecovery'
@@ -110,7 +110,9 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
     approvalInFlight.current = null
     if (active) await withdrawCertificateReview(active.account, active.challenge)
   }, [])
-  const retireCertificateReview = useCallback(() => {
+  const formRevision = useRef(0)
+  const retireFormAttempt = useCallback(() => {
+    formRevision.current++
     if (platform().shell !== 'mobile') return
     setReviewAttempt(value => value + 1)
     void withdrawInFlight().catch(() => undefined)
@@ -238,7 +240,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
   useEffect(() => {
     if (!prefill) return
     linkPrefillAppliedRef.current = true
-    if (prefill.jid || prefill.server || prefill.resource) retireCertificateReview()
+    if (prefill.jid || prefill.server || prefill.resource) retireFormAttempt()
     if (prefill.jid) setJid(prefill.jid.trim())
     if (prefill.server) {
       setServer(prefill.server)
@@ -252,7 +254,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
     // saved-credentials auto-connect must not race with the prefilled JID.
     hasAutoConnected.current = true
     clearPrefill()
-  }, [prefill, clearPrefill, i18n, retireCertificateReview])
+  }, [prefill, clearPrefill, i18n, retireFormAttempt])
 
   // Handle authentication errors + auto-reveal server field on non-auth errors
   useEffect(() => {
@@ -365,7 +367,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
   // A numbered attempt may be waiting for the native answer; the floor stays changeable meanwhile.
   const nativeLevelsPending = useNativeLevelsPending()
   const levels = useAvailableMinimumLevels()
-  const discoveringLevels = useNativeLevelDiscoveryPending()
+  const discoveringLevels = useNativeLevelDiscoveryUnconfirmed()
   const nativeLogin = platform().nativeXmppProxy
   const accountMinimum = useSyncExternalStore(subscribeConnectionMinimum, () => nativeLogin ? loginMinimum(jid) : 0)
   const defaultLevel = accountMinimum === null && levels.includes(1) ? 1 : undefined
@@ -378,16 +380,17 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
   const jidValidation = validateBareJid(jid)
   const showJidError = jidTouched && !jidValidation.valid && jidValidation.reason === 'malformed'
 
-  const submitLogin = async (certificateApproval?: string) => {
+  const submitLogin = async (certificateApproval?: string, revision = formRevision.current) => {
     const loginJid = jid.trim()
-    const reviewStillCurrent = () => {
-      if (!certificateApproval) return true
+    const formStillCurrent = () => {
       const pendingLink = useLoginPrefillStore.getState().prefill
-      return approvalInFlight.current?.challenge === certificateApproval
+      return formRevision.current === revision
         && !pendingLink?.jid && !pendingLink?.server && !pendingLink?.resource
+        && (!certificateApproval || approvalInFlight.current?.challenge === certificateApproval)
     }
-    if (!reviewStillCurrent() || savingDefault.current || waitingForDefault) return
+    if (!formStillCurrent() || savingDefault.current) return
     const currentMinimum = nativeLogin ? loginMinimum(loginJid) : 0
+    if (currentMinimum === null && nativeLevelDiscoveryUnconfirmed()) return
     if (currentMinimum === -1) {
       connectionStore.getState().setError('Minimum connection level could not be read; choose a supported minimum explicitly', 'connection-policy')
       return
@@ -402,19 +405,20 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
       setIsSavingDefault(true)
       try {
         await minimumSaved()
+        if (!formStillCurrent()) return
         // An explicit choice that settled during submission wins over the default.
         const minimum = loginMinimum(loginJid)
         if (minimum === -1) throw new Error('Minimum connection level could not be read')
         if (minimum === null) await commitConnectionMinimum(loginJid, 1)
       } catch {
-        connectionStore.getState().setError('Minimum connection level was not saved; choose it again before connecting', 'connection-policy')
+        if (formStillCurrent()) connectionStore.getState().setError('Minimum connection level was not saved; choose it again before connecting', 'connection-policy')
         return
       } finally {
         savingDefault.current = false
         setIsSavingDefault(false)
       }
-      if (!reviewStillCurrent()) return
     }
+    if (!formStillCurrent()) return
 
     const serverOptions = getConnectionServerOptions(loginJid, server)
     const actualServer = serverOptions.server
@@ -453,12 +457,13 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
     try {
       // Check if another tab already holds this JID
       if (claimConnection && !(await claimConnection(loginJid))) return
-      if (!reviewStillCurrent()) return
+      if (!formStillCurrent()) return
       // Kick off the Argon2id unlock before the socket connects so the
       // KDF (~500 ms) overlaps with the TCP/TLS/XMPP handshake.
       void prewarmOpenpgpUnlock(loginJid)
       const resource = linkResourceRef.current || getResource()
       await prepareNativePushAccount(loginJid)
+      if (!formStillCurrent()) return
       const rememberPassword = async () => {
         try {
           await saveCredentials(loginJid, password, actualServer || null)
@@ -484,7 +489,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
         hasAutoConnected.current = true
         clearStartupReconnectCancellation()
         await minimumSaved().catch(showMinimumNotSaved)
-        if (!reviewStillCurrent()) { stopSaving(); return }
+        if (!formStillCurrent()) { stopSaving(); return }
         await connect({ jid: loginJid, password, ...serverOptions, resource, lang: i18n.language, disableSmKeepalive: platform().hasNativeConnectionKeepalive, rememberSession: rememberMe, ...(certificateApproval ? { certificateApproval } : {}) })
       } catch (error) {
         stopSaving()
@@ -525,7 +530,8 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
           e.preventDefault()
           if (platform().shell !== 'mobile') { void submitLogin(); return }
           setReviewAttempt(value => value + 1)
-          void withdrawInFlight().then(() => submitLogin()).catch(() => undefined)
+          const revision = formRevision.current
+          void withdrawInFlight().then(() => submitLogin(undefined, revision)).catch(() => undefined)
         }} name="login" className="bg-fluux-sidebar rounded-xl p-7 space-y-4 border border-[color:var(--fluux-surface-divider)] shadow-[var(--fluux-shadow-overlay)]">
           {/* JID Field */}
           <div>
@@ -542,7 +548,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
               spellCheck={false}
               value={jid}
               onChange={(e) => {
-                retireCertificateReview()
+                retireFormAttempt()
                 setJid(e.target.value)
                 setCredentialsModified(true)
                 // Drop the link-supplied resource when the user edits the JID:
@@ -585,7 +591,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
                 spellCheck={false}
                 value={password}
                 onChange={(e) => {
-                  retireCertificateReview()
+                  retireFormAttempt()
                   setPassword(e.target.value)
                   setCredentialsModified(true)
                 }}
@@ -671,7 +677,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
                 type="text"
                 value={server}
                 onChange={(e) => {
-                  retireCertificateReview()
+                  retireFormAttempt()
                   setServer(e.target.value)
                   setCredentialsModified(true)
                 }}

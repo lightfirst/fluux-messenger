@@ -200,9 +200,13 @@ remain reachable.
 
 For the new-account default, use an isolated profile, enter an unfamiliar account
 on a supported native build without Advanced mode, and observe Level 1 before sign-in.
-Sign in over direct TLS and STARTTLS and verify the saved floor on reconnect. A known
-account with no preference must keep No minimum, and an explicitly saved floor must
-win. An explicit WebSocket address must show the compatibility choice before Connect
+Sign in over direct TLS and STARTTLS. Quit and cold-launch the same profile without
+reselecting a floor, then check that the just-defaulted account restores Level 1 and
+that the server sees authentication only on a route meeting it. On a physical iPhone,
+refuse the floor's native storage write in the disposable profile; verify the visible
+save refusal and that an independent server sees no authentication. Restore writes
+and retry, then check cold restore. A known account with no preference must keep No
+minimum, and an explicitly saved floor must win. An explicit WebSocket address must show the compatibility choice before Connect
 can submit a numbered attempt. A blocked native route must not reach an available
 WebSocket server until the person selects No minimum and presses Connect. Verify the
 absence and then presence of authentication at that server, not just the form state.

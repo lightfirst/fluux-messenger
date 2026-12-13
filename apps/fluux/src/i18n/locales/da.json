@@ -2138,7 +2138,7 @@
         "saveReconnect": "Gem og forbind igen",
         "description": "Gælder for denne konto på denne enhed.",
         "checkingLevels": "Søger efter tilgængelige TLS-niveauer…",
-        "webSocketChoice": "Vælg »Intet minimum« for at logge ind via WebSocket. Serverens certifikat kontrolleres stadig.",
+        "webSocketChoice": "Vælg »Intet minimum« for at logge ind via WebSocket. Certifikatet kontrolleres med wss://; ws:// er ikke krypteret.",
         "invalid": "Det gemte minimum er ugyldigt eller understøttes ikke",
         "notSaved": "Det valgte niveau blev ikke gemt, så det tidligere gælder stadig. Prøv igen.",
         "accountAddress": "Der kan ikke gemmes et niveau for denne kontoadresse. Angiv den som name@example.com uden port eller sti.",

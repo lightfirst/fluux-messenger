@@ -2144,7 +2144,7 @@
         "saveReconnect": "Salvează și reconectează",
         "description": "Se aplică acestui cont pe acest dispozitiv.",
         "checkingLevels": "Se verifică nivelurile TLS disponibile…",
-        "webSocketChoice": "Pentru autentificare prin WebSocket, alegeți „Fără minim”. Certificatul serverului este verificat în continuare.",
+        "webSocketChoice": "Pentru autentificare prin WebSocket, alegeți „Fără minim”. Certificatul este verificat cu wss://; ws:// nu este criptat.",
         "invalid": "Minimul salvat este invalid sau neacceptat",
         "notSaved": "Nivelul ales nu a fost salvat, așa că se aplică în continuare cel anterior. Încearcă din nou.",
         "accountAddress": "Nu se poate salva un nivel pentru această adresă de cont. Introdu-o sub forma name@example.com, fără port sau cale.",

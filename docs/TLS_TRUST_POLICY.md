@@ -14,13 +14,15 @@ On desktop, iPhone and Android, Fluux selects **Level 1 or higher** when you ent
 an account that is new to this installation and the build reports Level 1 support.
 The picker appears on sign-in without Advanced mode. Fluux saves the floor before
 connecting, unless you explicitly choose another level. While support is still
-being checked, you can choose No minimum rather than wait. An installation that
-cannot offer Level 1 does not apply the new default.
+being checked, you can choose No minimum rather than wait. If the check fails,
+retry it or explicitly choose No minimum. A build that confirms it cannot offer
+Level 1 does not apply the new default.
 
 Numbered floors require direct TLS or STARTTLS. If a WebSocket address is entered,
 Fluux shows the compatibility choice before enabling Connect. To sign in over
-WebSocket, choose **No minimum**; normal certificate checks still apply. If the
-network blocks native XMPP, you can retry the native route or enter an available
+WebSocket, choose **No minimum**. Server certificate checks still apply to
+`wss://`; plain `ws://` is unencrypted. If the network blocks native XMPP, you
+can retry the native route or enter an available
 WebSocket address and make that same explicit choice. Fluux never lowers the floor
 or retries on WebSocket on your behalf under a numbered floor.
 

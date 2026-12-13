@@ -45,6 +45,18 @@ export function isWebviewOnlyKey(key: string): boolean {
   )
 }
 
+const installed = new WeakMap<Storage, { keys(): string[]; persist(key: string, value: string): Promise<void> }>()
+
+export function storageKeys(storage: Storage): string[] {
+  return installed.get(storage)?.keys() ?? Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(key => key !== null)
+}
+
+export async function persistNativeLocalItem(storage: Storage, key: string, value: string): Promise<void> {
+  const bridge = installed.get(storage)
+  if (!bridge || isWebviewOnlyKey(key)) throw new Error('Native storage is unavailable')
+  await bridge.persist(key, value)
+}
+
 export interface InstalledNativeStorage {
   /** Resolves once every write made so far has reached native storage. */
   flush(): Promise<void>
@@ -160,9 +172,24 @@ export function installNativeLocalStorage(
     },
   })
 
+  installed.set(target, {
+    keys: allKeys,
+    persist(key, value) {
+      void send()
+      // Policy readers must not see the new preference before the disk write succeeds.
+      const saved = chain.then(async () => {
+        await backend.apply({ clear: false, set: { [key]: value }, remove: [] })
+        entries.set(key, value)
+      })
+      chain = saved.catch(() => undefined)
+      return saved
+    },
+  })
+
   return {
     flush: () => send().then(() => undefined),
     uninstall: () => {
+      installed.delete(target)
       Object.assign(proto, original)
       Object.defineProperty(proto, 'length', lengthDescriptor)
     },
