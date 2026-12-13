@@ -6,12 +6,8 @@ const minimumChanged = 'fluux:tls-minimum-changed'
 export const MINIMUM_STORAGE_ERROR = 'Minimum connection level could not be read: Storage unavailable'
 export const MINIMUM_STORAGE_UNAVAILABLE = -2
 
-class MinimumStorageError extends ConnectionError {
-  constructor() { super(MINIMUM_STORAGE_ERROR, 'connection-policy') }
-}
-
 export function minimumReadFailure(error: unknown): -1 | typeof MINIMUM_STORAGE_UNAVAILABLE {
-  return error instanceof MinimumStorageError ? MINIMUM_STORAGE_UNAVAILABLE : -1
+  return error instanceof Error && error.message === MINIMUM_STORAGE_ERROR ? MINIMUM_STORAGE_UNAVAILABLE : -1
 }
 
 export function subscribeConnectionMinimum(onChange: () => void): () => void {
@@ -49,7 +45,7 @@ export function readStoredConnectionMinimum(jid: string): number | null {
     if (nativeStorageReadFailed(storage)) throw new Error('Native storage did not load')
     stored = storage.getItem(key)
   } catch {
-    throw new MinimumStorageError()
+    throw new ConnectionError(MINIMUM_STORAGE_ERROR, 'connection-policy')
   }
   if (stored === null) return null
   if (!/^[0-3]$/.test(stored)) {
