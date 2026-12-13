@@ -8,9 +8,9 @@ import en from '@/i18n/locales/en.json'
 import { setPlatformForTesting } from '@/platform'
 import { useAdvancedModeStore } from '@/stores/advancedModeStore'
 import { useLoginPrefillStore } from '@/stores/loginPrefillStore'
-import { readStoredConnectionMinimum, resetConnectionMinimumForTesting, saveConnectionMinimum, setMinimumRetirement } from '@/utils/connectionMinimum'
-import { type StorageChange } from '@/utils/nativeLocalStorage'
-import { installPhoneStorage } from '@/test-utils/phoneStorage'
+import { connectionMinimumForSignIn, readStoredConnectionMinimum, resetConnectionMinimumForTesting, saveConnectionMinimum, setMinimumRetirement } from '@/utils/connectionMinimum'
+import { bootNativeLocalStorage, type StorageChange } from '@/utils/nativeLocalStorage'
+import { installPhoneStorage, storagePair } from '@/test-utils/phoneStorage'
 import { loadNativeMinimumLevels, resetNativeMinimumLevelsForTesting } from '@/utils/nativeMinimumLevels'
 import { saveSession } from '@/utils/sessionStorage'
 import { LoginScreen } from './LoginScreen'
@@ -188,6 +188,7 @@ describe('new native account minimum', () => {
     password()
     expect(screen.getByRole('button', { name: en.login.connect })).toBeDisabled()
     expect(screen.getByRole('button', { name: en.connectionMinimum.none })).toBeEnabled()
+    expect(screen.getByRole('status')).toHaveTextContent(en.connectionMinimum.levelCheckFailed)
     await act(async () => { fireEvent.submit(jid.closest('form')!) })
     expect(attempts).toEqual([])
     native.levels = Promise.resolve([1, 2])
@@ -229,6 +230,28 @@ describe('new native account minimum', () => {
       closedStore.resolve()
       reopenedStore.resolve()
     }
+  })
+
+  it('refuses to sign in on iPhone when only legacy account evidence survives a failed native load', async () => {
+    restorePlatform()
+    restorePlatform = setPlatformForTesting({ shell: 'mobile', os: 'ios' })
+    const [storage] = storagePair()
+    vi.stubGlobal('localStorage', storage)
+    restoreStorage = async () => { vi.unstubAllGlobals() }
+    storage.setItem(`xmpp-chat-storage:${first}`, '{}')
+    await bootNativeLocalStorage({
+      load: async () => { throw new Error('Unusable app data file') },
+      apply: async () => {},
+    })
+    await loadNativeMinimumLevels()
+    const { attempts, jid, clickConnect } = await login()
+    setJid(jid)
+    password()
+    clickConnect()
+    await act(async () => {})
+    expect(attempts).toEqual([])
+    expect(floor()).toHaveValue('-1')
+    expect(() => connectionMinimumForSignIn(first)).toThrow('Storage unavailable')
   })
 
   it('recognizes an iPhone draft saved under an account alias', async () => {

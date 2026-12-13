@@ -2147,6 +2147,7 @@
         "saveReconnect": "Uložiť a znovu pripojiť",
         "description": "Platí pre tento účet na tomto zariadení.",
         "checkingLevels": "Zisťujú sa dostupné úrovne TLS…",
+        "levelCheckFailed": "Fluux nemohol overiť úrovne TLS. Voľba „Bez minima“ sa uloží pre tento účet.",
         "webSocketChoice": "Ak sa chcete prihlásiť cez WebSocket, vyberte „Bez minima“. Certifikát servera sa overuje pri wss://; ws:// nie je šifrované.",
         "invalid": "Uložené minimum je neplatné alebo nepodporované",
         "notSaved": "Zvolená úroveň sa neuložila, takže naďalej platí predchádzajúca. Skúste to znova.",

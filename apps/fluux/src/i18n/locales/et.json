@@ -2140,6 +2140,7 @@
         "saveReconnect": "Salvesta ja ühenda uuesti",
         "description": "Kehtib selle konto kohta selles seadmes.",
         "checkingLevels": "Saadaolevate TLS-tasemete kontrollimine…",
+        "levelCheckFailed": "Fluux ei saanud TLS-i tasemeid kontrollida. Valik „Miinimum puudub“ salvestatakse selle konto jaoks.",
         "webSocketChoice": "WebSocketi kaudu sisselogimiseks vali „Miinimum puudub“. Sertifikaati kontrollitakse wss:// puhul; ws:// ei ole krüpteeritud.",
         "invalid": "Salvestatud miinimum on vigane või toetamata",
         "notSaved": "Valitud taset ei salvestatud, seega kehtib endiselt eelmine. Proovi uuesti.",

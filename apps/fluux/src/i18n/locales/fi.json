@@ -2138,6 +2138,7 @@
         "saveReconnect": "Tallenna ja yhdistä uudelleen",
         "description": "Koskee tätä tiliä tällä laitteella.",
         "checkingLevels": "Tarkistetaan käytettävissä olevia TLS-tasoja…",
+        "levelCheckFailed": "Fluux ei voinut tarkistaa TLS-tasoja. Valinta ”Ei vähimmäistasoa” tallennetaan tälle tilille.",
         "webSocketChoice": "Kirjaudu WebSocketin kautta valitsemalla ”Ei vähimmäistasoa”. Varmenne tarkistetaan wss://-yhteydessä; ws://-yhteys ei ole salattu.",
         "invalid": "Tallennettu vähimmäistaso on virheellinen tai sitä ei tueta",
         "notSaved": "Valitsemaasi tasoa ei tallennettu, joten aiempi taso on yhä voimassa. Yritä uudelleen.",

@@ -2138,6 +2138,7 @@
         "saveReconnect": "Save and reconnect",
         "description": "Applies to this account on this device.",
         "checkingLevels": "Checking available TLS levels…",
+        "levelCheckFailed": "Fluux could not check the TLS levels. Choosing No minimum saves that choice for this account.",
         "webSocketChoice": "To sign in over WebSocket, choose No minimum. Server certificates are checked with wss://; ws:// is unencrypted.",
         "invalid": "Stored minimum is invalid or unsupported",
         "notSaved": "The level you chose wasn't saved, so the earlier one still applies. Try again.",

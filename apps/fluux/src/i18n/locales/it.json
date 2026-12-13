@@ -2143,6 +2143,7 @@
         "saveReconnect": "Salva e riconnetti",
         "description": "Si applica a questo account su questo dispositivo.",
         "checkingLevels": "Verifica dei livelli TLS disponibili…",
+        "levelCheckFailed": "Fluux non è riuscito a verificare i livelli TLS. Scegliendo «Nessun minimo», l’opzione viene salvata per questo account.",
         "webSocketChoice": "Per accedere tramite WebSocket, scegli «Nessun minimo». Con wss:// il certificato viene verificato; ws:// non è cifrato.",
         "invalid": "Il minimo salvato non è valido o non è supportato",
         "notSaved": "Il livello scelto non è stato salvato, quindi resta valido quello precedente. Riprova.",

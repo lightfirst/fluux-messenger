@@ -2142,6 +2142,7 @@
         "saveReconnect": "Desa i torna a connectar",
         "description": "S’aplica a aquest compte en aquest dispositiu.",
         "checkingLevels": "S’estan comprovant els nivells TLS disponibles…",
+        "levelCheckFailed": "Fluux no ha pogut comprovar els nivells de TLS. Si trieu «Sense mínim», es desarà l’opció per a aquest compte.",
         "webSocketChoice": "Per iniciar sessió per WebSocket, trieu «Sense mínim». El certificat es comprova amb wss://; ws:// no està xifrat.",
         "invalid": "El mínim desat no és vàlid o no és compatible",
         "notSaved": "El nivell que has triat no s’ha desat, així que continua aplicant-se l’anterior. Torna-ho a provar.",

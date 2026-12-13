@@ -1,6 +1,6 @@
 import { ConnectionError, getBareJid, validateBareJid } from '@fluux/sdk'
 import { platform } from '@/platform'
-import { persistNativeLocalItem } from './nativeLocalStorage'
+import { nativeStorageReadFailed, persistNativeLocalItem } from './nativeLocalStorage'
 
 const minimumChanged = 'fluux:tls-minimum-changed'
 
@@ -34,8 +34,13 @@ function accountKey(jid: string): string {
 export function readStoredConnectionMinimum(jid: string): number | null {
   const key = accountKey(jid)
   let stored: string | null
-  try { stored = localStorage.getItem(key) }
-  catch { throw new ConnectionError('Minimum connection level could not be read: Storage unavailable', 'connection-policy') }
+  try {
+    const storage = localStorage
+    if (nativeStorageReadFailed(storage)) throw new Error('Native storage did not load')
+    stored = storage.getItem(key)
+  } catch {
+    throw new ConnectionError('Minimum connection level could not be read: Storage unavailable', 'connection-policy')
+  }
   if (stored === null) return null
   if (!/^[0-3]$/.test(stored)) {
     throw new ConnectionError('Minimum connection level is invalid or unsupported; choose a supported minimum explicitly', 'connection-policy', { settled: true })

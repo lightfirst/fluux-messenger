@@ -46,6 +46,11 @@ export function isWebviewOnlyKey(key: string): boolean {
 }
 
 const installed = new WeakMap<Storage, { keys(): string[]; persist(key: string, value: string): Promise<void> }>()
+const failedReads = new WeakSet<Storage>()
+
+export function nativeStorageReadFailed(storage: Storage): boolean {
+  return failedReads.has(storage)
+}
 
 export function storageKeys(storage: Storage): string[] {
   return installed.get(storage)?.keys() ?? Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(key => key !== null)
@@ -211,14 +216,18 @@ export const tauriNativeStorage: NativeStorageBackend = {
  * any module that reads localStorage at import time is imported.
  *
  * When native storage is unavailable, localStorage is left as is: the app
- * keeps working on webview storage for that launch. What it writes there is
- * not read once native storage is back.
+ * can still use webview storage for that launch. Security policy readers must
+ * reject that fallback rather than interpret it as a missing preference.
  */
 export async function bootNativeLocalStorage(backend: NativeStorageBackend = tauriNativeStorage): Promise<void> {
+  let storage: Storage | undefined
   try {
+    storage = window.localStorage
     const initial = await backend.load()
-    installNativeLocalStorage(window.localStorage, initial, backend)
+    installNativeLocalStorage(storage, initial, backend)
+    failedReads.delete(storage)
   } catch (error) {
+    if (storage) failedReads.add(storage)
     console.error('[NativeStorage] Unavailable, keeping webview storage:', error)
   }
 }

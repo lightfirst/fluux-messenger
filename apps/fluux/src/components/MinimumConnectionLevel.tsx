@@ -70,11 +70,12 @@ export function LoginMinimumConnectionLevel({ jid, disabled, defaultLevel, waiti
   return <div className="space-y-2">
     {waitingForDefault ? (
       <div className="space-y-2 text-sm">
-        {discoveryFailed ? (
+        <p role="status">{t(discoveryFailed ? 'connectionMinimum.levelCheckFailed' : 'connectionMinimum.checkingLevels')}</p>
+        {discoveryFailed && (
           <button type="button" className="me-3 text-fluux-brand hover:underline" disabled={disabled} onClick={() => void loadNativeMinimumLevels()}>
             {t('errorBoundary.retry')}
           </button>
-        ) : <p role="status">{t('connectionMinimum.checkingLevels')}</p>}
+        )}
         <button type="button" className="text-fluux-brand hover:underline" disabled={disabled} onClick={() => save(0)}>
           {t('connectionMinimum.none')}
         </button>

@@ -2143,6 +2143,7 @@
         "saveReconnect": "Saglabāt un savienot atkārtoti",
         "description": "Attiecas uz šo kontu šajā ierīcē.",
         "checkingLevels": "Pārbauda pieejamos TLS līmeņus…",
+        "levelCheckFailed": "Fluux nevarēja pārbaudīt TLS līmeņus. Izvēloties “Bez minimuma”, šī izvēle tiks saglabāta šim kontam.",
         "webSocketChoice": "Lai pierakstītos, izmantojot WebSocket, izvēlieties “Bez minimuma”. Izmantojot wss://, servera sertifikāts tiek pārbaudīts; ws:// nav šifrēts.",
         "invalid": "Saglabātais minimums ir nederīgs vai netiek atbalstīts",
         "notSaved": "Izvēlētais līmenis netika saglabāts, tāpēc joprojām ir spēkā iepriekšējais. Mēģiniet vēlreiz.",

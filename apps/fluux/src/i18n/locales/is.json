@@ -2138,6 +2138,7 @@
         "saveReconnect": "Vista og tengjast aftur",
         "description": "Gildir fyrir þennan reikning á þessu tæki.",
         "checkingLevels": "Athuga tiltæk TLS-stig…",
+        "levelCheckFailed": "Fluux gat ekki athugað TLS-stigin. Ef þú velur „Ekkert lágmark“ er valið vistað fyrir þennan reikning.",
         "webSocketChoice": "Veldu „Ekkert lágmark“ til að skrá þig inn um WebSocket. Skilríki netþjónsins eru staðfest með wss://; ws:// er ódulkóðað.",
         "invalid": "Vistað lágmark er ógilt eða ekki stutt",
         "notSaved": "Stigið sem þú valdir var ekki vistað, svo fyrra stigið gildir áfram. Reyndu aftur.",

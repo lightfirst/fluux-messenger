@@ -2146,6 +2146,7 @@
         "saveReconnect": "Sábháil agus athcheangail",
         "description": "Baineann sé leis an gcuntas seo ar an ngléas seo.",
         "checkingLevels": "Na leibhéil TLS atá ar fáil á seiceáil…",
+        "levelCheckFailed": "Níor éirigh le Fluux na leibhéil TLS a sheiceáil. Má roghnaíonn tú «Gan íosleibhéal», sábhálfar an rogha don chuntas seo.",
         "webSocketChoice": "Chun síniú isteach trí WebSocket, roghnaigh «Gan íosleibhéal». Seiceáiltear teastas an fhreastalaí le wss://; níl ws:// criptithe.",
         "invalid": "Tá an t-íosleibhéal sábháilte neamhbhailí nó gan tacaíocht",
         "notSaved": "Níor sábháladh an leibhéal a roghnaigh tú, mar sin tá an ceann roimhe i bhfeidhm fós. Bain triail eile as.",

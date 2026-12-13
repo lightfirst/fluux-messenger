@@ -2138,6 +2138,7 @@
         "saveReconnect": "Spara och anslut igen",
         "description": "Gäller det här kontot på den här enheten.",
         "checkingLevels": "Kontrollerar tillgängliga TLS-nivåer…",
+        "levelCheckFailed": "Fluux kunde inte kontrollera TLS-nivåerna. Om du väljer ”Inget minimum” sparas valet för det här kontot.",
         "webSocketChoice": "Välj ”Inget minimum” för att logga in via WebSocket. Servercertifikatet kontrolleras med wss://; ws:// är okrypterat.",
         "invalid": "Sparat minimum är ogiltigt eller stöds inte",
         "notSaved": "Den valda nivån sparades inte, så den tidigare gäller fortfarande. Försök igen.",
