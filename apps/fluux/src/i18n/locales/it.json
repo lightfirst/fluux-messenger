@@ -2142,6 +2142,8 @@
         "only": "Solo livello 3",
         "saveReconnect": "Salva e riconnetti",
         "description": "Si applica a questo account su questo dispositivo.",
+        "checkingLevels": "Verifica dei livelli TLS disponibili…",
+        "webSocketChoice": "Per accedere tramite WebSocket, scegli «Nessun minimo». Il certificato del server viene comunque verificato.",
         "invalid": "Il minimo salvato non è valido o non è supportato",
         "notSaved": "Il livello scelto non è stato salvato, quindi resta valido quello precedente. Riprova.",
         "accountAddress": "Impossibile salvare un livello per questo indirizzo dell'account. Inseriscilo come name@example.com, senza porta né percorso.",

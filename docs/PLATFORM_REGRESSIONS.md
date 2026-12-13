@@ -198,6 +198,16 @@ In the desktop and mobile apps, check the details at narrow and short landscape
 sizes, including scrolling to the final note while the heading and close control
 remain reachable.
 
+For the new-account default, use an isolated profile, enter an unfamiliar account
+on a supported native build without Advanced mode, and observe Level 1 before sign-in.
+Sign in over direct TLS and STARTTLS and verify the saved floor on reconnect. A known
+account with no preference must keep No minimum, and an explicitly saved floor must
+win. An explicit WebSocket address must show the compatibility choice before Connect
+can submit a numbered attempt. A blocked native route must not reach an available
+WebSocket server until the person selects No minimum and presses Connect. Verify the
+absence and then presence of authentication at that server, not just the form state.
+The web and native builds without Level 1 capability must not acquire the new default.
+
 For desktop minimum enforcement, repeat direct TLS and STARTTLS with each selected
 floor against TLS 1.2 classical, TLS 1.3 classical and both approved hybrid groups.
 Inspect actual ClientHello offers and independent server readings. With Level 3 set,

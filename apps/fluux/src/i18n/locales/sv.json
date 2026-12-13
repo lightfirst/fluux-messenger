@@ -2137,6 +2137,8 @@
         "only": "Endast nivå 3",
         "saveReconnect": "Spara och anslut igen",
         "description": "Gäller det här kontot på den här enheten.",
+        "checkingLevels": "Kontrollerar tillgängliga TLS-nivåer…",
+        "webSocketChoice": "Välj ”Inget minimum” för att logga in via WebSocket. Servercertifikatet kontrolleras fortfarande.",
         "invalid": "Sparat minimum är ogiltigt eller stöds inte",
         "notSaved": "Den valda nivån sparades inte, så den tidigare gäller fortfarande. Försök igen.",
         "accountAddress": "Det går inte att spara en nivå för den här kontoadressen. Ange den som name@example.com utan port eller sökväg.",

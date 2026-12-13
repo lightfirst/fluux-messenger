@@ -49,16 +49,41 @@ function MinimumNotSaved({ cause }: { cause: string }) {
   </div>
 }
 
-export function LoginMinimumConnectionLevel({ jid, disabled }: { jid: string; disabled: boolean }) {
-  const value = useSavedMinimum(jid)
-  const available = useMinimumSelectorAvailable(jid)
+export function LoginMinimumConnectionLevel({ jid, disabled, defaultLevel, waitingForDefault, webSocketBlocked, minimumUnreadable }: {
+  jid: string
+  disabled: boolean
+  defaultLevel?: 1
+  waitingForDefault?: boolean
+  webSocketBlocked?: boolean
+  minimumUnreadable?: boolean
+}) {
+  const { t } = useTranslation()
+  const saved = useSavedMinimum(jid)
+  const value = minimumUnreadable ? -1 : defaultLevel ?? saved
+  const available = useMinimumSelectorAvailable(jid, defaultLevel === 1 || waitingForDefault || minimumUnreadable)
   const [error, setError] = useState('')
-  if (!available) return null
-  return <div>
-    <MinimumLevelSelect value={value} disabled={disabled || !validateBareJid(jid.trim()).valid}
-      onChange={value => {
-        commitConnectionMinimum(jid, value).then(() => setError(''), failure => setError(String(failure)))
-      }} />
+  if (!available && !defaultLevel && !waitingForDefault) return null
+  const save = (level: number) => {
+    commitConnectionMinimum(jid, level).then(() => setError(''), failure => setError(String(failure)))
+  }
+  return <div className="space-y-2">
+    {waitingForDefault ? (
+      <div className="space-y-2 text-sm">
+        <p role="status">{t('connectionMinimum.checkingLevels')}</p>
+        <button type="button" className="text-fluux-brand hover:underline" disabled={disabled} onClick={() => save(0)}>
+          {t('connectionMinimum.none')}
+        </button>
+      </div>
+    ) : (
+      <>
+        <MinimumLevelSelect value={value} disabled={disabled || !validateBareJid(jid.trim()).valid} onChange={save} />
+        {value > 0 && (
+          <p role={webSocketBlocked ? 'status' : undefined} className={webSocketBlocked ? 'text-sm text-fluux-text' : 'text-xs text-fluux-muted'}>
+            {t('connectionMinimum.webSocketChoice')}
+          </p>
+        )}
+      </>
+    )}
     {error && <MinimumNotSaved cause={error} />}
   </div>
 }
@@ -114,11 +139,12 @@ export function minimumSelectorWanted(input: { web: boolean; advancedMode: boole
  * the selector from under a person who just used it. It stays until the screen unmounts or the
  * address changes. Compared by the typed address, ignoring case and outer spaces; an unfinished address cannot be canonicalized.
  */
-export function useMinimumSelectorAvailable(jid: string): boolean {
+export function useMinimumSelectorAvailable(jid: string, reveal = false): boolean {
   const available = useAvailableMinimumLevels()
   const saved = useSavedMinimum(jid)
   const advancedMode = useAdvancedModeStore((s) => s.advancedMode)
-  const wanted = minimumSelectorWanted({ web: platform().shell === 'web', advancedMode, levelsListed: available.length > 0, saved })
+  const web = platform().shell === 'web'
+  const wanted = !web && (reveal || minimumSelectorWanted({ web, advancedMode, levelsListed: available.length > 0, saved }))
   const key = jid.trim().toLowerCase()
   const [revealedFor, setRevealedFor] = useState<string | null>(null)
   if (wanted && revealedFor !== key) setRevealedFor(key)

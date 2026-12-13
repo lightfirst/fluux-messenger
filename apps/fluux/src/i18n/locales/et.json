@@ -2139,6 +2139,8 @@
         "only": "Ainult tase 3",
         "saveReconnect": "Salvesta ja ühenda uuesti",
         "description": "Kehtib selle konto kohta selles seadmes.",
+        "checkingLevels": "Saadaolevate TLS-tasemete kontrollimine…",
+        "webSocketChoice": "WebSocketi kaudu sisselogimiseks vali „Miinimum puudub“. Serveri sertifikaati kontrollitakse endiselt.",
         "invalid": "Salvestatud miinimum on vigane või toetamata",
         "notSaved": "Valitud taset ei salvestatud, seega kehtib endiselt eelmine. Proovi uuesti.",
         "accountAddress": "Selle konto aadressi jaoks ei saa taset salvestada. Sisesta see kujul name@example.com, ilma pordi ja teeta.",

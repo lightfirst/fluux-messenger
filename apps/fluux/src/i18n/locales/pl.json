@@ -2147,6 +2147,8 @@
         "only": "Tylko poziom 3",
         "saveReconnect": "Zapisz i połącz ponownie",
         "description": "Dotyczy tego konta na tym urządzeniu.",
+        "checkingLevels": "Sprawdzanie dostępnych poziomów TLS…",
+        "webSocketChoice": "Aby zalogować się przez WebSocket, wybierz „Bez minimum”. Certyfikat serwera nadal jest sprawdzany.",
         "invalid": "Zapisane minimum jest nieprawidłowe lub nieobsługiwane",
         "notSaved": "Wybrany poziom nie został zapisany, więc nadal obowiązuje poprzedni. Spróbuj ponownie.",
         "accountAddress": "Dla tego adresu konta nie można zapisać poziomu. Wpisz go jako name@example.com, bez portu i ścieżki.",

@@ -1,10 +1,11 @@
 import { withdrawCertificateReview } from '@/utils/certificateTrust'
 import { LoginMinimumConnectionLevel } from './MinimumConnectionLevel'
-import { acceptSavedMinimum, holdForMinimumSaves } from '@/utils/connectionMinimum'
-import { useNativeLevelsPending } from '@/utils/nativeMinimumLevels'
+import { acceptSavedMinimum, commitConnectionMinimum, holdForMinimumSaves, subscribeConnectionMinimum } from '@/utils/connectionMinimum'
+import { availableMinimumLevels, useAvailableMinimumLevels, useNativeLevelDiscoveryPending, useNativeLevelsPending } from '@/utils/nativeMinimumLevels'
+import { LAST_LOGIN_JID as STORAGE_KEY_JID, loginMinimum, retainPreviousLoginMinimum } from '@/utils/loginMinimum'
 import { prepareNativePushAccount } from '@/hooks/useNativePush'
 import { reportStartupShell, isStartupRecoveryDisconnect } from '@/utils/startupRecovery'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react'
 import { TextInput } from './ui/TextInput'
 import { useTranslation } from 'react-i18next'
 import { BrandMark } from './brand/BrandMark'
@@ -29,9 +30,9 @@ import { useLoginPrefillStore } from '@/stores/loginPrefillStore'
 import { useLoginPrefillDeepLink } from '@/hooks/useLoginPrefillDeepLink'
 import { useToastStore } from '@/stores/toastStore'
 
-const STORAGE_KEY_JID = 'xmpp-last-jid'
 const STORAGE_KEY_SERVER = 'xmpp-last-server'
 const STORAGE_KEY_REMEMBER = 'xmpp-remember-me'
+const isWebSocketAddress = (address: string) => address.startsWith('ws://') || address.startsWith('wss://')
 
 /**
  * Display label for a link-supplied custom server, shown in the calm note.
@@ -122,6 +123,8 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
   const [credentialsModified, setCredentialsModified] = useState(false)
   const [usesKeychain, setUsesKeychain] = useState(false)
   const [isLoadingCredentials, setIsLoadingCredentials] = useState(true)
+  const [isSavingDefault, setIsSavingDefault] = useState(false)
+  const savingDefault = useRef(false)
 
   // Prevent double-execution in React StrictMode
   const hasLoadedCredentials = useRef(false)
@@ -190,8 +193,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
       if (!hasLinkPrefill) {
         if (savedJid) setJid(savedJid.trim())
         // Native proxy hosts also restore TCP targets and bare domains.
-        const isWebSocketUrl = savedServer?.startsWith('ws://') || savedServer?.startsWith('wss://')
-        if (savedServer && (platform().nativeXmppProxy || isWebSocketUrl)) {
+        if (savedServer && (platform().nativeXmppProxy || isWebSocketAddress(savedServer))) {
           setServer(savedServer)
         }
       }
@@ -359,9 +361,16 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
   }, [isLoadingCredentials, loadedFromKeychain, jid, password, server, status, connect, client, i18n.language, claimConnection])
 
   const isConnecting = status === 'connecting'
-  const isLoading = isLoadingCredentials || isConnecting
+  const isLoading = isLoadingCredentials || isConnecting || isSavingDefault
   // A numbered attempt may be waiting for the native answer; the floor stays changeable meanwhile.
   const nativeLevelsPending = useNativeLevelsPending()
+  const levels = useAvailableMinimumLevels()
+  const discoveringLevels = useNativeLevelDiscoveryPending()
+  const nativeLogin = platform().nativeXmppProxy
+  const accountMinimum = useSyncExternalStore(subscribeConnectionMinimum, () => nativeLogin ? loginMinimum(jid) : 0)
+  const defaultLevel = accountMinimum === null && levels.includes(1) ? 1 : undefined
+  const waitingForDefault = accountMinimum === null && discoveringLevels
+  const webSocketBlocked = (defaultLevel ?? accountMinimum ?? 0) > 0 && isWebSocketAddress(server)
   const advancedSwitchDisabled = isLoading || advancedModeHidesServerContent
 
   // Local JID shape validation (UX_REVIEW §1.4) — gates Connect and shows
@@ -377,13 +386,40 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
       return approvalInFlight.current?.challenge === certificateApproval
         && !pendingLink?.jid && !pendingLink?.server && !pendingLink?.resource
     }
-    if (!reviewStillCurrent()) return
+    if (!reviewStillCurrent() || savingDefault.current || waitingForDefault) return
+    const currentMinimum = nativeLogin ? loginMinimum(loginJid) : 0
+    if (currentMinimum === -1) {
+      connectionStore.getState().setError('Minimum connection level could not be read; choose a supported minimum explicitly', 'connection-policy')
+      return
+    }
+    const applyDefault = currentMinimum === null && availableMinimumLevels().includes(1)
+    if ((applyDefault || (currentMinimum ?? 0) > 0) && isWebSocketAddress(server)) return
     acceptSavedMinimum(loginJid)
     const minimumSaved = holdForMinimumSaves(loginJid)
+
+    if (applyDefault) {
+      savingDefault.current = true
+      setIsSavingDefault(true)
+      try {
+        await minimumSaved()
+        // An explicit choice that settled during submission wins over the default.
+        const minimum = loginMinimum(loginJid)
+        if (minimum === -1) throw new Error('Minimum connection level could not be read')
+        if (minimum === null) await commitConnectionMinimum(loginJid, 1)
+      } catch {
+        connectionStore.getState().setError('Minimum connection level was not saved; choose it again before connecting', 'connection-policy')
+        return
+      } finally {
+        savingDefault.current = false
+        setIsSavingDefault(false)
+      }
+      if (!reviewStillCurrent()) return
+    }
 
     const serverOptions = getConnectionServerOptions(loginJid, server)
     const actualServer = serverOptions.server
 
+    if (nativeLogin) retainPreviousLoginMinimum(loginJid)
     // Save JID and server for next time
     // Store the resolved server (not the raw input) so FAST token auto-reconnect
     // can use it even when the server field was left empty (hidden by default).
@@ -657,7 +693,8 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
           )}
 
           {/* After the server field in DOM and Tab order, under the Advanced mode switch that reveals it. */}
-          <LoginMinimumConnectionLevel jid={jid} disabled={isLoading && !nativeLevelsPending} />
+          <LoginMinimumConnectionLevel jid={jid} disabled={isSavingDefault || (isLoading && !nativeLevelsPending)}
+            defaultLevel={defaultLevel} waitingForDefault={waitingForDefault} webSocketBlocked={webSocketBlocked} minimumUnreadable={accountMinimum === -1} />
 
           {/* Keychain indicator */}
           {loadedFromKeychain && (
@@ -694,7 +731,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={isLoading || !jidValidation.valid || !password}
+            disabled={isLoading || !jidValidation.valid || !password || waitingForDefault || webSocketBlocked}
             className="w-full py-3 bg-fluux-brand hover:bg-fluux-brand-hover
                        text-fluux-text-on-accent font-semibold rounded-lg transition-colors
                        disabled:opacity-50 disabled:cursor-not-allowed

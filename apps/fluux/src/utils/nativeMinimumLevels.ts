@@ -5,6 +5,7 @@ const changed = 'fluux:tls-levels-changed'
 // null until the native build answers. Pending is not "supported": nothing is listed
 // from a guess, a numbered saved floor fails closed meanwhile, and the controls stay usable.
 let reported: number[] | null = null
+let discoveryStarted = false
 
 export function availableMinimumLevels(): number[] {
   return reported ?? []
@@ -24,6 +25,8 @@ export function useAvailableMinimumLevels(): number[] {
 }
 
 export async function loadNativeMinimumLevels(): Promise<void> {
+  discoveryStarted = true
+  window.dispatchEvent(new Event(changed))
   try {
     const { invoke } = await import('@tauri-apps/api/core')
     const levels = await invoke<number[]>('get_xmpp_minimum_levels')
@@ -82,5 +85,10 @@ export function useNativeLevelsPending(): boolean {
   return useSyncExternalStore(subscribe, () => reported === null)
 }
 
+/** Without a proxy adapter no discovery starts, so new sign-ins don't wait for an answer. */
+export function useNativeLevelDiscoveryPending(): boolean {
+  return useSyncExternalStore(subscribe, () => discoveryStarted && reported === null)
+}
+
 /** Test-only: tests that share this module start before the native build has answered. */
-export function resetNativeMinimumLevelsForTesting(): void { reported = null }
+export function resetNativeMinimumLevelsForTesting(): void { reported = null; discoveryStarted = false }

@@ -2146,6 +2146,8 @@
         "only": "Iba úroveň 3",
         "saveReconnect": "Uložiť a znovu pripojiť",
         "description": "Platí pre tento účet na tomto zariadení.",
+        "checkingLevels": "Zisťujú sa dostupné úrovne TLS…",
+        "webSocketChoice": "Ak sa chcete prihlásiť cez WebSocket, vyberte „Bez minima“. Certifikát servera sa naďalej overuje.",
         "invalid": "Uložené minimum je neplatné alebo nepodporované",
         "notSaved": "Zvolená úroveň sa neuložila, takže naďalej platí predchádzajúca. Skúste to znova.",
         "accountAddress": "Pre túto adresu účtu nemožno uložiť úroveň. Zadajte ju v tvare name@example.com bez portu a cesty.",

@@ -2141,6 +2141,8 @@
         "only": "Samo razina 3",
         "saveReconnect": "Spremi i ponovno poveži",
         "description": "Vrijedi za ovaj račun na ovom uređaju.",
+        "checkingLevels": "Provjeravaju se dostupne razine TLS-a…",
+        "webSocketChoice": "Za prijavu putem WebSocketa odaberite „Bez minimuma”. Certifikat poslužitelja i dalje se provjerava.",
         "invalid": "Spremljeni minimum nije valjan ili nije podržan",
         "notSaved": "Odabrana razina nije spremljena, pa i dalje vrijedi prethodna. Pokušajte ponovno.",
         "accountAddress": "Za ovu adresu računa nije moguće spremiti razinu. Unesite je u obliku name@example.com, bez porta ili putanje.",

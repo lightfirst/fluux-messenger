@@ -2147,6 +2147,8 @@
         "only": "Pouze úroveň 3",
         "saveReconnect": "Uložit a znovu připojit",
         "description": "Platí pro tento účet na tomto zařízení.",
+        "checkingLevels": "Zjišťují se dostupné úrovně TLS…",
+        "webSocketChoice": "Pro přihlášení přes WebSocket zvolte „Bez minima“. Certifikát serveru se nadále ověřuje.",
         "invalid": "Uložené minimum je neplatné nebo nepodporované",
         "notSaved": "Zvolená úroveň nebyla uložena, takže nadále platí předchozí. Zkuste to znovu.",
         "accountAddress": "Pro tuto adresu účtu nelze uložit úroveň. Zadejte ji ve tvaru name@example.com bez portu a cesty.",

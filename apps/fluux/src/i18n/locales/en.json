@@ -2137,6 +2137,8 @@
         "only": "Level 3 only",
         "saveReconnect": "Save and reconnect",
         "description": "Applies to this account on this device.",
+        "checkingLevels": "Checking available TLS levels…",
+        "webSocketChoice": "To sign in over WebSocket, choose No minimum. Server certificate checks still apply.",
         "invalid": "Stored minimum is invalid or unsupported",
         "notSaved": "The level you chose wasn't saved, so the earlier one still applies. Try again.",
         "accountAddress": "A level can't be saved for this account address. Enter it as name@example.com, without a port or path.",

@@ -2137,6 +2137,8 @@
         "only": "Csak 3. szint",
         "saveReconnect": "Mentés és újracsatlakozás",
         "description": "Erre a fiókra vonatkozik ezen az eszközön.",
+        "checkingLevels": "Az elérhető TLS-szintek ellenőrzése…",
+        "webSocketChoice": "WebSocketen keresztüli bejelentkezéshez válassza a „Nincs minimum” lehetőséget. A kiszolgáló tanúsítványának ellenőrzése továbbra is érvényes.",
         "invalid": "A mentett minimum érvénytelen vagy nem támogatott",
         "notSaved": "A választott szint nem lett mentve, ezért továbbra is az előző érvényes. Próbálja újra.",
         "accountAddress": "Ehhez a fiókcímhez nem menthető szint. Adja meg name@example.com formában, port és elérési út nélkül.",

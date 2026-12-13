@@ -29,16 +29,20 @@ function accountKey(jid: string): string {
   return `fluux:tls-minimum:${encodeURIComponent(canonicalAccount(jid))}`
 }
 
-export function readConnectionMinimum(jid: string): number {
+export function readStoredConnectionMinimum(jid: string): number | null {
   const key = accountKey(jid)
   let stored: string | null
   try { stored = localStorage.getItem(key) }
   catch { throw new ConnectionError('Minimum connection level could not be read: Storage unavailable', 'connection-policy') }
-  if (stored === null) return 0
+  if (stored === null) return null
   if (!/^[0-3]$/.test(stored)) {
     throw new ConnectionError('Minimum connection level is invalid or unsupported; choose a supported minimum explicitly', 'connection-policy', { settled: true })
   }
   return Number(stored)
+}
+
+export function readConnectionMinimum(jid: string): number {
+  return readStoredConnectionMinimum(jid) ?? 0
 }
 
 export function saveConnectionMinimum(jid: string, value: number): void {
