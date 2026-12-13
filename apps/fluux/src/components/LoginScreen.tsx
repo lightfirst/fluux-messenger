@@ -1,6 +1,6 @@
 import { withdrawCertificateReview } from '@/utils/certificateTrust'
 import { LoginMinimumConnectionLevel } from './MinimumConnectionLevel'
-import { acceptSavedMinimum, commitConnectionMinimum, holdForMinimumSaves, subscribeConnectionMinimum } from '@/utils/connectionMinimum'
+import { acceptSavedMinimum, commitConnectionMinimum, holdForMinimumSaves, MINIMUM_STORAGE_ERROR, MINIMUM_STORAGE_UNAVAILABLE, subscribeConnectionMinimum } from '@/utils/connectionMinimum'
 import { availableMinimumLevels, nativeLevelDiscoveryUnconfirmed, useAvailableMinimumLevels, useNativeLevelDiscoveryUnconfirmed, useNativeLevelsPending } from '@/utils/nativeMinimumLevels'
 import { LAST_LOGIN_JID as STORAGE_KEY_JID, loginMinimum, retainPreviousLoginMinimum } from '@/utils/loginMinimum'
 import { prepareNativePushAccount } from '@/hooks/useNativePush'
@@ -29,10 +29,10 @@ import { useAdvancedModeStore } from '@/stores/advancedModeStore'
 import { useLoginPrefillStore } from '@/stores/loginPrefillStore'
 import { useLoginPrefillDeepLink } from '@/hooks/useLoginPrefillDeepLink'
 import { useToastStore } from '@/stores/toastStore'
+import { normalizeWebSocketAddress } from '@/utils/webSocketAddress'
 
 const STORAGE_KEY_SERVER = 'xmpp-last-server'
 const STORAGE_KEY_REMEMBER = 'xmpp-remember-me'
-const isWebSocketAddress = (address: string) => address.startsWith('ws://') || address.startsWith('wss://')
 
 /**
  * Display label for a link-supplied custom server, shown in the calm note.
@@ -195,7 +195,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
       if (!hasLinkPrefill) {
         if (savedJid) setJid(savedJid.trim())
         // Native proxy hosts also restore TCP targets and bare domains.
-        if (savedServer && (platform().nativeXmppProxy || isWebSocketAddress(savedServer))) {
+        if (savedServer && (platform().nativeXmppProxy || normalizeWebSocketAddress(savedServer) !== null)) {
           setServer(savedServer)
         }
       }
@@ -372,7 +372,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
   const accountMinimum = useSyncExternalStore(subscribeConnectionMinimum, () => nativeLogin ? loginMinimum(jid) : 0)
   const defaultLevel = accountMinimum === null && levels.includes(1) ? 1 : undefined
   const waitingForDefault = accountMinimum === null && discoveringLevels
-  const webSocketBlocked = (defaultLevel ?? accountMinimum ?? 0) > 0 && isWebSocketAddress(server)
+  const webSocketBlocked = (defaultLevel ?? accountMinimum ?? 0) > 0 && normalizeWebSocketAddress(server) !== null
   const advancedSwitchDisabled = isLoading || advancedModeHidesServerContent
 
   // Local JID shape validation (UX_REVIEW §1.4) — gates Connect and shows
@@ -391,12 +391,15 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
     if (!formStillCurrent() || savingDefault.current) return
     const currentMinimum = nativeLogin ? loginMinimum(loginJid) : 0
     if (currentMinimum === null && nativeLevelDiscoveryUnconfirmed()) return
-    if (currentMinimum === -1) {
-      connectionStore.getState().setError('Minimum connection level could not be read; choose a supported minimum explicitly', 'connection-policy')
-      return
+    const showUnreadableMinimum = (value: number | null): boolean => {
+      if ((value ?? 0) >= 0) return false
+      connectionStore.getState().setError(value === MINIMUM_STORAGE_UNAVAILABLE ? MINIMUM_STORAGE_ERROR
+        : 'Minimum connection level is invalid or unsupported', 'connection-policy')
+      return true
     }
+    if (showUnreadableMinimum(currentMinimum)) return
     const applyDefault = currentMinimum === null && availableMinimumLevels().includes(1)
-    if ((applyDefault || (currentMinimum ?? 0) > 0) && isWebSocketAddress(server)) return
+    if ((applyDefault || (currentMinimum ?? 0) > 0) && normalizeWebSocketAddress(server) !== null) return
     acceptSavedMinimum(loginJid)
     const minimumSaved = holdForMinimumSaves(loginJid)
 
@@ -408,7 +411,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
         if (!formStillCurrent()) return
         // An explicit choice that settled during submission wins over the default.
         const minimum = loginMinimum(loginJid)
-        if (minimum === -1) throw new Error('Minimum connection level could not be read')
+        if (showUnreadableMinimum(minimum)) return
         if (minimum === null) await commitConnectionMinimum(loginJid, 1)
       } catch {
         if (formStillCurrent()) connectionStore.getState().setError('Minimum connection level was not saved; choose it again before connecting', 'connection-policy')
@@ -700,7 +703,7 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
 
           {/* After the server field in DOM and Tab order, under the Advanced mode switch that reveals it. */}
           <LoginMinimumConnectionLevel jid={jid} disabled={isSavingDefault || (isLoading && !nativeLevelsPending)}
-            defaultLevel={defaultLevel} waitingForDefault={waitingForDefault} webSocketBlocked={webSocketBlocked} minimumUnreadable={accountMinimum === -1} />
+            defaultLevel={defaultLevel} waitingForDefault={waitingForDefault} webSocketBlocked={webSocketBlocked} minimumProblem={accountMinimum !== null && accountMinimum < 0 ? accountMinimum : undefined} />
 
           {/* Keychain indicator */}
           {loadedFromKeychain && (

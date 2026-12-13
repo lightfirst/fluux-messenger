@@ -1,4 +1,4 @@
-import { canonicalAccount, readStoredConnectionMinimum } from './connectionMinimum'
+import { canonicalAccount, minimumReadFailure, readStoredConnectionMinimum } from './connectionMinimum'
 import { storageKeys } from './nativeLocalStorage'
 
 export const LAST_LOGIN_JID = 'xmpp-last-jid'
@@ -33,7 +33,7 @@ export function loginMinimum(jid: string): number | null {
       || hasAccountScope(storageKeys(localStorage), legacyLocalScopes, account)
       || hasAccountScope(storageKeys(sessionStorage), [legacySessionScope], account)
     return known ? 0 : null
-  } catch { return -1 }
+  } catch (error) { return minimumReadFailure(error) }
 }
 
 export function clearLegacyLoginHistory(jid: string | null, allAccounts: boolean): void {

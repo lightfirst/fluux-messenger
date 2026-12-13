@@ -3,6 +3,16 @@ import { platform } from '@/platform'
 import { nativeStorageReadFailed, persistNativeLocalItem } from './nativeLocalStorage'
 
 const minimumChanged = 'fluux:tls-minimum-changed'
+export const MINIMUM_STORAGE_ERROR = 'Minimum connection level could not be read: Storage unavailable'
+export const MINIMUM_STORAGE_UNAVAILABLE = -2
+
+class MinimumStorageError extends ConnectionError {
+  constructor() { super(MINIMUM_STORAGE_ERROR, 'connection-policy') }
+}
+
+export function minimumReadFailure(error: unknown): -1 | typeof MINIMUM_STORAGE_UNAVAILABLE {
+  return error instanceof MinimumStorageError ? MINIMUM_STORAGE_UNAVAILABLE : -1
+}
 
 export function subscribeConnectionMinimum(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
@@ -39,7 +49,7 @@ export function readStoredConnectionMinimum(jid: string): number | null {
     if (nativeStorageReadFailed(storage)) throw new Error('Native storage did not load')
     stored = storage.getItem(key)
   } catch {
-    throw new ConnectionError('Minimum connection level could not be read: Storage unavailable', 'connection-policy')
+    throw new MinimumStorageError()
   }
   if (stored === null) return null
   if (!/^[0-3]$/.test(stored)) {
@@ -176,7 +186,7 @@ export function connectionMinimumForDisplay(jid: string): number {
   // No level can be saved for an address the floor cannot key, so none is shown as broken; the
   // sign-in refusal asks for the address to be corrected instead.
   try { canonicalAccount(jid) } catch { return 0 }
-  try { return readConnectionMinimum(jid) } catch { return -1 }
+  try { return readConnectionMinimum(jid) } catch (error) { return minimumReadFailure(error) }
 }
 
 /** Test-only: tests that share this module start with no change pending, failed or refused. */

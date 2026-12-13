@@ -22,7 +22,6 @@ vi.mock('@/utils/keychain', () => ({ hasSavedCredentials: () => false, getCreden
 
 const first = 'alex@xmpp.fixture.test'
 const second = 'second@xmpp.fixture.test'
-const websocket = 'wss://xmpp.fixture.test/xmpp-websocket'
 const i18n = createInstance()
 await i18n.init({ lng: 'en', resources: { en: { translation: en } } })
 let restorePlatform: () => void
@@ -91,13 +90,14 @@ describe('new native account minimum', () => {
     await waitFor(() => expect(attempts).toEqual([{ jid: first, server: 'xmpp.fixture.test', stored: 1 }]))
   })
 
-  it('requires an explicit No minimum choice before submitting a WebSocket address', async () => {
+  it.each([['WSS', 'wss'], ['wS', 'ws']])('requires an explicit No minimum choice before submitting a %s address', async (scheme, normalized) => {
+    const endpoint = 'xmpp.fixture.test/Xmpp-WebSocket'
     await loadNativeMinimumLevels()
     const { attempts, jid, clickConnect } = await login()
     setJid(jid)
     password()
     fireEvent.click(screen.getByRole('switch', { name: en.login.advancedMode }))
-    fireEvent.change(screen.getByLabelText(en.login.serverLabel), { target: { value: websocket } })
+    fireEvent.change(screen.getByLabelText(en.login.serverLabel), { target: { value: `${scheme}://${endpoint}` } })
     expect(screen.getByRole('status')).toHaveTextContent(en.connectionMinimum.webSocketChoice)
     expect(screen.getByRole('button', { name: en.login.connect })).toBeDisabled()
     fireEvent.submit(jid.closest('form')!)
@@ -107,7 +107,7 @@ describe('new native account minimum', () => {
     await waitFor(() => expect(floor()).toHaveValue('0'))
     expect(attempts).toEqual([])
     clickConnect()
-    await waitFor(() => expect(attempts).toEqual([{ jid: first, server: websocket, stored: 0 }]))
+    await waitFor(() => expect(attempts).toEqual([{ jid: first, server: `${normalized}://${endpoint}`, stored: 0 }]))
   })
 
   it('keeps the previous account at implicit No minimum after switching accounts', async () => {
@@ -247,10 +247,12 @@ describe('new native account minimum', () => {
     const { attempts, jid, clickConnect } = await login()
     setJid(jid)
     password()
+    expect(floor()).toBeDisabled()
+    expect(floor()).toHaveAccessibleDescription(en.connectionMinimum.storageUnavailable)
     clickConnect()
-    await act(async () => {})
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(en.connectionMinimum.storageUnavailable))
+    expect(screen.getByRole('alert')).not.toHaveTextContent(en.connectionMinimum.refusal.invalid.body)
     expect(attempts).toEqual([])
-    expect(floor()).toHaveValue('-1')
     expect(() => connectionMinimumForSignIn(first)).toThrow('Storage unavailable')
   })
 

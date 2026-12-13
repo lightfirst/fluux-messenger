@@ -2140,6 +2140,7 @@
         "checkingLevels": "Beschikbare TLS-niveaus controleren…",
         "levelCheckFailed": "Fluux kon de TLS-niveaus niet controleren. Als je ‘Geen minimum’ kiest, wordt die keuze voor dit account opgeslagen.",
         "webSocketChoice": "Kies ‘Geen minimum’ om via WebSocket in te loggen. Bij wss:// wordt het servercertificaat gecontroleerd; ws:// is niet versleuteld.",
+        "storageUnavailable": "Fluux kon de lokale opslag niet lezen. Start de app opnieuw voordat je het weer probeert.",
         "invalid": "Opgeslagen minimum is ongeldig of niet ondersteund",
         "notSaved": "Het gekozen niveau is niet opgeslagen, dus het vorige blijft gelden. Probeer het opnieuw.",
         "accountAddress": "Voor dit accountadres kan geen niveau worden opgeslagen. Voer het in als name@example.com, zonder poort of pad.",

@@ -77,7 +77,7 @@ test.describe('Minimum connection level in Advanced mode', () => {
     await expect(selector(page)).toBeVisible()
     await page.getByRole('switch', { name: 'Advanced mode' }).click()
     await page.locator('#password').fill('fixture-password')
-    await page.locator('#server').fill('wss://xmpp.fixture.test/xmpp-websocket')
+    await page.locator('#server').fill('WSS://xmpp.fixture.test/xmpp-websocket')
     const notice = page.getByRole('status').filter({ hasText: en.connectionMinimum.webSocketChoice })
     await expect(notice).toBeVisible()
     await notice.scrollIntoViewIfNeeded()

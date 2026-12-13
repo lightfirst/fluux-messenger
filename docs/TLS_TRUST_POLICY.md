@@ -117,8 +117,10 @@ address, separate from credentials and live evidence. A missing legacy preferenc
 means No minimum. The new-account default is decided only on manual sign-in;
 restore, remembered sign-in and reconnect continue to use the saved preference.
 If all local evidence of an older account has been removed, the app cannot tell it
-apart from a new account. An invalid value or unavailable preference storage blocks sign-in;
-choose a valid value explicitly to recover. Signing out does not erase the floor.
+apart from a new account. An invalid stored value blocks sign-in until you choose
+and save a valid level. If local storage is unavailable, the app cannot read or
+change the floor. Restart Fluux and try again once storage is readable. Signing out
+does not erase the floor.
 Changes in Account settings take effect through Save and reconnect. Changing a
 sign-in selector is an explicit persisted preference change for that account.
 
