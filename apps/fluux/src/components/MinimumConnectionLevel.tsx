@@ -134,8 +134,9 @@ export function AccountMinimumConnectionLevel() {
 /**
  * Whether the selector belongs on a screen for an address. The web build never applies a
  * minimum to sign-in, so it never shows one, whatever its storage holds. Elsewhere Advanced
- * mode reveals it when the build lists a numbered level, and a saved level (1-3, invalid or
- * unreadable) keeps it visible so it can be changed explicitly even with Advanced mode off.
+ * mode reveals it when the build lists a numbered level. A saved floor or malformed value
+ * stays editable with Advanced mode off; an unavailable store keeps the picker visible only
+ * to explain why it cannot be changed.
  */
 export function minimumSelectorWanted(input: { web: boolean; advancedMode: boolean; levelsListed: boolean; saved: number }): boolean {
   if (input.web) return false
