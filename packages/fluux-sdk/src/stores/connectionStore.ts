@@ -28,9 +28,9 @@ export interface ScopeUpdate {
  * Most applications should use the `useConnection` hook instead of accessing this
  * store directly. The hook provides a cleaner API with memoized actions.
  *
- * @example Direct store access (framework-agnostic)
+ * @example Direct store access alongside the headless client
  * ```ts
- * import { connectionStore } from '@fluux/sdk/stores'
+ * import { connectionStore } from '@fluux/sdk/core'
  *
  * // Subscribe to state changes
  * const unsubscribe = connectionStore.subscribe(
