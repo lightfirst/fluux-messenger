@@ -734,14 +734,13 @@ function ChatLayoutContent() {
     }
   }
 
-  // A pinned conversation opens the way a command-palette result does.
-  // Stable identity: AppBar is memoized and must not re-render with every layout render.
+  // AppBar and memoized sidebar rows need the latest committed navigation action without changing callback identity.
   const latestSidebarViewChange = useRef(handleSidebarViewChange)
   useLayoutEffect(() => { latestSidebarViewChange.current = handleSidebarViewChange })
-  const openPinned = useCallback((view: 'messages' | 'rooms', jid: string) => latestSidebarViewChange.current(view, jid), [])
+  const changeSidebarView = useCallback((view: SidebarView, jid?: string) => latestSidebarViewChange.current(view, jid), [])
   const openPinnedByIndex = (index: number) => {
     const pin = pinnedStore.getState().pins[index]
-    if (pin) openPinned(pin.kind === 'room' ? 'rooms' : 'messages', pin.jid)
+    if (pin) changeSidebarView(pin.kind === 'room' ? 'rooms' : 'messages', pin.jid)
   }
 
   // Handle creating quick chat from keyboard shortcut
@@ -1242,7 +1241,7 @@ function ChatLayoutContent() {
       {/* Desktop window app bar — hosts macOS traffic lights + nav/search/settings.
           On the desktop app it always renders (even in a narrow window); on the
           web it renders null on mobile, where the single-pane layout owns nav. */}
-      <AppBar onOpenPinned={openPinned} />
+      <AppBar onOpenPinned={changeSidebarView} />
 
       {/* Main content area */}
       <div className={`chrome-frame flex flex-1 min-h-0 ${previewBack ? 'relative overflow-hidden' : ''}`}>
@@ -1262,7 +1261,7 @@ function ChatLayoutContent() {
             sidebarListRef={focusZoneRefs.sidebarList}
             accountRef={accountRef}
             activeContactJid={selectedContact?.jid}
-            onViewChange={handleSidebarViewChange}
+            onViewChange={changeSidebarView}
             savedOpener={savedOpener}
           />
           </RegionErrorBoundary>
