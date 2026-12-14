@@ -13,6 +13,11 @@ const WIDTHS = [1400, 700, 390]
 const HEIGHTS = [600, 380]
 const VIEWS = ['chat', 'room'] as const
 const DRAFT = Array.from({ length: 8 }, (_, i) => `Draft line ${i + 1} that the notice must not hide`).join('\n')
+const NOTICES = [
+  ['info', 'Mia Thompson: Just the regression test pass — James is running it now. We should be good to ship on schedule'],
+  ['error', 'Message not sent: the server took too long to answer. Check your connection and try again in a moment, then resend it'],
+  ['success', 'Copied'],
+] as const
 
 for (const view of VIEWS) {
   for (const width of WIDTHS) {
@@ -42,14 +47,19 @@ for (const view of VIEWS) {
         const readDraft = () => composer.evaluate(el => 'value' in el ? el.value : undefined)
         expect(await readDraft(), 'full draft before notices').toBe(DRAFT)
 
-        await page.evaluate(() => {
-          const store = (window as unknown as { __toastStore: typeof useToastStore }).__toastStore
-          store.getState().addToast('info', 'Mia Thompson: Just the regression test pass — James is running it now. We should be good to ship on schedule', 0)
-          store.getState().addToast('error', 'Message not sent: the server took too long to answer. Check your connection and try again in a moment, then resend it', 0)
-          store.getState().addToast('success', 'Copied', 0)
-        })
+        await page.evaluate(notices => {
+          const demo = window as unknown as {
+            __demoClient: { stopAnimation: () => void }
+            __toastStore: typeof useToastStore
+          }
+          // A scripted arrival can evict an entering notice and cancel its animation.
+          demo.__demoClient.stopAnimation()
+          const { toasts, removeToast, addToast } = demo.__toastStore.getState()
+          for (const { id } of toasts) removeToast(id)
+          for (const [type, message] of notices) addToast(type, message, 0)
+        }, NOTICES)
         const stack = page.locator('[data-toast-stack]')
-        await stack.waitFor({ state: 'attached' })
+        await expect(stack.getByRole('status')).toHaveText(NOTICES.map(([, message]) => message))
         await stack.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished)))
 
         expect(await readDraft(), 'full draft after notices').toBe(DRAFT)
