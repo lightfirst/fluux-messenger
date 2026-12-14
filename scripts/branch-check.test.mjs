@@ -15,7 +15,9 @@ function classify(paths) {
     input: paths.join('\n'), encoding: 'utf8',
   })
   assert.equal(result.status, 0, result.stderr)
-  return Object.fromEntries(result.stdout.trim().split('\n').map(line => line.split('=')))
+  const output = /^\$\{\{ steps\.([a-z]+)\.outputs\.([a-z]+) \}\}$/.exec(jobs.changes.outputs.js)
+  assert.ok(output && jobs.changes.steps.some(step => step.id === output[1]), 'JavaScript scope must come from the classifier step')
+  return Object.fromEntries(result.stdout.trim().split('\n').map(line => line.split('=')))[output[2]]
 }
 
 function check(needs) {
@@ -35,6 +37,9 @@ function check(needs) {
 test('The workflow joins both exact-commit JavaScript peers even when one skips', () => {
   assert.deepEqual(new Set(join.needs), new Set(['changes', 'light', 'app']))
   assert.equal(join.if, 'always()')
+  assert.equal(gate.if, undefined, 'The join must evaluate the result on every invocation')
+  assert.ok([undefined, false].includes(join['continue-on-error']), 'A rejected result must fail the join job')
+  assert.ok([undefined, false].includes(gate['continue-on-error']), 'A rejected result must fail the join step')
   for (const id of ['light', 'app']) {
     const job = jobs[id]
     assert.equal(job.needs, 'changes')
@@ -56,7 +61,7 @@ test('The branch join admits only complete JavaScript coverage when selected', t
     ['empty diff', [], true],
   ]
   for (const [label, paths, required] of cases) {
-    const scoped = { result: 'success', 'outputs.js': classify(paths).js }
+    const scoped = { result: 'success', 'outputs.js': classify(paths) }
     const peer = { result: required ? 'success' : 'skipped' }
     const needs = { changes: scoped, light: peer, app: peer }
     const green = check(needs)
