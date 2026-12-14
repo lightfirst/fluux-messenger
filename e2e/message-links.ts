@@ -128,6 +128,7 @@ test.describe('mobile message links', () => {
     const row = page.locator(`[data-message-id="${targetId}"][data-message-body]`)
     const content = row.locator('[data-msg-chrome]')
     const sheet = page.getByRole('dialog', { name: 'More options', exact: true })
+    const copyLink = sheet.getByRole('button', { name: 'Copy message link', exact: true })
     const touch = await page.context().newCDPSession(page)
     const observation = await page.evaluateHandle(() => {
       const observed = { openingTouch: null as { trusted: boolean; messageId: string | null } | null, clipboardWrites: [] as string[] }
@@ -157,16 +158,19 @@ test.describe('mobile message links', () => {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
       await expect(sheet).toBeVisible()
       expect((await observation.jsonValue()).openingTouch).toEqual({ trusted: true, messageId: targetId })
-      await expect(sheet.locator('[data-message-preview]')).toContainText(target.body)
-      // Exercise release over the portaled action area rather than an uncovered backdrop.
-      await expect.poll(() => sheet.locator('[data-touch-menu-actions]').evaluate((actions, { x, y }) =>
-        actions.contains(document.elementFromPoint(x, y)), point)).toBe(true)
+      const preview = sheet.locator('[data-message-preview] [data-msg-chrome]')
+      await expect(preview).toHaveCSS('opacity', '1')
+      await expect(preview.getByText(target.body, { exact: true })).toBeVisible()
+      // The portaled Copy action must receive a hit here if release is misinterpreted as a tap.
+      await expect(copyLink).toBeEnabled()
+      await expect.poll(() => copyLink.evaluate((button, { x, y }) =>
+        button.contains(document.elementFromPoint(x, y)), point), { message: 'Copy message link covers the release point' }).toBe(true)
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       await expect(sheet).toBeVisible()
       const afterRelease = await observation.jsonValue()
       expect(afterRelease.clipboardWrites).toEqual([])
 
-      await sheet.getByRole('button', { name: 'Copy message link', exact: true }).tap()
+      await copyLink.tap()
       await expect(sheet).toBeHidden()
       const afterTap = await observation.jsonValue()
       const expectedLink = `xmpp:${ROOM}?join;msg=${encodeURIComponent(target.stanzaId)}`
