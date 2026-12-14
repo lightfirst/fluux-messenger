@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdirSync, renameSync, appendFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync, appendFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { releaseLedgerProvider } from './fixtures/release-ledger-provider.mjs'
 import { productionClient } from './release-production.mjs'
@@ -38,9 +38,9 @@ function context(provider, job = 'create-release') {
     GITHUB_REPOSITORY_ID: String(args.enrollment.repositoryId), RELEASE_TAG: args.scope.tag,
     GITHUB_RUN_ID: args.scope.runId, GITHUB_RUN_ATTEMPT: String(args.scope.runAttempt),
     GITHUB_WORKFLOW_REF: args.workflow.ref, GITHUB_WORKFLOW_SHA: args.workflow.sha,
-    GITHUB_JOB: job, GITHUB_TOKEN: args.token, DESKTOP_RELEASE_LEDGER: JSON.stringify(args.enrollment) }
+    GITHUB_JOB: job, GITHUB_TOKEN: args.token }
 }
-const client = (provider, producer = 'creator', job = 'create-release') => productionClient(producer, context(provider, job), provider.scope.source)
+const client = (provider, producer = 'creator', job = 'create-release') => productionClient(producer, context(provider, job), provider.scope.source, provider.enrollment)
 async function create(provider) { return createReleaseDraft(client(provider), provider.scope.tag, notes) }
 const attempts = provider => provider.observed.releaseRequests.length
 
@@ -188,28 +188,28 @@ test('final uploader rejects failed, missing and unverified Android inputs, then
       assert.equal(provider.metadataHead, metadataHead)
     }
     provider.observed.jobs.at(-1).conclusion = 'failure'
-    await assert.rejects(uploadReleaseArtifacts('release-inputs', env), /Successful producer job missing/)
+    await assert.rejects(uploadReleaseArtifacts('release-inputs', env, {enrollment:provider.enrollment}), /Successful producer job missing/)
     assertUntouched()
     provider.observed.jobs.at(-1).conclusion = 'success'
     provider.observed.jobs.push({...provider.observed.jobs.at(-1), id:73})
-    await assert.rejects(uploadReleaseArtifacts('release-inputs', env), /signing job ambiguous/)
+    await assert.rejects(uploadReleaseArtifacts('release-inputs', env, {enrollment:provider.enrollment}), /signing job ambiguous/)
     assertUntouched()
     provider.observed.jobs.pop()
     renameSync(apkPartition, 'retained-android')
-    await assert.rejects(uploadReleaseArtifacts('release-inputs', env), /Successful producer artifact missing/)
+    await assert.rejects(uploadReleaseArtifacts('release-inputs', env, {enrollment:provider.enrollment}), /Successful producer artifact missing/)
     assertUntouched()
     renameSync('retained-android', apkPartition)
-    await assert.rejects(uploadReleaseArtifacts('release-inputs', {...env, ANDROID_SIGN_ATTEMPT: '2'}), /Signed Android artifact binding mismatch/)
+    await assert.rejects(uploadReleaseArtifacts('release-inputs', {...env, ANDROID_SIGN_ATTEMPT: '2'}, {enrollment:provider.enrollment}), /Signed Android artifact binding mismatch/)
     assertUntouched()
     // The test double rejects at the Android verifier boundary; these transport bytes are not an APK.
-    await assert.rejects(uploadReleaseArtifacts('release-inputs', env, () => { throw new Error('Rejected Android candidate') }), /Rejected Android candidate/)
+    await assert.rejects(uploadReleaseArtifacts('release-inputs', env, {enrollment:provider.enrollment, verifyAndroid() { throw new Error('Rejected Android candidate') }}), /Rejected Android candidate/)
     assertUntouched()
     const admit = path => {
       assert.equal(path, join(apkPartition, 'files', apkName))
       assert.deepEqual(readFileSync(path), fixtureBytes)
     }
     const apk = await client(provider, 'android-arm64', 'rename-assets').uploadOwned(apkName, fixtureBytes)
-    await uploadReleaseArtifacts('release-inputs', env, admit)
+    await uploadReleaseArtifacts('release-inputs', env, {enrollment:provider.enrollment, verifyAndroid:admit})
     assert.equal(provider.observed.release.assets.length, 21)
     assert.equal(attempts(provider), 22)
     assert.equal(provider.observed.release.draft, true)
@@ -218,6 +218,74 @@ test('final uploader rejects failed, missing and unverified Android inputs, then
     assert.deepEqual(provider.observed.release.assets.filter(asset => asset.name === apkName).map(asset => asset.id), [apk.id])
     assert.equal(provider.observed.releaseRequests.some(request => request.method === 'DELETE'), false)
   } finally { process.chdir(previous) }
+})
+
+// FLM-1374: the exact first Beta excludes Android end to end, not just from the release notes.
+test('first Beta stages and publishes the desktop inventory without Android jobs, checksums or receipts', async t => {
+  const tag = 'v0.19.1-beta.1'
+  const provider = await releaseLedgerProvider(t, {tag, latestStableTag:'v0.19.0'})
+  const signer = createDisposableSigner()
+  t.after(() => signer.close())
+  writeFileSync(join(provider.scratch, 'RELEASE_NOTES.md'), notes)
+  const output = join(provider.scratch, 'creator.output')
+  const result = await provider.invoke(Buffer.alloc(0), {}, {creatorEnv:{...context(provider),
+    RELEASE_SOURCE_DIRECTORY:provider.scratch, GITHUB_OUTPUT:output, ANDROID_SIGNING_MODE:'not-enrolled'}})
+  assert.equal(result.exitCode, 0, result.stderr)
+  assert.match(readFileSync(output, 'utf8'), /^android_required=false$/m)
+
+  const previous = process.cwd()
+  try {
+    process.chdir(provider.scratch)
+    mkdirSync('release-inputs')
+    for (const [producer, owner] of Object.entries(required)) {
+      if (producer === 'android-arm64') continue
+      const directory = join('producer-input', producer)
+      mkdirSync(directory, {recursive:true})
+      const paths = owner.files.map(name => {
+        const path = join(directory, name)
+        writeFileSync(path, name.endsWith('.sig') ? Buffer.from(signer.sign(fixtureBytes, tag.slice(1))) : fixtureBytes)
+        return path
+      })
+      stageReleaseArtifacts(producer, paths, context(provider, owner.job))
+      renameSync(join('release-stage', producer), join('release-inputs', `release-1-1-${producer}`))
+      provider.observed.jobs.push({id:provider.observed.jobs.length + 1, run_id:1, run_attempt:1,
+        head_sha:provider.scope.source, name:owner.name, status:'completed', conclusion:'success'})
+    }
+    assert.throws(() => stageReleaseArtifacts('android-arm64', [apkName], context(provider, 'sign-android')), /Release producer\/job mismatch/)
+    const android = client(provider, 'android-arm64', 'rename-assets')
+    await assert.rejects(android.uploadOwned('Fluux-Messenger_0.19.1-beta.1_Android_arm64.apk', fixtureBytes),
+      {code:'ledger-producer-asset-forbidden'})
+    assert.equal(attempts(provider), 1)
+
+    const options = {enrollment:provider.enrollment, verifyAndroid() { assert.fail('Desktop-only upload called the APK verifier') }}
+    const env = context(provider, 'rename-assets')
+    const unexpected = join('release-inputs', 'release-1-1-android-arm64')
+    mkdirSync(join(unexpected, 'files'), {recursive:true})
+    const manifest = JSON.parse(readFileSync(join('release-inputs', 'release-1-1-windows', 'manifest.json'), 'utf8'))
+    writeFileSync(join(unexpected, 'manifest.json'), JSON.stringify({...manifest, producer:'android-arm64', job:'sign-android'}))
+    await assert.rejects(uploadReleaseArtifacts('release-inputs', env, options), /Artifact provenance mismatch/)
+    assert.equal(attempts(provider), 1)
+    rmSync(unexpected, {recursive:true})
+    await uploadReleaseArtifacts('release-inputs', env, options)
+    assert.equal(provider.observed.release.assets.length, 20)
+  } finally { process.chdir(previous) }
+
+  const publisher = client(provider, 'publisher', 'rename-assets')
+  provider.initializeMetadata()
+  await publishRelease(publisher, tag, {publicKey:signer.publicKey, repository:provider.enrollment.repository,
+    channelsEnabled:true, betaFirstTag:tag})
+  const release = provider.observed.release
+  assert.equal(release.draft, false)
+  assert.equal(release.prerelease, true)
+  assert.equal(release.assets.length, 21)
+  assert.ok(release.assets.every(asset => !asset.name.endsWith('.apk') && asset.name !== 'latest.json'))
+  const sums = release.assets.find(asset => asset.name === 'SHA512SUMS')
+  const lines = provider.observed.assets.get(sums.id).toString().trimEnd().split('\n')
+  assert.deepEqual(lines.map(line => line.split('  ')[1]).sort(), release.assets.filter(asset => asset !== sums).map(asset => asset.name).sort())
+  const uploads = (await publisher.records()).filter(({record}) => record.request.host === 'uploads.github.com')
+  assert.deepEqual(uploads.map(({receipt}) => receipt.id).sort(), release.assets.map(asset => asset.id).sort())
+  assert.ok(uploads.every(({record}) => record.scope.producer !== 'android-arm64'))
+  assert.equal((await publisher('/releases/latest')).tag_name, 'v0.19.0')
 })
 
 // Intent: the Android release plan forbids inferring upload ownership after an unknown send.
@@ -423,7 +491,7 @@ test('Beta-first pilot advances both signed previews on one protected ledger', a
   }
 
   provider.selectTag(firstTag)
-  const first = await preparedPublisher(t,provider)
+  const first = await preparedPublisher(t,provider,false)
   const parent = provider.initializeMetadata()
   await assert.rejects(publishRelease(first.publisher,firstTag,first.options), /exact tag enablement/)
   await assert.rejects(publishRelease(first.publisher,firstTag,{...first.options,channelsEnabled:true,betaFirstTag:secondTag}), /exact tag enablement/)
@@ -451,6 +519,7 @@ test('Beta-first pilot advances both signed previews on one protected ledger', a
   assert.deepEqual(secondMeta.state,{paused:false,beta:secondMeta.feed,watermark:'0.19.1-beta.2',
     packages:{'0.19.65':'0.19.1-beta.1','0.19.66':'0.19.1-beta.2'}})
   assert.equal(secondMeta.feed.version,'0.19.1-beta.2')
+  assert.ok(provider.observed.release.assets.some(asset => asset.name === 'Fluux-Messenger_0.19.1-beta.2_Android_arm64.apk'))
   assert.equal(provider.observed.release.assets.some(asset => asset.name === 'latest.json'),false)
   assert.deepEqual(pilotWrites(provider),{publications:[prerelease,prerelease],advances:2})
   const completedAttempts = provider.observed.writeAttempts.length
@@ -474,7 +543,7 @@ test('Beta-first pilot advances both signed previews on one protected ledger', a
 test('Beta-first pilot refuses activation outside the production repository', async t => {
   const tag = 'v0.19.1-beta.1'
   const fixture = await releaseLedgerProvider(t,{tag,repository:'disposable-owner/desktop-updater-proof',latestStableTag:'v0.19.0'})
-  const {provider,options,publisher} = await preparedPublisher(t,fixture)
+  const {provider,options,publisher} = await preparedPublisher(t,fixture,false)
   const parent = provider.initializeMetadata()
   await assert.rejects(publishRelease(publisher,tag,{...options,channelsEnabled:true,betaFirstTag:tag}), /restricted to the production repository/)
   assert.equal(provider.metadataHead,parent)
@@ -484,7 +553,7 @@ test('Beta-first pilot refuses activation outside the production repository', as
 test('Beta-first pilot continuation refuses a different digest or moved parent without metadata writes', async t => {
   const tag = 'v0.19.1-beta.1'
   const fixture = await releaseLedgerProvider(t,{tag,latestStableTag:'v0.19.0'})
-  const {provider,options,publisher} = await preparedPublisher(t,fixture)
+  const {provider,options,publisher} = await preparedPublisher(t,fixture,false)
   const parent = provider.initializeMetadata()
   const corruptPlan = Object.assign((path,method,body,binary,optional,disposition) => publisher(path,method,body,binary,optional,
     disposition?.mode === 'advance' ? {...disposition,betaDigest:'0'.repeat(64)} : disposition),publisher)

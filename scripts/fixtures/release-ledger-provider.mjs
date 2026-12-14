@@ -9,12 +9,6 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ProtectedReleaseLedger, releaseLedgerRootManifest } from '../release-write-transport.mjs'
 
-function canonical(value) {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value)
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
-  return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`
-}
-
 export const releaseFixtureFetch = (target, options = {}) => new Promise((resolve, reject) => {
     const request = https.request(target, { method: options.method || 'GET', headers: options.headers }, response => {
       const chunks = []
@@ -45,14 +39,14 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
     }) } catch (error) { if (error.signal) childrenCleared = false; throw error }
   }
   git(['init', '--template=', '-q'])
-  const actorNodeId = 'MDQ6VXNlcjE='
-  const allowance = { totalCount: 0, pageInfo: { hasNextPage: false }, nodes: [] }
-  const policy = { id: 'BPR_release_fixture', allowsForcePushes: false, allowsDeletions: false, isAdminEnforced: true,
-    requiresLinearHistory: true, restrictsPushes: true,
-    pushAllowances: { totalCount: 1, pageInfo: { hasNextPage: false }, nodes: [{ actor: { __typename: 'App', id: 'A_release_fixture' } }] },
-    bypassForcePushAllowances: structuredClone(allowance), bypassPullRequestAllowances: structuredClone(allowance) }
+  // FLM-1634 captured GitHub's job-token author and separate web-flow committer.
+  const actorNodeId = 'MDM6Qm90NDE4OTgyODI='
+  const webFlow = 'MDQ6VXNlcjE5ODY0NDQ3'
+  const rules = ['deletion', 'non_fast_forward', 'required_linear_history'].map(type => ({
+    type, ruleset_source_type: 'Repository', ruleset_source: repository, ruleset_id: 12147481,
+  }))
   const enrollment = { repository, repositoryId: 1, branch: 'desktop-release-ledger', actorNodeId, capacity,
-    protectionDigest: createHash('sha256').update(canonical(policy)).digest('hex'), nonce: randomBytes(32).toString('hex') }
+    nonce: randomBytes(32).toString('hex') }
   const ref = `refs/heads/${enrollment.branch}`
   const commit = (tree, parent, message) => {
     // Raw fixture objects avoid invoking user identity, hooks, signing or a real repository's commit machinery.
@@ -101,9 +95,11 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
     const headers = raw.slice(0, split).split('\n')
     const parents = headers.filter(line => line.startsWith('parent ')).map(line => ({ oid: line.slice(7) }))
     return { oid, tree: { oid: headers.find(line => line.startsWith('tree ')).slice(5) }, message: raw.slice(split + 2),
-      parents: { totalCount: parents.length, nodes: parents }, author: { user: mode === 'nullable-author' ? null : { id: actorNodeId } },
-      committer: { user: { id: mode === 'different-committer' ? 'different-web-committer' : actorNodeId } },
-      signature: { isValid: mode !== 'invalid-signature', wasSignedByGitHub: mode !== 'unsupported-signature' } }
+      parents: { totalCount: parents.length, nodes: parents },
+      author: { user: mode === 'nullable-author' ? null : { id: mode === 'wrong-author' ? webFlow : actorNodeId } },
+      committer: { user: { id: mode === 'different-committer' ? 'MDQ6VXNlcjE=' :
+        ['captured-web-flow', 'wrong-author', 'missing-signature', 'invalid-signature', 'unsupported-signature'].includes(mode) ? webFlow : actorNodeId } },
+      signature: mode === 'missing-signature' ? null : { isValid: mode !== 'invalid-signature', wasSignedByGitHub: mode !== 'unsupported-signature' } }
   }
   const certificates = new URL('../../apps/fluux/src-tauri/nse-openpgp/tests/fixtures/', import.meta.url)
   const server = https.createServer({ key: readFileSync(new URL('server.key', certificates)), cert: readFileSync(new URL('server.pem', certificates)) }, (request, response) => {
@@ -120,6 +116,13 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
       if (request.method === 'GET' && request.url === `/repos/${enrollment.repository}/branches/${enrollment.branch}`) {
         if (mode === 'missing-ledger') return json({ message: 'Not Found' }, 404)
         return json({ name: enrollment.branch, protected: true, commit: { sha: head() } })
+      }
+      if (request.method === 'GET' && request.url === `/repos/${enrollment.repository}/rules/branches/${enrollment.branch}`) {
+        if (mode === 'protection-unreadable') return json({ message: 'Not Found' }, 404)
+        if (mode === 'protection-drift') return json(rules.filter(rule => rule.type !== 'non_fast_forward'))
+        if (mode === 'foreign-integrity-rules') return json(rules.map(rule => ({ ...rule, ruleset_source_type: 'Organization', ruleset_source: repository.split('/')[0] })))
+        if (mode === 'split-integrity-rules') return json(rules.map((rule, index) => ({ ...rule, ruleset_id: rule.ruleset_id + index })))
+        return json(rules)
       }
       const refTag = request.url.slice(`/repos/${enrollment.repository}/git/ref/tags/`.length)
       if (request.method === 'GET' && request.url.startsWith(`/repos/${enrollment.repository}/git/ref/tags/`) && releaseRuns.has(refTag)) {
@@ -143,10 +146,8 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
           observed.historyRows += slice.length
           const hasNextPage = ids.length > offset + slice.length
           const history = { nodes: slice.map(node), pageInfo: { hasNextPage, endCursor: String(offset + slice.length) } }
-          const currentPolicy = structuredClone(policy)
-          if (mode === 'protection-drift') currentPolicy.allowsForcePushes = true
           return json({ data: { viewer: { id: mode === 'identity-drift' ? 'different-actor' : actorNodeId }, repository: { databaseId: enrollment.repositoryId,
-            ref: { target: { oid: head() }, branchProtectionRule: mode === 'protection-unreadable' ? null : currentPolicy }, object: { history } } } })
+            ref: { target: { oid: head() } }, object: { history } } } })
         }
         if (query.startsWith('mutation AppendReleaseLedger')) {
           const input = variables.input
@@ -313,7 +314,7 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
   })
   t.mock.method(globalThis, 'fetch', releaseFixtureFetch)
   return {
-    enrollment, scope, policy, observed, scratch,
+    enrollment, scope, observed, scratch,
     argumentsFor,
     selectTag(tag) {
       if (!releaseRuns.has(tag)) {
