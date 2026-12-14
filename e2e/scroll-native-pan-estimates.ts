@@ -228,10 +228,9 @@ for (const kind of ['chat', 'room'] as const) {
       await page.mouse.move(x, y - (trigger === 'chrome' ? 36 : 60), { steps: 5 })
       await expect.poll(async () => {
         const progress = await page.evaluate(() => (window as unknown as CaptureWindow).estimatePanCapture.read())
-        const done = trigger === 'chrome'
+        return trigger === 'chrome'
           ? chromeRecalibrations(initial, progress.refreshes).complete && progress.reachedContinuation
-          : progress.reachedOlder
-        return done || progress.top <= 0
+          : progress.reachedOlder || progress.top <= 0
       }, { timeout: 60_000, intervals: [50] }).toBe(true)
       await frames(page, 60)
       const result = await page.evaluate(() => (window as unknown as CaptureWindow).estimatePanCapture.stop())
