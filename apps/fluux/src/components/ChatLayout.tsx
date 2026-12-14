@@ -734,13 +734,20 @@ function ChatLayoutContent() {
     }
   }
 
-  // AppBar and memoized sidebar rows need the latest committed navigation action without changing callback identity.
-  const latestSidebarViewChange = useRef(handleSidebarViewChange)
-  useLayoutEffect(() => { latestSidebarViewChange.current = handleSidebarViewChange })
-  const changeSidebarView = useCallback((view: SidebarView, jid?: string) => latestSidebarViewChange.current(view, jid), [])
+  // AppBar and memoized sidebar rows need the latest committed navigation actions without changing callback identity.
+  const sidebarNavigation = useRef({ handleSidebarViewChange, navigateToView })
+  useLayoutEffect(() => { sidebarNavigation.current = { handleSidebarViewChange, navigateToView } })
+  const openPinned = useCallback((view: 'messages' | 'rooms', jid: string) => {
+    sidebarNavigation.current.handleSidebarViewChange(view, jid)
+  }, [])
+  const selectInSidebar = useCallback((view: SidebarView, jid?: string) => {
+    // A row selection must leave the Admin category intact for Forward navigation.
+    if (view === 'messages' && jid) sidebarNavigation.current.navigateToView('messages', jid)
+    else sidebarNavigation.current.handleSidebarViewChange(view, jid)
+  }, [])
   const openPinnedByIndex = (index: number) => {
     const pin = pinnedStore.getState().pins[index]
-    if (pin) changeSidebarView(pin.kind === 'room' ? 'rooms' : 'messages', pin.jid)
+    if (pin) openPinned(pin.kind === 'room' ? 'rooms' : 'messages', pin.jid)
   }
 
   // Handle creating quick chat from keyboard shortcut
@@ -1241,7 +1248,7 @@ function ChatLayoutContent() {
       {/* Desktop window app bar — hosts macOS traffic lights + nav/search/settings.
           On the desktop app it always renders (even in a narrow window); on the
           web it renders null on mobile, where the single-pane layout owns nav. */}
-      <AppBar onOpenPinned={changeSidebarView} />
+      <AppBar onOpenPinned={openPinned} />
 
       {/* Main content area */}
       <div className={`chrome-frame flex flex-1 min-h-0 ${previewBack ? 'relative overflow-hidden' : ''}`}>
@@ -1261,7 +1268,7 @@ function ChatLayoutContent() {
             sidebarListRef={focusZoneRefs.sidebarList}
             accountRef={accountRef}
             activeContactJid={selectedContact?.jid}
-            onViewChange={changeSidebarView}
+            onViewChange={selectInSidebar}
             savedOpener={savedOpener}
           />
           </RegionErrorBoundary>

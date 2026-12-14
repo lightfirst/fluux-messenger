@@ -653,6 +653,8 @@ for (const firstOpen of ['sidebar', 'top bar'] as const) {
       await expect(heading('Emma Wilson')).toBeVisible()
       await first.click()
       await other.click()
+      await ava.focus()
+      await page.keyboard.press('Enter')
       expect(await log()).toEqual({ starts: [avaJid], reads: [avaJid] })
 
       await james.click()
@@ -670,6 +672,60 @@ for (const firstOpen of ['sidebar', 'top bar'] as const) {
     }
   })
 }
+
+// FLM-1652: reselecting a chat is not leaving the Admin tab, which is still ahead in history.
+test('reselecting a Messages row preserves the Admin category ahead in history', async ({ page }) => {
+  await boot(page, 1280)
+  await page.locator('[data-nav="messages"]').click()
+  const emma = panelRow(chatRows(page), page, 'Emma Wilson')
+  const heading = page.getByRole('main').getByRole('heading', { name: 'Emma Wilson', exact: true })
+  const category = page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')
+  await emma.click()
+  await expect(heading).toBeVisible()
+  await page.locator('[data-nav="admin"]').click()
+  await sidebar(page).getByRole('button', { name: /^Users\b/ }).click()
+  await expect(category).toHaveText('Users')
+  await page.goBack()
+  await expect(heading).toBeVisible()
+  await emma.click()
+  await page.goForward()
+  await expect(category).toHaveText('Users')
+})
+
+// FLM-1652: an explicit sidebar open must honor a one-to-one read pointer, not just load rows.
+test('opening a Messages row lands at its saved unread boundary', async ({ page }, info) => {
+  await boot(page, 1280)
+  await page.locator('[data-nav="messages"]').click()
+  await panelRow(chatRows(page), page, 'Emma Wilson').click()
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Emma Wilson', exact: true })).toBeVisible()
+  const jid = 'ava@fluux.chat'
+  await page.evaluate(jid => {
+    const { __demoClient: client, __chatStore: store } = window as unknown as {
+      __demoClient: { emitSDK(event: string, payload: unknown): void }
+      __chatStore: typeof chatStore
+    }
+    const bodies = ['I have checked the staging instructions.', 'Can you review the deployment checklist?', 'The test environment is available now.']
+    const now = Date.now()
+    for (const [index, body] of bodies.entries()) {
+      const id = `deployment-review-${index + 1}`
+      client.emitSDK('chat:message', {
+        message: { type: 'chat', conversationId: jid, from: jid, id, body, timestamp: new Date(now - (3 - index) * 1000), isOutgoing: false },
+        isLiveArrival: true,
+      })
+      if (index === 0) store.getState().advanceReadPointer(jid, { id })
+    }
+  }, jid)
+
+  await panelRow(chatRows(page), page, 'Ava Martinez').click()
+  const main = page.getByRole('main')
+  await expect(main.getByRole('heading', { name: 'Ava Martinez', exact: true })).toBeVisible()
+  const firstUnread = main.locator('[data-message-id="deployment-review-2"]')
+  const divider = firstUnread.locator('[data-new-message-marker]')
+  await expect(divider).toHaveText('2 new messages')
+  await expect(divider).toBeInViewport()
+  await expect(firstUnread.getByText('Can you review the deployment checklist?', { exact: true })).toBeInViewport()
+  if (info.repeatEachIndex === 0) await page.screenshot({ path: info.outputPath('sidebar-saved-read-boundary.png') })
+})
 
 // FLM-1652: use browser input, not a row dispatch or a fresh touch that resets the hold state.
 test.describe('held touch followed by a fresh row selection', () => {
