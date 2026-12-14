@@ -13,12 +13,14 @@ import { ignoreStore } from '../stores/ignoreStore'
 import { roomStore } from '../stores/roomStore'
 import { rosterStore } from '../stores/rosterStore'
 import { deserializeReadPointer, makeReadPointer, serializeReadPointer } from '../stores/shared/readPointer'
+import { exactPosition, isStrictlyAfterPointer } from '../stores/shared/readState'
 import * as cache from '../utils/messageCache'
 import { _resetStorageScopeForTesting, setStorageScopeJid } from '../utils/storageScope'
 import { createDefaultStoreBindings } from './defaultStoreBindings'
 import type { ModuleDependencies } from './modules/BaseModule'
 import { Chat } from './modules/Chat'
 import { MAM } from './modules/MAM'
+import * as stanzaDecrypt from './e2ee/stanzaDecrypt'
 import { createPresenceReader } from './presenceReader'
 import { createMockClient } from './sideEffects.testHelpers'
 import { createMockRoom } from './test-utils'
@@ -31,7 +33,20 @@ const replay = () => [
   ['post-11', 'Discussion post 11', '2026-12-14T13:57:19.416143Z'],
 ].map(([id, body, stamp]) => xml('message', { from: `${ROOM}/Bob`, type: 'groupchat', id },
   xml('body', {}, body), xml('delay', { xmlns: 'urn:xmpp:delay', from: ROOM, stamp })))
+const ids = ['post-9', 'post-10', 'post-11']
+const residentIds = () => roomStore.getState().messages.get(ROOM)?.map(message => message.id)
 const openRoom = () => roomStore.getState().addRoom({ ...createMockRoom(ROOM, { joined: true, nickname: 'Alice' }), supportsMAM: false })
+const deliver = async (stanzas = replay()) => {
+  for (const stanza of stanzas) chat.handle(stanza)
+  await roomStore.getState().waitForMessageArrivals(ROOM)
+}
+const waitForArchive = () => vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(3))
+const boundaryAtFirst = () => {
+  const first = roomStore.getState().getMessage(ROOM, ids[0])!
+  const pointer = makeReadPointer(first, 'room')
+  const order = deserializeReadPointer(JSON.parse(JSON.stringify(serializeReadPointer(pointer))))!.order
+  return { pointer, countAfter: () => cache.countUnreadInArchive('room', ROOM, { pointer: order, floor: first.timestamp }) }
+}
 let chat: Chat
 let unbind: () => void
 
@@ -60,38 +75,96 @@ afterEach(() => {
   roomStore.getState().reset()
   _resetStorageScopeForTesting()
   cache._resetDBForTesting()
+  vi.restoreAllMocks()
 })
 
 // FLM-1117: discussion history is shown in posting order even when JS dates tie.
 it('shows a rapid history replay in posting order before and after a cache reload', async () => {
-  for (const stanza of replay()) chat.handle(stanza)
-  await roomStore.getState().waitForMessageArrivals(ROOM)
-  const ids = ['post-9', 'post-10', 'post-11']
-  expect(roomStore.getState().messages.get(ROOM)?.map(message => message.id)).toEqual(ids)
+  await deliver()
+  expect(residentIds()).toEqual(ids)
   expect(roomStore.getState().rooms.get(ROOM)?.unreadCount).toBe(0)
 
-  await vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(3))
+  await waitForArchive()
   expect((await cache.getMessages('room', ROOM, { latest: true, limit: 2 })).map(message => message.id))
     .toEqual(['post-10', 'post-11'])
   roomStore.getState().reset()
   openRoom()
   await roomStore.getState().loadMessagesFromCache(ROOM)
-  expect(roomStore.getState().messages.get(ROOM)?.map(message => message.id)).toEqual(ids)
+  expect(residentIds()).toEqual(ids)
 })
 
-// FLM-1117: ordering the displayed burst must also keep a saved read boundary at the same post.
-it('counts only the posts after the saved position inside a same-millisecond replay', async () => {
-  for (const stanza of replay()) chat.handle(stanza)
-  await roomStore.getState().waitForMessageArrivals(ROOM)
-  await vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(3))
-  const first = roomStore.getState().getMessage(ROOM, 'post-9')!
-  const order = deserializeReadPointer(JSON.parse(JSON.stringify(serializeReadPointer(makeReadPointer(first, 'room')))))!.order
-  const countAfter = () => cache.countUnreadInArchive('room', ROOM, { pointer: order, floor: first.timestamp })
+// FLM-1117: wire order resolves full-stamp ties, including across redelivery.
+it('keeps an identical-stamp burst and its saved read boundary in wire order after redelivery', async () => {
+  const tiedReplay = () => replay().map(stanza => {
+    const delay = stanza.getChild('delay', 'urn:xmpp:delay')!
+    // Use the recorded posts at the seconds precision permitted by XEP-0203.
+    delay.attrs.stamp = delay.attrs.stamp.replace(/\.\d+Z$/, 'Z')
+    return stanza
+  })
+  await deliver(tiedReplay())
+  await waitForArchive()
+  const { countAfter } = boundaryAtFirst()
   expect(await countAfter()).toEqual({ unread: 2 })
 
   roomStore.getState().reset()
   openRoom()
-  chat.handle(replay()[0])
-  await roomStore.getState().waitForMessageArrivals(ROOM)
+  await deliver([tiedReplay()[0]])
+  expect((await cache.getMessages('room', ROOM)).map(message => message.id)).toEqual(ids)
   expect(await countAfter()).toEqual({ unread: 2 })
+})
+
+// FLM-1117 review: a replay must order the already-held row, not just new rows.
+it.each(['resident', 'cache-only'])('orders a %s legacy row with the rest of the replay and preserves its read boundary', async (location) => {
+  roomStore.getState().updateRoom(ROOM, { supportsMAM: undefined })
+  await deliver([replay()[0]])
+  await vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(1))
+  const { pointer, countAfter } = boundaryAtFirst()
+  if (location === 'cache-only') {
+    roomStore.getState().reset()
+    openRoom()
+  }
+  roomStore.getState().updateRoom(ROOM, { readPointer: pointer, supportsMAM: false })
+  await deliver()
+  expect(residentIds()).toEqual(ids)
+  expect(roomStore.getState().rooms.get(ROOM)?.unreadCount).toBe(0)
+  await waitForArchive()
+  expect((await cache.getMessages('room', ROOM)).map(message => message.id)).toEqual(ids)
+  expect(await countAfter()).toEqual({ unread: 2 })
+  const rebound = roomStore.getState().rooms.get(ROOM)?.readPointer
+  expect(rebound?.identity).toEqual(pointer.identity)
+  expect(roomStore.getState().messages.get(ROOM)!
+    .filter(message => isStrictlyAfterPointer(exactPosition(message, 'room'), rebound!.order))
+    .map(message => message.id)).toEqual(['post-10', 'post-11'])
+})
+
+// FLM-1117 review: replay-order evidence is independent of cached message content.
+it('learns replay order without letting it decide which copy supplies content', async () => {
+  const [first, , last] = replay()
+  await deliver([last])
+  await vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(1))
+  const lastOrder = roomStore.getState().getMessage(ROOM, ids[2])!.joinHistoryOrder
+  roomStore.getState().updateRoom(ROOM, { supportsMAM: undefined })
+  await deliver([first])
+  await vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(2))
+  const copy = roomStore.getState().getMessage(ROOM, ids[0])!
+  const references = [{ type: 'data' as const, uri: 'https://xmpp.org/' }]
+  await cache.saveMessage('room', { ...copy, references })
+  await cache.saveMessage('room', { ...copy, references: [{ ...references[0], uri: 'https://xmpp.org/extensions/' }] })
+  expect((await cache.getMessages('room', ROOM)).find(message => message.id === copy.id)?.references).toEqual(references)
+  await cache.saveMessage('room', {
+    ...copy, references: [{ ...references[0], uri: 'https://xmpp.org/extensions/' }],
+    joinHistoryOrder: lastOrder,
+  })
+  expect((await cache.getMessages('room', ROOM)).find(message => message.id === copy.id)?.references).toEqual(references)
+})
+
+// FLM-1117 review: a sender-attested date naming the same millisecond does not contradict delay precision.
+it('keeps delay precision when the decryptor supplies the same displayed millisecond', async () => {
+  const stanzas = replay()
+  const delay = stanzas[1].getChild('delay', 'urn:xmpp:delay')!
+  const authoredAt = new Date(delay.attrs.stamp)
+  vi.spyOn(stanzaDecrypt, 'readStashedAuthoredAt').mockImplementation(stanza => stanza === stanzas[1] ? authoredAt : undefined)
+  await deliver(stanzas)
+  expect(residentIds()).toEqual(ids)
+  expect(roomStore.getState().getMessage(ROOM, ids[1])?.timestamp).toEqual(authoredAt)
 })

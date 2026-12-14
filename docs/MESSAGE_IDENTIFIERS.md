@@ -338,14 +338,15 @@ XEP-0313 §6.2 makes archive IDs opaque and unique only per archive; their value
 server chronology. Chat breaks same-millisecond ties by
 `id` alone. In a room without MAM, XEP-0045 discussion history first uses any sub-millisecond
 digits from the room's delay stamp, then wire receipt order for identical stamps. This evidence
-is captured before asynchronous processing and kept on the local row and read position. A later
-copy does not supply a new position to a row the cache already knows. Rows lacking the evidence
-follow the replay rows at the same millisecond. Room ties that remain compare `from`, then `id`,
+is captured before asynchronous processing and kept on the local row and read position. An
+identified duplicate teaches a legacy row its replay position. Redelivery preserves a position
+already learned. A saved read boundary adopts replay evidence only from its own unique row.
+Rows lacking the evidence follow the replay rows at the same millisecond. Room ties that remain compare `from`, then `id`,
 the XEP-0421 occupant-id, and a final local row component. Chat messages also carry `from`, so
 a single "from then id" comparator would be wrong for chat.
 
 The extra history order does not change timestamps or make replays count as arrivals. It cannot
-reconstruct the order of already cached ties that lack this evidence. A bounded room cache read
+reconstruct the order of already cached ties unless a later replay supplies the evidence. A bounded room cache read
 consumes the entire last timestamp group before choosing the newest or oldest rows of a replay.
 
 The occupant-id rung is §4's row/message split reaching the ORDER. `(from, id)` names a

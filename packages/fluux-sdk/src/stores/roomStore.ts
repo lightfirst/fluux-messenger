@@ -4,6 +4,7 @@ import { handoffMessageUpdate, messageUpdateFields } from './shared/messageUpdat
 import { clearMessageIngressVersions } from './shared/messageIngress'
 import { isSpamModerated, moderationMetadata, roomRetractionAuthorized, type ModerationMetadata } from '../utils/moderation'
 import { backfillRoomStanzaId, roomStanzaIdsMergeable } from '../utils/roomStanzaId'
+import { firstJoinHistoryOrder } from '../utils/roomJoinHistoryOrder'
 import { createStore } from 'zustand/vanilla'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { containSubscriberErrors } from './shared/containSubscriberErrors'
@@ -72,7 +73,7 @@ import { rowRefOfPointer } from './shared/readPointer'
 import {
   foldPendingRemoteDisplayed,
 } from './shared/readMarkerSync'
-import { advance, pointerRowRef } from './shared/readPointer'
+import { advance, pointerRowRef, refreshRoomReplayPointer } from './shared/readPointer'
 import { loadRoomReadState, saveRoomReadState, clearRoomReadState, _clearAllRoomReadStateForTesting, type RoomReadState } from './shared/readStateStorage'
 import { ignoreStore, isMessageFromIgnoredUser, isReplyToIgnoredUser, type IgnoredUser } from './ignoreStore'
 import { roomActivityTone } from './roomSelectors'
@@ -730,9 +731,11 @@ function roomTimelineConfig(): timeline.TimelineConfig<RoomMessage> {
     },
     mergeIdentity: (current, donor) => {
       const identified = backfillRoomStanzaId(current, donor)
-      return donor.isRetracted
+      const merged = donor.isRetracted
         ? reconcileCachedCorrections([identified], [donor], getStorageScopeJid())[0]
         : identified
+      const joinHistoryOrder = firstJoinHistoryOrder(merged.timestamp, current, donor)
+      return joinHistoryOrder === merged.joinHistoryOrder ? merged : { ...merged, joinHistoryOrder }
     },
     windowSize: getResidentWindowSize(),
     kind: 'room',
@@ -2416,12 +2419,14 @@ export const roomStore = createStore<RoomState>()(
       }
       if (append.kind === 'duplicate-backfilled') {
         duplicate = append.patched[0]
-        // Persist the backfilled archive ids so pagination cursors survive a reload.
+        // The archive ids and replay positions must survive a reload.
         for (const p of append.patched) {
           void messageCache.updateMessage(
             'room', roomJid,
             p.id,
-            { stanzaId: p.stanzaId!, localRowRef: p.localRowRef, occupantId: p.occupantId, ...(p.originId ? { originId: p.originId } : {}),
+            { ...(p.stanzaId && { stanzaId: p.stanzaId }), localRowRef: p.localRowRef, occupantId: p.occupantId,
+              ...(p.originId && { originId: p.originId }),
+              ...(p.joinHistoryOrder && { joinHistoryOrder: p.joinHistoryOrder }),
               ...(p.isRetracted && { isRetracted: true, retractedAt: p.retractedAt, ...moderationMetadata(p) }) },
             p.from,
             undefined,
@@ -2430,7 +2435,11 @@ export const roomStore = createStore<RoomState>()(
         }
         const backfilled = withRoomMessageWindow(state, roomJid, append.messages)
         if (!backfilled) return state
-        return backfilled
+        const pointer = state.roomMeta.get(roomJid)?.readPointer
+        const readPointer = pointer && messageToAdd.joinHistoryOrder && refreshRoomReplayPointer(pointer, append.messages)
+        return readPointer && readPointer !== pointer
+          ? { ...backfilled, ...commitRoomUpdate({ ...state, ...backfilled }, roomJid, { readPointer }) }
+          : backfilled
       }
       acceptedMessage = true
 
@@ -2503,22 +2512,15 @@ export const roomStore = createStore<RoomState>()(
         ? (lastMessage?.timestamp ?? existing.lastInteractedAt)
         : existing.lastInteractedAt
 
-      // `updated.readPointer` is now committed atomically with `unreadCount` in
-      // the very same write: `unreadCount` above is DERIVED from `updated`
-      // (plus the overlay delta), so storing it against any pointer other than
-      // `updated.readPointer` would re-open the exact divergence this file's
-      // last regression review caught (room-pointer-count-divergence) — a
-      // count computed relative to one position, filed under a different one.
-      // This is also what makes the outgoing-message unread clear (and any
-      // other pointer-advancing branch of `onMessageReceived`) stick, keeping a
-      // room's read position at parity with chatStore.addMessage on send.
-      // `onMessageReceived` only ever advances via `advance()`, which is
-      // forward-only, so committing it here unconditionally cannot regress it.
+      // Commit the count and its boundary together. Replay may refine the
+      // boundary's sort key, but it must keep naming the same row.
+      const readPointer = read.readPointer && messageToAdd.joinHistoryOrder
+        ? refreshRoomReplayPointer(read.readPointer, appendedMessages) : read.readPointer
       const written = withRoomMessageWindow(state, roomJid, newMessages, {
         roomPatch: {
           unreadCount,
           mentionsCount: read.mentionsCount,
-          readPointer: read.readPointer,
+          readPointer,
           lastMessage,
           lastInteractedAt: newLastInteractedAt,
         },
@@ -2532,7 +2534,7 @@ export const roomStore = createStore<RoomState>()(
           ...existingMeta,
           unreadCount,
           mentionsCount: read.mentionsCount,
-          readPointer: read.readPointer,
+          readPointer,
           lastMessage,
           lastInteractedAt: newLastInteractedAt,
         })

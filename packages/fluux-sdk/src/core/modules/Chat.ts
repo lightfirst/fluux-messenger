@@ -220,7 +220,7 @@ export class Chat extends BaseModule {
   // receipt, since a decrypt can end after the replay window closes; a decrypt
   // re-enters with the same stanza object.
   private replayedStanzas = new WeakSet<Element>()
-  private joinHistoryOrders = new WeakMap<Element, JoinHistoryOrder>()
+  private joinHistoryOrders = new WeakMap<Element, { delayTime: number; order: JoinHistoryOrder }>()
   private lastHistoryReceipt = 0
 
   constructor(deps: ModuleDependencies, mamModule: MAM) {
@@ -255,15 +255,16 @@ export class Chat extends BaseModule {
     if (!delay?.attrs.stamp) return
     const roomJid = getBareJid(stanza.attrs.from)
     const stamp = delay.attrs.stamp
-    if (delay.attrs.from !== roomJid || this.deps.stores?.room.getRoom(roomJid)?.supportsMAM !== false
-      || !Number.isFinite(Date.parse(stamp))) return
+    if (delay.attrs.from !== roomJid || this.deps.stores?.room.getRoom(roomJid)?.supportsMAM !== false) return
+    const delayTime = Date.parse(stamp)
+    if (!Number.isFinite(delayTime)) return
 
-    // XEP-0045 sends discussion history oldest first. Capture its wire order before
-    // decryption can complete out of order. Date drops every digit beyond milliseconds.
+    // Date truncates the delay stamp; when the full stamps tie, fall back to wire
+    // order, captured before decryption can complete out of order.
     const fraction = stamp.match(/\.\d{3}(\d+)(?:Z|[+-]\d{2}:\d{2})$/)?.[1].replace(/0+$/, '') ?? ''
     // Use the wall clock to separate sessions, and a monotonic step when reads tie.
     this.lastHistoryReceipt = Math.max(Date.now() * 1000, this.lastHistoryReceipt + 1)
-    this.joinHistoryOrders.set(stanza, [fraction, this.lastHistoryReceipt])
+    this.joinHistoryOrders.set(stanza, { delayTime, order: [fraction, this.lastHistoryReceipt] })
   }
 
   /**
@@ -2632,8 +2633,9 @@ export class Chat extends BaseModule {
 
     const isOutgoing = isSentCarbon || isOwnRoomMessage(nick, stanza.getChild('occupant-id', NS_OCCUPANT_ID)?.attrs.id, roomSelf(room))
     const roomAuthoredAt = readStashedAuthoredAt(stanza)
-    const replayOrder = this.joinHistoryOrders.get(stanza)
-    const joinHistoryOrder: JoinHistoryOrder | undefined = roomAuthoredAt && replayOrder ? ['', replayOrder[1]] : replayOrder
+    const replay = this.joinHistoryOrders.get(stanza)
+    const joinHistoryOrder: JoinHistoryOrder | undefined = replay && roomAuthoredAt && +roomAuthoredAt !== replay.delayTime
+      ? ['', replay.order[1]] : replay?.order
     const parsed = parseMessageContent({
       messageEl: stanza,
       body,

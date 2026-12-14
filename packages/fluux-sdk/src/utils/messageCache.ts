@@ -19,6 +19,7 @@ import { beginCacheMigration, resetCacheMigration } from '../stores/cacheMigrati
 // mutually recursive.
 import type { Message } from '../core/types/chat'
 import type { RoomMessage } from '../core/types/room'
+import { firstJoinHistoryOrder } from './roomJoinHistoryOrder'
 import { isNoLocalStore, captureContentSource, resolveCorrectionUpdates, compareCorrectionRevisions, canReplaceCorrection, sameCorrection, mergeCorrectionMetadata, correctionContent, type CorrectionUpdates, type MessageImplState } from '../core/types/message-internal'
 import { captureStorageScope, getStorageScopeJid } from './storageScope'
 import { notifyChatIdentityChange } from './chatIdentityObserver'
@@ -99,6 +100,7 @@ import {
   isRenderableStoredMessage,
   type ExactPosition,
   exactPosition,
+  refreshedRoomReplayPosition,
   type PointerOrder,
 } from '../stores/shared/readState'
 import { buildMessageIdentityIndex, nextPositionSharingIdentity, sortMessagesByTimestamp } from '../stores/shared/messageArrayUtils'
@@ -1267,7 +1269,7 @@ type CanonicalRow = Pick<
   | 'isRetracted' | 'retractedAt' | 'retractionMaskOnly' | 'isModerated' | 'moderatedBy' | 'moderationReason'
   | 'isMention' | 'pollClosed' | 'pollClosedAt' | 'deliveryError'
   | 'encryptedPayload' | 'contentAvailability' | 'unsupportedEncryption'
-  | 'receivedAt' | 'isDelayed' | 'isOutgoing'
+  | 'receivedAt' | 'isDelayed' | 'isOutgoing' | 'joinHistoryOrder'
 >
 
 /**
@@ -1280,7 +1282,7 @@ type CanonicalRow = Pick<
 function contentProjection(m: CanonicalRow): unknown {
   const {
     stanzaId: _s, localRowRef: _lr, originId: _o, occupantId: _oi, timestamp: _t, reactions: _r, reactionTimestamps: _rts,
-    receivedAt: _ra2, isDelayed: _d,
+    receivedAt: _ra2, isDelayed: _d, joinHistoryOrder: _history,
     identityKeys: _ik, ids: _ids, correctionStanzaIds: _cs, correctionRevision: _cr, correctionAlternatives: _ca,
     isRetracted: _rt, retractedAt: _ra, retractionMaskOnly: _mask, isModerated: _m, moderatedBy: _mb, moderationReason: _mr,
     pollClosed: _pc, pollClosedAt: _pca, deliveryError: _de, cacheKey: _ck, ...content
@@ -1380,13 +1382,8 @@ function roomMergeRows(a: StoredRoomMessage, b: StoredRoomMessage): StoredRoomMe
     cacheKey: canonicalKey(roomScope(row.roomJid), row),
     identityKeys: unionSorted(row.identityKeys, [...identityKeys(roomScope(row.roomJid), row), ...correctionReferenceKeys(roomScope(row.roomJid), row)]),
   }))
-  const row = { ...merged, ...mergeRoomStanzaId(a, b, merged), ...heldRoomHistoryOrder(merged, b) }
+  const row = { ...merged, ...mergeRoomStanzaId(a, b, merged), joinHistoryOrder: firstJoinHistoryOrder(merged.timestamp, a, b) }
   return { ...row, cacheKey: canonicalKey(roomScope(row.roomJid), row), identityKeys: reconciledRoomIdentityKeys(row) }
-}
-
-// A redelivery must not create a new position for an already materialized row.
-function heldRoomHistoryOrder(page: StoredRoomMessage, held: StoredRoomMessage): Pick<StoredRoomMessage, 'joinHistoryOrder'> {
-  return { joinHistoryOrder: page.timestamp === held.timestamp ? held.joinHistoryOrder : undefined }
 }
 
 /** {@link mergeCanonicalRows} bound to the chat store's conversation-scoped keys. */
@@ -1469,7 +1466,9 @@ function reconcileHistoryRow<T extends (StoredMessage | StoredRoomMessage) & Can
   // The page row re-delivers the held row: it is that occurrence from here on.
   const adopted = 'roomJid' in held ? adoptDeliveryEvidence(row, held) : row
   if ('roomJid' in page && 'roomJid' in held && 'roomJid' in adopted) {
-    Object.assign(adopted, mergeRoomStanzaId(page, held, adopted), heldRoomHistoryOrder(adopted, held))
+    Object.assign(adopted, mergeRoomStanzaId(page, held, adopted), {
+      joinHistoryOrder: firstJoinHistoryOrder(adopted.timestamp, page, held),
+    })
   }
   if (page.type === 'chat' && held.type === 'chat' && adopted.type === 'chat') {
     adopted.retractionMaskOnly = mergedChatRetractionMask(adopted, page, held)
@@ -1600,7 +1599,9 @@ async function chatReconcileHistoryMessages(
 }
 
 function reconcileRoomRetractionRow(page: StoredRoomMessage, held: StoredRoomMessage): StoredRoomMessage {
-  page = adoptDeliveryEvidence({ ...page, ...mergeRoomStanzaId(page, held, page), ...heldRoomHistoryOrder(page, held) }, held)
+  page = adoptDeliveryEvidence({ ...page, ...mergeRoomStanzaId(page, held, page),
+    joinHistoryOrder: firstJoinHistoryOrder(page.timestamp, page, held),
+  }, held)
   if (!held.isRetracted || held.isModerated && (!page.stanzaId || page.stanzaId !== held.stanzaId)) return page
   return scrubRetractedContent({
     ...page,
@@ -3569,7 +3570,14 @@ async function roomCountUnreadInArchive(
     const index = tx.store.index('room_ts_from_id')
     const range = IDBKeyRange.bound([roomJid, floor.getTime(), '', ''], [roomJid, Infinity, '￿', '￿'])
 
-    const pointerPosition = pointer
+    // IndexedDB may learn replay order before the saved pointer does. Only the
+    // boundary's own row can supply that order.
+    let pointerPosition = pointer
+    if (pointer?.role === 'exact' && pointer.tiebreak.kind === 'room') {
+      const { from, id } = pointer.tiebreak
+      const rows = await index.getAll([roomJid, pointer.timestamp, from, id])
+      pointerPosition = refreshedRoomReplayPosition(pointer, rows.map(row => exactPosition(deserializeRoomMessage(row), 'room'))) ?? pointer
+    }
     let unread = 0
 
     let cursor = await index.openCursor(range, 'next')
@@ -3670,6 +3678,9 @@ async function roomUpdateMessageWithResult(
     const applicable = applicableCorrectionUpdates(existing, updates, scopeJid)
     if (!applicable) { await tx.done; return 'declined' }
     const updated = { ...deserializeRoomMessage(existing), ...applicable } as RoomMessage
+    if (updated.joinHistoryOrder) {
+      updated.joinHistoryOrder = firstJoinHistoryOrder(updated.timestamp, updated, existing)
+    }
     const serialized = serializeRoomMessage(updated)
     let written: StoredRoomMessage
     serialized.identityKeys = reconciledRoomIdentityKeys({ ...serialized, identityKeys: unionSorted(existing.identityKeys, serialized.identityKeys) })

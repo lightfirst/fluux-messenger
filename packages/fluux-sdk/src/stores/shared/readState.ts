@@ -158,6 +158,19 @@ export function roomRowOrderEvidenceMissing(a: PointerOrder, b: PointerOrder): b
     && ak.occupantId === bk.occupantId && (ak.row === undefined) !== (bk.row === undefined)
 }
 
+/** Reproject the same unique room row after it learns its replay position. */
+export function refreshedRoomReplayPosition(current: PointerOrder, candidates: readonly ExactPosition[]): ExactPosition | undefined {
+  if (current.role !== 'exact' || current.tiebreak.kind !== 'room') return undefined
+  const key = current.tiebreak
+  const matches = candidates.filter(({ timestamp, tiebreak: candidate }) => timestamp === current.timestamp
+    && candidate.kind === 'room' && candidate.from === key.from && candidate.id === key.id
+    && candidate.occupantId === key.occupantId && normalizeRoomRowOrder(candidate.row) === normalizeRoomRowOrder(key.row))
+  if (matches.length !== 1) return undefined
+  const candidate = matches[0].tiebreak
+  return candidate.kind === 'room' && candidate.joinHistoryOrder
+    && (!key.joinHistoryOrder || candidate.joinHistoryOrder[1] < key.joinHistoryOrder[1]) ? matches[0] : undefined
+}
+
 /**
  * Total order over two positions that are BOTH exact — timestamp first, then
  * the tie-break. This is the comparator for ordering messages against each
