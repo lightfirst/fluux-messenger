@@ -96,7 +96,11 @@ for (const [loader, load] of Object.entries(loadCore)) {
       try {
         await client.disconnect()
       } finally {
-        for (const socket of server.clients) socket.terminate()
+        // The ws server's close callback can run before its upgraded sockets close.
+        await Promise.all([...server.clients].map(socket => new Promise(resolve => {
+          socket.once('close', resolve)
+          socket.terminate()
+        })))
         await new Promise(resolve => server.close(resolve))
         client.destroy()
       }
