@@ -3,8 +3,9 @@
  * cover the composer the user is typing in, and never take the draft or focus
  * (FLM-228). jsdom has no layout, so the overlap can only be checked on real boxes.
  */
-import { test, expect, type Locator } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { bootDemo } from './harness/demoBoot'
+import type { useToastStore } from '../apps/fluux/src/stores/toastStore'
 
 const DEMO_URL = '/demo.html?tutorial=false'
 const WIDTHS = [1400, 700, 390]
@@ -20,42 +21,44 @@ for (const view of VIEWS) {
         await page.setViewportSize({ width, height })
         await bootDemo(page, DEMO_URL)
 
-        let composer: Locator
-        if (view === 'chat') {
-          await page.getByText('Emma Wilson', { exact: true }).first().click()
-          composer = page.locator('textarea').first()
-        } else {
-          await page.locator('[data-nav="rooms"]').click()
-          await page.getByText('Team Chat', { exact: true }).first().click()
-          composer = page.locator('.message-input[contenteditable="true"]').first()
-        }
+        const title = view === 'chat' ? 'Emma Wilson' : 'Team Chat'
+        if (view === 'room') await page.locator('[data-nav="rooms"]').click()
+        const name = page.getByText(title, { exact: true })
+        await name.first().click()
+
+        // The outgoing conversation can still own the visible composer while the selected chat loads.
+        const header = page.locator('main header').filter({ has: name })
+        await header.waitFor({ state: 'visible', timeout: 30_000 })
+        const composer = page.locator(view === 'chat'
+          ? 'main textarea.message-input'
+          : 'main .message-input[contenteditable="true"]')
         await composer.waitFor({ state: 'visible', timeout: 30_000 })
         await composer.focus()
         for (const [i, line] of DRAFT.split('\n').entries()) {
           if (i > 0) await page.keyboard.press('Shift+Enter')
           await page.keyboard.insertText(line)
         }
-        const read = () => composer.evaluate((el) => (el as HTMLTextAreaElement).value ?? el.textContent)
-        const draft = await read()
+        // Both editors expose value; the room editor's rendered DOM splits lines into nodes.
+        const readDraft = () => composer.evaluate(el => 'value' in el ? el.value : undefined)
+        expect(await readDraft(), 'full draft before notices').toBe(DRAFT)
 
         await page.evaluate(() => {
-          const store = (window as unknown as { __toastStore: { getState: () => { addToast: (...a: unknown[]) => string } } }).__toastStore
+          const store = (window as Window & { __toastStore: typeof useToastStore }).__toastStore
           store.getState().addToast('info', 'Mia Thompson: Just the regression test pass — James is running it now. We should be good to ship on schedule', 0)
           store.getState().addToast('error', 'Message not sent: the server took too long to answer. Check your connection and try again in a moment, then resend it', 0)
           store.getState().addToast('success', 'Copied', 0)
         })
         const stack = page.locator('[data-toast-stack]')
         await stack.waitFor({ state: 'attached' })
-        await page.waitForTimeout(400) // entry animation
+        await stack.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished)))
 
-        // The draft and focus are untouched by the notices.
-        expect(await read()).toBe(draft)
+        expect(await readDraft(), 'full draft after notices').toBe(DRAFT)
         await expect(composer).toBeFocused()
 
         // The stack is under the header and never reaches the composer (it may be empty).
         const s = (await stack.boundingBox())!
         const c = (await composer.boundingBox())!
-        const h = (await page.locator('main header').first().boundingBox())!
+        const h = (await header.boundingBox())!
         expect(s.y).toBeGreaterThanOrEqual(h.y + h.height)
         // An empty stack (no room left above the composer) covers nothing.
         if (s.height > 0) expect(s.y + s.height).toBeLessThanOrEqual(c.y)
