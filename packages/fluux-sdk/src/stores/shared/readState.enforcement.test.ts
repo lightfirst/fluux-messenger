@@ -37,7 +37,7 @@ import {
   type FloorPosition,
   type PointerOrder,
 } from './readState'
-import { makeReadPointer, withArchiveId, type PointerIdentity, type ReadPointer } from './readPointer'
+import { makeReadPointer, type PointerIdentity, type ReadPointer } from './readPointer'
 
 /** An archive row: its tie-break is always resolvable, so it orders exactly. */
 const row: ExactPosition = { role: 'exact', timestamp: 1000, tiebreak: makeCacheOrderKey({ id: 'm1' }, 'chat') }
