@@ -34,6 +34,7 @@ import {
 import { RequestTimeoutError } from '../errors'
 import { AVATAR_LOOKUP_TIMEOUT_MS, beginUnansweredLookup, clearUnansweredLookup, type UnansweredLookup } from '../../utils/unansweredLookups'
 import { decodeBase64, sniffImageMimeType } from '../../utils/imageType'
+import { isExplicitlyEmptyAvatarMetadata } from './avatarMetadata'
 import {
   NS_NICK,
   NS_APPEARANCE,
@@ -175,8 +176,8 @@ export interface AvatarMetadata {
 /**
  * XEP-0084 metadata node.
  *
- * `null` is the published state "no avatar", which the XEP spells as a
- * `<metadata/>` with no `<info/>` (§4.2) rather than as an absent item. It is a
+ * `null` is the published state "no avatar", which the XEP spells as an
+ * empty `<metadata/>` (§4.2) rather than as an absent item. It is a
  * VALUE here because it is one on the wire: peers read it to drop the avatar
  * they hold. `undefined` stays reserved for an item that does not parse.
  */
@@ -192,7 +193,7 @@ const avatarMetadataCodec: PepCodec<AvatarMetadata | null> = {
     const metadata = item.getChild('metadata', NS_AVATAR_METADATA)
     if (!metadata) return undefined
     const info = metadata.getChild('info')
-    if (!info) return null
+    if (!info) return isExplicitlyEmptyAvatarMetadata(metadata) ? null : undefined
     const hash = info.attrs.id
     if (!hash) return undefined
     const bytes = Number(info.attrs.bytes)

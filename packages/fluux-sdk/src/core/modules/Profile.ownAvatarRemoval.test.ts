@@ -9,7 +9,8 @@ import { NS_AVATAR_DATA, NS_AVATAR_METADATA, NS_PUBSUB } from '../namespaces'
 import { connectionStore } from '../../stores/connectionStore'
 import { _resetDBForTesting, getAvatarHash, revokeAllBlobUrls } from '../../utils/avatarCache'
 
-const OWN = 'alex@example.com'
+const FROM = 'alex@example.com'
+const SIGN_IN = 'Alex@example.com'
 const photo = readFileSync(new URL('../../../../../apps/fluux/public/demo/avatar-self.webp', import.meta.url))
 const hash = createHash('sha1').update(photo).digest('hex')
 const avatarItem = (node: string, payload: Element) => xml('iq', { type: 'result' },
@@ -17,10 +18,14 @@ const avatarItem = (node: string, payload: Element) => xml('iq', { type: 'result
 const currentMetadata = () => avatarItem(NS_AVATAR_METADATA,
   xml('metadata', { xmlns: NS_AVATAR_METADATA }, xml('info', { id: hash, type: 'image/webp', bytes: String(photo.length) })))
 
+const emptyMetadata = () => xml('metadata', { xmlns: NS_AVATAR_METADATA }, '\n  ')
+const unrecognizedMetadata = () => xml('metadata', { xmlns: NS_AVATAR_METADATA },
+  xml('thumbnail', { xmlns: 'urn:xmpp:thumbs:1', uri: 'cid:avatar@example.com' }))
+
 class ConnectedClient extends XMPPClient {
-  constructor() {
+  constructor(userJid: string) {
     super({ debug: false })
-    this.currentJid = `${OWN}/desktop`
+    this.currentJid = `${userJid}/desktop`
   }
 }
 
@@ -28,10 +33,13 @@ class ConnectedClient extends XMPPClient {
 describe('live own avatar removal', () => {
   let client: XMPPClient
 
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.stubGlobal('indexedDB', new IDBFactory())
     _resetDBForTesting()
-    client = new ConnectedClient()
+  })
+
+  async function loadPicture(userJid: string) {
+    client = new ConnectedClient(userJid)
     vi.spyOn(client, 'sendIQ').mockImplementation(async stanza => {
       const node = stanza.getChild('pubsub', NS_PUBSUB)?.getChild('items')?.attrs.node
       if (node === NS_AVATAR_METADATA) return currentMetadata()
@@ -41,8 +49,8 @@ describe('live own avatar removal', () => {
     })
     await client.profile.fetchOwnAvatar()
     expect(connectionStore.getState().ownAvatarHash).toBe(hash)
-    expect(await getAvatarHash(OWN)).toBe(hash)
-  })
+    expect(await getAvatarHash(userJid)).toBe(hash)
+  }
 
   afterEach(() => {
     client.destroy()
@@ -59,26 +67,41 @@ describe('live own avatar removal', () => {
         xml('item', { id: 'current' }, ...payload)))))
   }
 
-  it('clears the account picture and its cached hash without restoring it from an older read', async () => {
+  it('clears the signed-in picture and cache on a lowercase notice, despite an older read', async () => {
+    await loadPicture(SIGN_IN)
     const reply = Promise.withResolvers<Element>()
     vi.mocked(client.sendIQ).mockReturnValueOnce(reply.promise)
     const olderRead = client.profile.fetchOwnAvatar()
     try {
-      receiveItem(OWN, xml('metadata', { xmlns: NS_AVATAR_METADATA }))
+      receiveItem(FROM, emptyMetadata())
       expect(connectionStore.getState()).toMatchObject({ ownAvatar: null, ownAvatarHash: null })
-      await expect.poll(() => getAvatarHash(OWN)).toBeNull()
+      await expect.poll(() => getAvatarHash(SIGN_IN)).toBeNull()
     } finally {
       reply.resolve(currentMetadata())
       await olderRead
     }
     expect(connectionStore.getState()).toMatchObject({ ownAvatar: null, ownAvatarHash: null })
-    expect(await getAvatarHash(OWN)).toBeNull()
+    expect(await getAvatarHash(SIGN_IN)).toBeNull()
   })
 
-  it('retains the picture when an own notice omits its metadata', async () => {
+  it('retains the picture when a lowercase own notice omits its metadata', async () => {
+    await loadPicture(SIGN_IN)
     const ownAvatar = connectionStore.getState().ownAvatar
-    receiveItem(OWN)
+    receiveItem(FROM)
     expect(connectionStore.getState()).toMatchObject({ ownAvatar, ownAvatarHash: hash })
-    expect(await getAvatarHash(OWN)).toBe(hash)
+    expect(await getAvatarHash(SIGN_IN)).toBe(hash)
+  })
+
+  it.each(['a live notice', 'a fresh read'])('retains the picture when %s carries unrecognized metadata', async source => {
+    await loadPicture(FROM)
+    const ownAvatar = connectionStore.getState().ownAvatar
+    if (source === 'a live notice') {
+      receiveItem(FROM, unrecognizedMetadata())
+    } else {
+      vi.mocked(client.sendIQ).mockResolvedValueOnce(avatarItem(NS_AVATAR_METADATA, unrecognizedMetadata()))
+      await client.profile.fetchOwnAvatar()
+    }
+    expect(connectionStore.getState()).toMatchObject({ ownAvatar, ownAvatarHash: hash })
+    expect(await getAvatarHash(FROM)).toBe(hash)
   })
 })

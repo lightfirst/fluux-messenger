@@ -47,6 +47,7 @@ import { ignoreStore } from '../stores/ignoreStore'
 import { pinnedStore } from '../stores/pinnedStore'
 import { detectPlatform } from './platform'
 import { isDeadSocketError } from './modules/connectionUtils'
+import { ownAvatarKeyForSender } from './modules/avatarMetadata'
 import { reportRawStanzasSent } from './modules/smPatches'
 import { RequestTimeoutError } from './errors'
 import { getBareJid, getDomain } from './jid'
@@ -976,9 +977,9 @@ export class XMPPClient {
           }
           this.profile.fetchAvatarData(jid, hash).catch(() => {})
         } else {
-          const bareJid = getBareJid(jid)
-          if (this.currentJid && bareJid === getBareJid(this.currentJid)) {
-            await this.profile.applyOwnAvatarRemoval(bareJid)
+          const ownKey = ownAvatarKeyForSender(jid, this.currentJid)
+          if (ownKey) {
+            await this.profile.applyOwnAvatarRemoval(ownKey)
           } else {
             await this.profile.removeContactAvatar(jid)
           }
