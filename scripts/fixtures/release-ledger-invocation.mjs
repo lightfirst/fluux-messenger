@@ -19,8 +19,13 @@ https.request = (target, options, callback) => {
 }
 if (config.creatorCommand === true) {
   const enrollmentUrl = new URL('../release-ledger-enrollment.json', import.meta.url).href
+  const policyUrl = new URL('../android-release-policy.json', import.meta.url).href
   registerHooks({ load(url, context, next) {
     if (url === enrollmentUrl) return { format: 'json', source: JSON.stringify(config.enrollment), shortCircuit: true }
+    if (url === policyUrl) {
+      const policy = JSON.parse(readFileSync(new URL(policyUrl), 'utf8'))
+      return {format:'json', source:JSON.stringify({...policy, tagRulesetId:config.tagRulesetId}), shortCircuit:true}
+    }
     return next(url, context)
   } })
   globalThis.fetch = releaseFixtureFetch

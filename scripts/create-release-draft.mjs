@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { findRelease } from './rename-release-assets.js'
 import { productionClient, assertMetadataContinuation, checkedReleaseSource } from './release-production.mjs'
 import { releaseIdentity, requiresAndroidRelease } from './update-channel-contract.mjs'
-import { assertAndroidReleaseRef } from './android-release-run.mjs'
+import { assertAndroidReleaseRef, assertProtectedReleaseRef } from './android-release-run.mjs'
 
 export async function createReleaseDraft(client, tag, notes, { resumeMetadata = false, beforeDraft } = {}) {
   const identity = releaseIdentity(tag)
@@ -32,12 +32,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const env = process.env
     const source = checkedReleaseSource(env)
     const client = productionClient('creator', env, source)
-    const androidRequired = requiresAndroidRelease(env.RELEASE_TAG)
+    const androidRequired = requiresAndroidRelease(env.RELEASE_TAG, client.repository)
     let mode = ''
     const result = await createReleaseDraft(client, env.RELEASE_TAG, readFileSync(notes, 'utf8'), {
       resumeMetadata: env.DESKTOP_UPDATE_METADATA_CONTINUATION === 'true',
       async beforeDraft() {
-        if (!androidRequired) return
+        if (!androidRequired) return assertProtectedReleaseRef(client, env, source)
         mode = env.ANDROID_SIGNING_MODE || 'github'
         if (!['github', 'offline'].includes(mode)) throw new Error('Unsupported Android signing mode')
         await assertAndroidReleaseRef(client, env, source)

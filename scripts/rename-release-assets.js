@@ -113,7 +113,7 @@ export async function publishRelease(client, tag, {publicKey, bridgeVersion, cha
     await upload(client, release, 'SHA512SUMS', sums)
     if (identity.kind === 'stable') await upload(client, release, 'latest.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'))
     release = await client.ownedRelease()
-    const [{finalName: apkName} = {}] = releaseAssets('android-arm64', tag)
+    const [{finalName: apkName} = {}] = releaseAssets('android-arm64', tag, repository)
     let apkDigest, deliveredSums
     await client.verifyInventory(release, {canonical:true, publisher:true, onVerified(asset, bytes) {
       if (asset.name === apkName) apkDigest = createHash('sha512').update(bytes).digest('hex')

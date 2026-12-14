@@ -594,7 +594,7 @@ export class ProtectedReleaseLedger {
     if (releaseId && Number(releaseId) !== creator.receipt.id) ledgerFailure('ledger-release-identity-mismatch')
     if (op.key.startsWith('asset:upload:')) {
       const name = parsed.searchParams.get('name')
-      if (this.#workflow.job !== 'rename-assets' || !releaseAssets(scope.producer, scope.tag).some(asset => asset.name === name)) ledgerFailure('ledger-producer-asset-forbidden')
+      if (this.#workflow.job !== 'rename-assets' || !releaseAssets(scope.producer, scope.tag, this.#enrollment.repository).some(asset => asset.name === name)) ledgerFailure('ledger-producer-asset-forbidden')
     }
     const publication = sameRelease.find(claim => operation(claim.record.request).key === 'release:publish')
     const published = Boolean(publication)
@@ -629,7 +629,7 @@ export class ProtectedReleaseLedger {
         const payload = JSON.parse(body.toString('utf8'))
         exactKeys(payload, ['name'])
         const original = new URL(`https://${uploaded.record.request.host}${uploaded.record.request.path}`).searchParams.get('name')
-        const allowed = releaseAssets(uploaded.record.scope.producer, scope.tag).find(asset => asset.name === original)
+        const allowed = releaseAssets(uploaded.record.scope.producer, scope.tag, this.#enrollment.repository).find(asset => asset.name === original)
         if (!allowed || payload.name !== allowed.finalName) ledgerFailure('ledger-asset-rename-forbidden')
       }
     }

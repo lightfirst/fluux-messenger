@@ -13,10 +13,10 @@ function format(name) {
 }
 
 export function stageReleaseArtifacts(producer, paths, env = process.env) {
-  const producers = releaseProducers(env.RELEASE_TAG)
+  const producers = releaseProducers(env.RELEASE_TAG, env.GITHUB_REPOSITORY)
   const owner = Object.hasOwn(producers, producer) && producers[producer]
   if (!owner || env.GITHUB_JOB !== owner.job) throw new Error('Release producer/job mismatch')
-  const expected = releaseAssets(producer, env.RELEASE_TAG)
+  const expected = releaseAssets(producer, env.RELEASE_TAG, env.GITHUB_REPOSITORY)
   if (paths.length !== expected.length) throw new Error('Release producer artifact count mismatch')
   const root = resolve('.')
   const files = []

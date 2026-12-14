@@ -178,9 +178,9 @@ export function githubClient(token, repository = workflowRepository(), { journal
   }
   client.verifyInventory = async (release, { canonical = false, publisher = false, onVerified } = {}) => {
     const records = await client.records()
-    let producers = Object.keys(releaseProducers(scope.tag))
+    let producers = Object.keys(releaseProducers(scope.tag, repository))
     const android = records.filter(({record}) => record.scope.producer === 'android-arm64')
-    if (!requiresAndroidRelease(scope.tag) && android.length) fail('Unexpected Android receipts for desktop-only release')
+    if (!requiresAndroidRelease(scope.tag, repository) && android.length) fail('Unexpected Android receipts for desktop-only release')
     if (release.draft === false) {
       const publication = publicationReceipt(records, release.id)
       if (!publication) fail('Publication receipt missing')
@@ -188,8 +188,8 @@ export function githubClient(token, repository = workflowRepository(), { journal
       // A sealed desktop-only publication can resume metadata; a missing delivered APK cannot change its lineage.
       if (!android.length) producers = producers.filter(producer => producer !== 'android-arm64')
     }
-    const expected = producers.flatMap(producer => releaseAssets(producer, scope.tag).map(asset => ({ ...asset, producer })))
-    const generated = releaseAssets('publisher', scope.tag)
+    const expected = producers.flatMap(producer => releaseAssets(producer, scope.tag, repository).map(asset => ({ ...asset, producer })))
+    const generated = releaseAssets('publisher', scope.tag, repository)
     if (publisher) expected.push(...generated.map(asset => ({ ...asset, producer: 'publisher' })))
     const generatedNames = new Set(generated.map(asset => asset.name))
     const actual = publisher ? release.assets : release.assets.filter(asset => !generatedNames.has(asset.name))

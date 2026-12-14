@@ -47,6 +47,7 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
   }))
   const enrollment = { repository, repositoryId: 1, branch: 'desktop-release-ledger', actorNodeId, capacity,
     nonce: randomBytes(32).toString('hex') }
+  const tagRulesetId = 471813
   const ref = `refs/heads/${enrollment.branch}`
   const commit = (tree, parent, message) => {
     // Raw fixture objects avoid invoking user identity, hooks, signing or a real repository's commit machinery.
@@ -124,9 +125,18 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
         if (mode === 'split-integrity-rules') return json(rules.map((rule, index) => ({ ...rule, ruleset_id: rule.ruleset_id + index })))
         return json(rules)
       }
+      if (request.method === 'GET' && request.url === `/repos/${repository}/branches/main`) {
+        return json({name:'main', protected:mode !== 'unprotected-main', commit:{sha:scope.source}})
+      }
+      if (request.method === 'GET' && request.url === `/repos/${repository}/rulesets/${tagRulesetId}?includes_parents=false`) {
+        return json({id:tagRulesetId, source_type:'Repository', source:repository, target:'tag',
+          enforcement:mode === 'inactive-tag-rules' ? 'disabled' : 'active',
+          conditions:{ref_name:{include:['refs/tags/v*'],exclude:[]}},
+          rules:[{type:'creation'},{type:'update'},{type:'deletion'}]})
+      }
       const refTag = request.url.slice(`/repos/${enrollment.repository}/git/ref/tags/`.length)
       if (request.method === 'GET' && request.url.startsWith(`/repos/${enrollment.repository}/git/ref/tags/`) && releaseRuns.has(refTag)) {
-        return json({ ref: `refs/tags/${refTag}`, object: { type: 'commit', sha: git(['rev-parse', `refs/tags/${refTag}`]).toString().trim() } })
+        return json({ ref: `refs/tags/${refTag}`, object: { type: 'commit', sha: mode === 'moved-release-tag' ? enrollment.rootOid : git(['rev-parse', `refs/tags/${refTag}`]).toString().trim() } })
       }
       if (request.method === 'GET' && request.url.startsWith(`/repos/${enrollment.repository}/actions/runs/`) && /^\d+$/.test(request.url.split('/').at(-1))) {
         const run = structuredClone(runs.get(request.url.split('/').at(-1)))
@@ -314,7 +324,7 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
   })
   t.mock.method(globalThis, 'fetch', releaseFixtureFetch)
   return {
-    enrollment, scope, observed, scratch,
+    enrollment, scope, observed, scratch, tagRulesetId,
     argumentsFor,
     selectTag(tag) {
       if (!releaseRuns.has(tag)) {
@@ -346,9 +356,9 @@ export async function releaseLedgerProvider(t, { capacity = 10_000, tag = 'v0.19
     mode(value) { mode = value; requestReceived = new Promise(resolve => { received = resolve }) },
     get requestReceived() { return requestReceived },
     head,
-    async invoke(body, overrides = {}, { inspect = false, creatorEnv } = {}) {
+    async invoke(body, overrides = {}, { inspect = false, creatorEnv, withTagRules = false } = {}) {
       const config = join(scratch, `invocation-${randomBytes(8).toString('hex')}.json`)
-      writeFileSync(config, JSON.stringify({ ...argumentsFor(overrides), port: server.address().port, body: body.toString('base64'), inspect, creatorCommand:!!creatorEnv }), { flag: 'wx' })
+      writeFileSync(config, JSON.stringify({ ...argumentsFor(overrides), port: server.address().port, body: body.toString('base64'), inspect, creatorCommand:!!creatorEnv, tagRulesetId:withTagRules ? tagRulesetId : null }), { flag: 'wx' })
       const invocation = fileURLToPath(new URL('./release-ledger-invocation.mjs', import.meta.url))
       const args = creatorEnv ? ['--import', invocation, fileURLToPath(new URL('../create-release-draft.mjs', import.meta.url)), config] : [invocation, config]
       const child = spawn(process.execPath, args, {
