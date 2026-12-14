@@ -15,7 +15,7 @@ import type {
   PointerOrder,
   ReadPointer,
 } from '../../core/types/readState'
-import type { JoinHistoryOrder } from '../../core/types/room'
+import type { JoinHistoryOrder } from '../../core/types/roomHistoryOrder'
 import { messageRowRef } from '../../utils/messageIdentity'
 
 type OrderSource = Parameters<typeof messageRowRef>[0] & { joinHistoryOrder?: JoinHistoryOrder }
@@ -48,11 +48,12 @@ export function makeCacheOrderKey(
 ): CacheOrderKey {
   if (kind !== 'room') return { kind: 'chat', id: msg.id }
   const ref = msg.localRowRef ?? messageRowRef(msg)
+  const order = msg.joinHistoryOrder
   return {
     kind: 'room',
     from: msg.from ?? '',
     id: msg.id,
-    ...(msg.joinHistoryOrder && { joinHistoryOrder: msg.joinHistoryOrder }),
+    ...(order && { joinHistoryOrder: [order[0], order[1]] as const }),
     ...(msg.occupantId ? { occupantId: msg.occupantId } : {}),
     // Only when there IS an archive id to discriminate by. A row without one has
     // nothing this rung could say, and emitting a placeholder for it would make
@@ -167,8 +168,8 @@ export function refreshedRoomReplayPosition(current: PointerOrder, candidates: r
     && candidate.occupantId === key.occupantId && normalizeRoomRowOrder(candidate.row) === normalizeRoomRowOrder(key.row))
   if (matches.length !== 1) return undefined
   const candidate = matches[0].tiebreak
-  return candidate.kind === 'room' && candidate.joinHistoryOrder
-    && (!key.joinHistoryOrder || candidate.joinHistoryOrder[1] < key.joinHistoryOrder[1]) ? matches[0] : undefined
+  const order = candidate.kind === 'room' ? candidate.joinHistoryOrder : undefined
+  return order && (order[0] !== key.joinHistoryOrder?.[0] || order[1] !== key.joinHistoryOrder?.[1]) ? matches[0] : undefined
 }
 
 /**

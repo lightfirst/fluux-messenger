@@ -80,7 +80,7 @@ import type {
   HistoryPagingSearchOptions,
   PollClosedData,
 } from '../types'
-import type { JoinHistoryOrder } from '../types/room'
+import type { JoinHistoryOrder } from '../types/roomHistoryOrder'
 import { getCorrectionStanzaIds, withCorrectionStanzaId, type StoredMessage, type StoredRoomMessage } from '../types/message-internal'
 import { isDelayStampedByOwnServer, parseMessageContent, parseForwardedCopy, forwardedCopyElement, parseMessageReferences, parseOgpFastening, applyRetraction, applyCorrection, createOriginIdElement, parseStanzaId, hasRenderableContent, parseReactionsSignal, parseRetractionSignal, parseCorrectionSignal, correctionMarks } from './messagingUtils'
 import { checkForMention } from '../mentionDetection'
@@ -221,6 +221,7 @@ export class Chat extends BaseModule {
   // re-enters with the same stanza object.
   private replayedStanzas = new WeakSet<Element>()
   private joinHistoryOrders = new WeakMap<Element, { delayTime: number; order: JoinHistoryOrder }>()
+  private roomReplayPeers = new Map<string, Map<string, Set<string>>>()
   private lastHistoryReceipt = 0
 
   constructor(deps: ModuleDependencies, mamModule: MAM) {
@@ -249,11 +250,22 @@ export class Chat extends BaseModule {
     return handled
   }
 
+  /** @internal Only a confirmed join can start a new source of relative wire order. */
+  setJoinHistoryReplay(roomJid: string, joiningReplay: boolean): void {
+    if (joiningReplay) this.roomReplayPeers.set(roomJid, new Map())
+    else this.roomReplayPeers.delete(roomJid)
+  }
+
   private noteJoinHistoryOrder(stanza: Element): void {
     if (stanza.attrs.type !== 'groupchat' || !stanza.attrs.from || this.joinHistoryOrders.has(stanza)) return
-    const delay = stanza.getChild('delay', NS_DELAY)
-    if (!delay?.attrs.stamp) return
     const roomJid = getBareJid(stanza.attrs.from)
+    const isPost = stanza.getChild('body') || stanzaHasEMEHint(stanza)
+    const delay = stanza.getChild('delay', NS_DELAY)
+    // Discussion history ends at the subject, which may have its own old delay stamp.
+    if ((!isPost && stanza.getChild('subject')) || (isPost && !delay?.attrs.stamp)) {
+      this.setJoinHistoryReplay(roomJid, false)
+    }
+    if (!delay?.attrs.stamp) return
     const stamp = delay.attrs.stamp
     if (delay.attrs.from !== roomJid || this.deps.stores?.room.getRoom(roomJid)?.supportsMAM !== false) return
     const delayTime = Date.parse(stamp)
@@ -264,7 +276,19 @@ export class Chat extends BaseModule {
     const fraction = stamp.match(/\.\d{3}(\d+)(?:Z|[+-]\d{2}:\d{2})$/)?.[1].replace(/0+$/, '') ?? ''
     // Use the wall clock to separate sessions, and a monotonic step when reads tie.
     this.lastHistoryReceipt = Math.max(Date.now() * 1000, this.lastHistoryReceipt + 1)
-    this.joinHistoryOrders.set(stanza, { delayTime, order: [fraction, this.lastHistoryReceipt] })
+    let order: JoinHistoryOrder = [fraction, this.lastHistoryReceipt]
+    const peers = this.roomReplayPeers.get(roomJid)
+    if (peers && isPost && stanza.attrs.from !== roomJid && !this.replayedStanzas.has(stanza)
+      && !stanza.getChild('replace', NS_CORRECTION)) {
+      const instant = `${delayTime}:${fraction}`
+      const identity = JSON.stringify([stanza.attrs.from, stanza.attrs.id ?? this.lastHistoryReceipt,
+        stanza.getChild('occupant-id', NS_OCCUPANT_ID)?.attrs.id])
+      let peersAtStamp = peers.get(instant)
+      if (!peersAtStamp) peers.set(instant, peersAtStamp = new Set())
+      if (peersAtStamp.size && !peersAtStamp.has(identity)) order = [fraction, this.lastHistoryReceipt, true]
+      peersAtStamp.add(identity)
+    }
+    this.joinHistoryOrders.set(stanza, { delayTime, order })
   }
 
   /**

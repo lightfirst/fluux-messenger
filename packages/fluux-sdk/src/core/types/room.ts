@@ -9,6 +9,7 @@ import type { PresenceShow } from './roster'
 import type { MentionReference } from './chat'
 import type { BaseMessage } from './message-base'
 import type { ReadPointer } from './readState'
+import type { JoinHistoryOrder } from './roomHistoryOrder'
 
 /**
  * Room affiliation level (XEP-0045).
@@ -121,9 +122,6 @@ export type RoomSystemEvent = {
   oldNick: string
   newNick: string
 }
-
-/** Sub-millisecond server time, then local wire receipt order for identical stamps. */
-export type JoinHistoryOrder = readonly [fraction: string, receipt: number]
 
 /**
  * A message in a MUC room.

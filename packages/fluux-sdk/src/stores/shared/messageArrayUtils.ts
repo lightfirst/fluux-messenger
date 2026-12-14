@@ -6,7 +6,7 @@
  */
 
 import { compareExact, exactPosition } from './readState'
-import type { JoinHistoryOrder } from '../../core/types/room'
+import type { JoinHistoryOrder } from '../../core/types/roomHistoryOrder'
 import { isUnconfirmedDelivery, type XMPPStanzaError } from '../../utils/xmppError'
 import { mergedChatRetractionMask } from '../../utils/messageIdentity'
 

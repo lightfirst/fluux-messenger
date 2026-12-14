@@ -339,9 +339,11 @@ server chronology. Chat breaks same-millisecond ties by
 `id` alone. In a room without MAM, XEP-0045 discussion history first uses any sub-millisecond
 digits from the room's delay stamp, then wire receipt order for identical stamps. This evidence
 is captured before asynchronous processing and kept on the local row and read position. An
-identified duplicate teaches a legacy row its replay position. Redelivery preserves a position
-already learned. A saved read boundary adopts replay evidence only from its own unique row.
-Rows lacking the evidence follow the replay rows at the same millisecond. Room ties that remain compare `from`, then `id`,
+identified duplicate teaches a legacy row its replay position. A later replay may refine the
+position when it actually sends a tied predecessor first; a singleton cannot replace established
+order. The join and its subject delimit that relative evidence. A saved read boundary adopts a new
+position only from its own unique row. Rows lacking replay evidence follow the replay rows at
+that millisecond. Remaining room ties compare `from`, then `id`,
 the XEP-0421 occupant-id, and a final local row component. Chat messages also carry `from`, so
 a single "from then id" comparator would be wrong for chat.
 

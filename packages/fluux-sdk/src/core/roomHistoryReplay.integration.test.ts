@@ -33,6 +33,13 @@ const replay = () => [
   ['post-11', 'Discussion post 11', '2026-12-14T13:57:19.416143Z'],
 ].map(([id, body, stamp]) => xml('message', { from: `${ROOM}/Bob`, type: 'groupchat', id },
   xml('body', {}, body), xml('delay', { xmlns: 'urn:xmpp:delay', from: ROOM, stamp })))
+const tiedReplay = () => replay().map(stanza => {
+  const delay = stanza.getChild('delay', 'urn:xmpp:delay')!
+  // Use the recorded posts at the seconds precision permitted by XEP-0203.
+  delay.attrs.stamp = delay.attrs.stamp.replace(/\.\d+Z$/, 'Z')
+  return stanza
+})
+const finishReplay = () => xml('message', { from: ROOM, type: 'groupchat' }, xml('subject', {}, 'Discussion'))
 const ids = ['post-9', 'post-10', 'post-11']
 const residentIds = () => roomStore.getState().messages.get(ROOM)?.map(message => message.id)
 const openRoom = () => roomStore.getState().addRoom({ ...createMockRoom(ROOM, { joined: true, nickname: 'Alice' }), supportsMAM: false })
@@ -40,12 +47,12 @@ const deliver = async (stanzas = replay()) => {
   for (const stanza of stanzas) chat.handle(stanza)
   await roomStore.getState().waitForMessageArrivals(ROOM)
 }
-const waitForArchive = () => vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(3))
-const boundaryAtFirst = () => {
-  const first = roomStore.getState().getMessage(ROOM, ids[0])!
-  const pointer = makeReadPointer(first, 'room')
+const waitForArchive = (amount = ids.length) => vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(amount))
+const boundaryAt = (id: string) => {
+  const row = roomStore.getState().getMessage(ROOM, id)!
+  const pointer = makeReadPointer(row, 'room')
   const order = deserializeReadPointer(JSON.parse(JSON.stringify(serializeReadPointer(pointer))))!.order
-  return { pointer, countAfter: () => cache.countUnreadInArchive('room', ROOM, { pointer: order, floor: first.timestamp }) }
+  return { pointer, countAfter: () => cache.countUnreadInArchive('room', ROOM, { pointer: order, floor: row.timestamp }) }
 }
 let chat: Chat
 let unbind: () => void
@@ -95,30 +102,54 @@ it('shows a rapid history replay in posting order before and after a cache reloa
 
 // FLM-1117: wire order resolves full-stamp ties, including across redelivery.
 it('keeps an identical-stamp burst and its saved read boundary in wire order after redelivery', async () => {
-  const tiedReplay = () => replay().map(stanza => {
-    const delay = stanza.getChild('delay', 'urn:xmpp:delay')!
-    // Use the recorded posts at the seconds precision permitted by XEP-0203.
-    delay.attrs.stamp = delay.attrs.stamp.replace(/\.\d+Z$/, 'Z')
-    return stanza
-  })
-  await deliver(tiedReplay())
+  chat.setJoinHistoryReplay(ROOM, true)
+  await deliver([...tiedReplay(), finishReplay()])
   await waitForArchive()
-  const { countAfter } = boundaryAtFirst()
-  expect(await countAfter()).toEqual({ unread: 2 })
+  const { countAfter } = boundaryAt(ids[1])
+  expect(await countAfter()).toEqual({ unread: 1 })
 
   roomStore.getState().reset()
   openRoom()
-  await deliver([tiedReplay()[0]])
+  chat.setJoinHistoryReplay(ROOM, true)
+  await deliver([tiedReplay()[1], finishReplay()])
   expect((await cache.getMessages('room', ROOM)).map(message => message.id)).toEqual(ids)
-  expect(await countAfter()).toEqual({ unread: 2 })
+  expect(await countAfter()).toEqual({ unread: 1 })
+})
+
+// FLM-1117 captain decision: a later replay places a keyed suffix among its tied peers.
+it.each(['resident', 'cache-only'])('reorders a %s keyed suffix only when a rejoin witnesses its tied predecessor', async (location) => {
+  chat.setJoinHistoryReplay(ROOM, true)
+  await deliver([tiedReplay()[1], finishReplay()])
+  await waitForArchive(1)
+  const { pointer, countAfter } = boundaryAt(ids[1])
+  if (location === 'cache-only') {
+    roomStore.getState().reset()
+    openRoom()
+  }
+  roomStore.getState().updateRoom(ROOM, { readPointer: pointer })
+  const expected = location === 'resident' ? ['post-9', 'post-10'] : ids
+  const afterBoundary = location === 'resident' ? [] : ['post-11']
+  chat.setJoinHistoryReplay(ROOM, true)
+  await deliver([...tiedReplay().slice(0, expected.length), finishReplay()])
+  expect(residentIds()).toEqual(expected)
+  const room = roomStore.getState().rooms.get(ROOM)
+  expect(room?.unreadCount).toBe(0)
+  expect(room?.lastMessage?.id).toBe(expected.at(-1))
+  await waitForArchive(expected.length)
+  expect((await cache.getMessages('room', ROOM)).map(message => message.id)).toEqual(expected)
+  expect(await countAfter()).toEqual({ unread: afterBoundary.length })
+  expect(room?.readPointer?.identity).toEqual(pointer.identity)
+  expect(roomStore.getState().messages.get(ROOM)!
+    .filter(message => isAfterBoundary(exactPosition(message, 'room'), room!.readPointer!.order))
+    .map(message => message.id)).toEqual(afterBoundary)
 })
 
 // FLM-1117 review: a replay must order the already-held row, not just new rows.
 it.each(['resident', 'cache-only'])('orders a %s legacy row with the rest of the replay and preserves its read boundary', async (location) => {
   roomStore.getState().updateRoom(ROOM, { supportsMAM: undefined })
   await deliver([replay()[0]])
-  await vi.waitFor(async () => expect(await cache.getMessageCount('room', ROOM)).toBe(1))
-  const { pointer, countAfter } = boundaryAtFirst()
+  await waitForArchive(1)
+  const { pointer, countAfter } = boundaryAt(ids[0])
   if (location === 'cache-only') {
     roomStore.getState().reset()
     openRoom()

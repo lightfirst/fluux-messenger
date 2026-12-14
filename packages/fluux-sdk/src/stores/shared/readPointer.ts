@@ -39,7 +39,7 @@ import { mayAdvanceTo, exactPosition, refreshedRoomReplayPosition, roomRowOrderE
 import { chatArchivePair, isMessageRow, messageRowRef, type MessageRowRef } from '../../utils/messageIdentity'
 import { getRoomModerationId } from '../../utils/roomStanzaId'
 import { getStorageScopeJid } from '../../utils/storageScope'
-import type { JoinHistoryOrder } from '../../core/types/room'
+import type { JoinHistoryOrder, JoinHistoryPosition } from '../../core/types/roomHistoryOrder'
 import type {
   CacheOrderKey,
   PointerIdentity,
@@ -75,7 +75,7 @@ export type { PointerIdentity, ReadPointer } from '../../core/types/readState'
  * `row` is retained independently: rebuilding it from a confirmed archive name
  * would move an established position (docs/MESSAGE_IDENTIFIERS.md, section 5).
  */
-export type SerializedCacheOrderKey = { kind: 'chat' } | { kind: 'room'; from: string; row?: string; joinHistoryOrder?: JoinHistoryOrder }
+export type SerializedCacheOrderKey = { kind: 'chat' } | { kind: 'room'; from: string; row?: string; joinHistoryOrder?: JoinHistoryPosition }
 
 export type SerializedPointerOrder =
   | { role: 'exact'; timestamp: number; tiebreak: SerializedCacheOrderKey }

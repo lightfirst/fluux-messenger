@@ -4,7 +4,7 @@ import { handoffMessageUpdate, messageUpdateFields } from './shared/messageUpdat
 import { clearMessageIngressVersions } from './shared/messageIngress'
 import { isSpamModerated, moderationMetadata, roomRetractionAuthorized, type ModerationMetadata } from '../utils/moderation'
 import { backfillRoomStanzaId, roomStanzaIdsMergeable } from '../utils/roomStanzaId'
-import { firstJoinHistoryOrder } from '../utils/roomJoinHistoryOrder'
+import { mergeJoinHistoryOrder } from '../utils/roomJoinHistoryOrder'
 import { createStore } from 'zustand/vanilla'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { containSubscriberErrors } from './shared/containSubscriberErrors'
@@ -734,7 +734,7 @@ function roomTimelineConfig(): timeline.TimelineConfig<RoomMessage> {
       const merged = donor.isRetracted
         ? reconcileCachedCorrections([identified], [donor], getStorageScopeJid())[0]
         : identified
-      const joinHistoryOrder = firstJoinHistoryOrder(merged.timestamp, current, donor)
+      const joinHistoryOrder = mergeJoinHistoryOrder(merged.timestamp, current, donor)
       return joinHistoryOrder === merged.joinHistoryOrder ? merged : { ...merged, joinHistoryOrder }
     },
     windowSize: getResidentWindowSize(),
@@ -2435,11 +2435,18 @@ export const roomStore = createStore<RoomState>()(
         }
         const backfilled = withRoomMessageWindow(state, roomJid, append.messages)
         if (!backfilled) return state
-        const pointer = state.roomMeta.get(roomJid)?.readPointer
-        const readPointer = pointer && messageToAdd.joinHistoryOrder && refreshRoomReplayPointer(pointer, append.messages)
-        return readPointer && readPointer !== pointer
-          ? { ...backfilled, ...commitRoomUpdate({ ...state, ...backfilled }, roomJid, { readPointer }) }
-          : backfilled
+        if (!messageToAdd.joinHistoryOrder) return backfilled
+        const meta = state.roomMeta.get(roomJid)
+        const pointer = meta?.readPointer
+        const readPointer = pointer && refreshRoomReplayPointer(pointer, append.messages)
+        const patch: Partial<Room> = {}
+        if (readPointer !== pointer) patch.readPointer = readPointer
+        const heldPreview = meta?.lastMessage ?? existing.lastMessage
+        if (atLiveEdge && heldPreview && +heldPreview.timestamp === +messageToAdd.timestamp) {
+          const preview = findLastNonIgnoredMessage(append.messages, roomJid, existing.nickToJidCache)
+          if (preview && +preview.timestamp === +heldPreview.timestamp && preview !== heldPreview) patch.lastMessage = preview
+        }
+        return { ...backfilled, ...commitRoomUpdate({ ...state, ...backfilled }, roomJid, patch) }
       }
       acceptedMessage = true
 

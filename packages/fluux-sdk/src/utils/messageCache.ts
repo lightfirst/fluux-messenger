@@ -19,7 +19,7 @@ import { beginCacheMigration, resetCacheMigration } from '../stores/cacheMigrati
 // mutually recursive.
 import type { Message } from '../core/types/chat'
 import type { RoomMessage } from '../core/types/room'
-import { firstJoinHistoryOrder } from './roomJoinHistoryOrder'
+import { mergeJoinHistoryOrder } from './roomJoinHistoryOrder'
 import { isNoLocalStore, captureContentSource, resolveCorrectionUpdates, compareCorrectionRevisions, canReplaceCorrection, sameCorrection, mergeCorrectionMetadata, correctionContent, type CorrectionUpdates, type MessageImplState } from '../core/types/message-internal'
 import { captureStorageScope, getStorageScopeJid } from './storageScope'
 import { notifyChatIdentityChange } from './chatIdentityObserver'
@@ -1382,7 +1382,7 @@ function roomMergeRows(a: StoredRoomMessage, b: StoredRoomMessage): StoredRoomMe
     cacheKey: canonicalKey(roomScope(row.roomJid), row),
     identityKeys: unionSorted(row.identityKeys, [...identityKeys(roomScope(row.roomJid), row), ...correctionReferenceKeys(roomScope(row.roomJid), row)]),
   }))
-  const row = { ...merged, ...mergeRoomStanzaId(a, b, merged), joinHistoryOrder: firstJoinHistoryOrder(merged.timestamp, a, b) }
+  const row = { ...merged, ...mergeRoomStanzaId(a, b, merged), joinHistoryOrder: mergeJoinHistoryOrder(merged.timestamp, a, b) }
   return { ...row, cacheKey: canonicalKey(roomScope(row.roomJid), row), identityKeys: reconciledRoomIdentityKeys(row) }
 }
 
@@ -1467,7 +1467,7 @@ function reconcileHistoryRow<T extends (StoredMessage | StoredRoomMessage) & Can
   const adopted = 'roomJid' in held ? adoptDeliveryEvidence(row, held) : row
   if ('roomJid' in page && 'roomJid' in held && 'roomJid' in adopted) {
     Object.assign(adopted, mergeRoomStanzaId(page, held, adopted), {
-      joinHistoryOrder: firstJoinHistoryOrder(adopted.timestamp, page, held),
+      joinHistoryOrder: mergeJoinHistoryOrder(adopted.timestamp, page, held),
     })
   }
   if (page.type === 'chat' && held.type === 'chat' && adopted.type === 'chat') {
@@ -1600,7 +1600,7 @@ async function chatReconcileHistoryMessages(
 
 function reconcileRoomRetractionRow(page: StoredRoomMessage, held: StoredRoomMessage): StoredRoomMessage {
   page = adoptDeliveryEvidence({ ...page, ...mergeRoomStanzaId(page, held, page),
-    joinHistoryOrder: firstJoinHistoryOrder(page.timestamp, page, held),
+    joinHistoryOrder: mergeJoinHistoryOrder(page.timestamp, page, held),
   }, held)
   if (!held.isRetracted || held.isModerated && (!page.stanzaId || page.stanzaId !== held.stanzaId)) return page
   return scrubRetractedContent({
@@ -3679,7 +3679,7 @@ async function roomUpdateMessageWithResult(
     if (!applicable) { await tx.done; return 'declined' }
     const updated = { ...deserializeRoomMessage(existing), ...applicable } as RoomMessage
     if (updated.joinHistoryOrder) {
-      updated.joinHistoryOrder = firstJoinHistoryOrder(updated.timestamp, updated, existing)
+      updated.joinHistoryOrder = mergeJoinHistoryOrder(updated.timestamp, updated, existing)
     }
     const serialized = serializeRoomMessage(updated)
     let written: StoredRoomMessage
