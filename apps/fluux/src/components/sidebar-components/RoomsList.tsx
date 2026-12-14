@@ -49,7 +49,7 @@ import { ListEmpty } from '../ui/ListEmpty'
 import { SidebarMenuPortal, getKeyboardMenuPosition } from './SidebarMenuPortal'
 import { useIosSidebarTouchRelease } from './useIosSidebarTouchRelease'
 import { SidebarPinMarker } from './SidebarPinMarker'
-import { roomSidebarOrder } from '@/utils/sidebarPinOrder'
+import { roomSidebarEntries, roomSidebarOrder } from '@/utils/sidebarPinOrder'
 
 // Stable empty reference for the ignore selector — avoids a new array identity
 // per render (which would defeat the per-row memo / trip a render loop).
@@ -64,8 +64,8 @@ export function RoomsList() {
   // per-room message, unread, or last-message-preview churn (which is the storm a
   // multi-room join produces). Each RoomItem subscribes to its own room by JID, so
   // a message to one room re-renders just that row. drafts/typing are likewise per-row.
-  const sidebarEntries = useRoomStore(useShallow((s) => s.roomSidebarJids()))
   const pins = usePinnedStore(useShallow((s) => s.pins.filter((pin) => pin.kind === 'room')))
+  const sidebarEntries = useRoomStore(useShallow((s) => roomSidebarEntries(s, pins)))
   const { ids: flatJids, quick, joined, bookmarked } = useMemo(() => roomSidebarOrder(sidebarEntries, pins), [sidebarEntries, pins])
   const activeRoomJid = useRoomStore((s) => s.activeRoomJid)
   const { leaveRoom, setBookmark, removeBookmark, setActiveRoom } = useRoomActions()

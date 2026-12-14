@@ -1,4 +1,4 @@
-import type { PinnedConversation } from '@fluux/sdk'
+import type { PinnedConversation, roomStore } from '@fluux/sdk'
 import { getBareJid } from '@fluux/sdk/core'
 
 /** Project pins onto eligible rows; the store's order and the list's eligibility are independent. */
@@ -34,6 +34,23 @@ export function messageSidebarOrder(ids: string[], pins: readonly PinnedConversa
 }
 
 type RoomSection = 'quick' | 'joined' | 'bookmarked'
+
+export function roomSidebarEntries(
+  rooms: Pick<ReturnType<typeof roomStore.getState>, 'roomSidebarJids' | 'getRoom'>,
+  pins: readonly PinnedConversation[],
+): string[] {
+  const entries = rooms.roomSidebarJids()
+  const pendingFavorites = new Map<string, string>()
+  for (const pin of pins) {
+    if (pin.kind !== 'room') continue
+    const room = rooms.getRoom(getBareJid(pin.jid))
+    // The store groups pending joins with Joined; a pinned favorite stays put until confirmation.
+    if (room?.isBookmarked && room.isJoining && !room.joined) {
+      pendingFavorites.set(`joined ${room.jid}`, `bookmarked ${room.jid}`)
+    }
+  }
+  return pendingFavorites.size ? entries.map((entry) => pendingFavorites.get(entry) ?? entry) : entries
+}
 
 export function roomSidebarOrder(entries: string[], pins: readonly PinnedConversation[]) {
   const rows = entries.map((entry) => {
