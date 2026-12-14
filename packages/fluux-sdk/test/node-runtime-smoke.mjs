@@ -93,9 +93,13 @@ for (const [loader, load] of Object.entries(loadCore)) {
     const client = new XMPPClient({ debug: false })
     const server = startXmppServer()
     t.after(async () => {
-      for (const socket of server.clients) socket.terminate()
-      await new Promise(resolve => server.close(resolve))
-      client.destroy()
+      try {
+        await client.disconnect()
+      } finally {
+        for (const socket of server.clients) socket.terminate()
+        await new Promise(resolve => server.close(resolve))
+        client.destroy()
+      }
     })
     await once(server, 'listening', { signal: t.signal })
     const discovery = Promise.withResolvers()
@@ -110,7 +114,6 @@ for (const [loader, load] of Object.entries(loadCore)) {
     // Admin discovery is sent last on sign-in; wait for its reply so disconnect
     // does not strand startup IQs in xmpp.js until their 30-second deadlines.
     await discovery.promise
-    await client.disconnect()
 
     assert.equal(initialStatus, 'disconnected')
     assert.deepEqual({ status: connectedStatus, storedBody }, { status: 'online', storedBody: body })

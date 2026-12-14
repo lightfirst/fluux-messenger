@@ -38,10 +38,7 @@ export interface ScopeUpdate {
  * )
  *
  * // Get current state
- * const { jid, serverInfo } = connectionStore.getState()
- *
- * // Update state
- * connectionStore.getState().setStatus('online')
+ * const { status, jid, serverInfo } = connectionStore.getState()
  * ```
  *
  * @example React usage
