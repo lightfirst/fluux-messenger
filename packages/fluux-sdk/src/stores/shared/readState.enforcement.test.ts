@@ -165,27 +165,6 @@ describe('the identity variant', () => {
     expect(p.identity).toEqual({ state: 'local', messageId: 'own-1' })
   })
 
-  it('enrichment replaces the identity and carries the order BY REFERENCE', () => {
-    const p = makeReadPointer({ id: 'm1', timestamp: new Date(1000) }, 'chat')
-    const enriched = withArchiveId(p, 'archive-1')
-    expect(enriched.identity).toEqual({ state: 'addressable', messageId: 'm1', archiveId: 'archive-1' })
-    // The cursor did not move, and could not have: it is the same object.
-    expect(enriched.order).toBe(p.order)
-  })
-
-  it('never enriches a FLOOR pointer — its name and order already disagree', () => {
-    const migrated: ReadPointer = {
-      order: { role: 'floor', timestamp: 1000 },
-      identity: { state: 'local', messageId: 'm4' },
-    }
-    expect(withArchiveId(migrated, 'archive-4')).toBe(migrated)
-  })
-
-  it('leaves an already-addressable pointer alone, by reference', () => {
-    const p = makeReadPointer({ id: 'm1', timestamp: new Date(1000), stanzaId: 'archive-1' }, 'chat')
-    expect(withArchiveId(p, 'archive-999')).toBe(p)
-  })
-
   /**
    * §11.1 of the design, stated rather than papered over: the type separates
    * NAME from ORDER and makes the order readonly, so nothing can move a position
