@@ -35,18 +35,13 @@ export function messageSidebarOrder(ids: string[], pins: readonly PinnedConversa
 
 type RoomSection = 'quick' | 'joined' | 'bookmarked'
 
-/** Decode the SDK's section-encoded rows without changing the order within each section. */
 export function roomSidebarOrder(entries: string[], pins: readonly PinnedConversation[]) {
   const rows = entries.map((entry) => {
     const separator = entry.indexOf(' ')
     return { section: entry.slice(0, separator) as RoomSection, jid: entry.slice(separator + 1) }
   })
   const { pinned, remaining } = partitionByPins(rows, pins, 'room', (row) => row.jid)
-  return {
-    ids: [...pinned, ...remaining].map((row) => row.jid),
-    pinned,
-    quick: remaining.filter((row) => row.section === 'quick').map((row) => row.jid),
-    joined: remaining.filter((row) => row.section === 'joined').map((row) => row.jid),
-    bookmarked: remaining.filter((row) => row.section === 'bookmarked').map((row) => row.jid),
-  }
+  const sections: Record<RoomSection, string[]> = { quick: [], joined: [], bookmarked: [] }
+  for (const { section, jid } of [...pinned, ...remaining]) sections[section].push(jid)
+  return { ids: [...sections.quick, ...sections.joined, ...sections.bookmarked], ...sections }
 }
