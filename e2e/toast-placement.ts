@@ -26,12 +26,12 @@ for (const view of VIEWS) {
         const name = page.getByText(title, { exact: true })
         await name.first().click()
 
-        // The outgoing conversation can still own the visible composer while the selected chat loads.
-        const header = page.locator('main header').filter({ has: name })
-        await header.waitFor({ state: 'visible', timeout: 30_000 })
-        const composer = page.locator(view === 'chat'
-          ? 'main textarea.message-input'
-          : 'main .message-input[contenteditable="true"]')
+        // The outgoing composer can stay visible while the selected conversation loads.
+        const titleHeader = page.locator('header').filter({ has: name })
+        const conversation = page.locator('main').filter({ has: titleHeader })
+        const composer = conversation.locator(view === 'chat'
+          ? 'textarea.message-input'
+          : '.message-input[contenteditable="true"]')
         await composer.waitFor({ state: 'visible', timeout: 30_000 })
         await composer.focus()
         for (const [i, line] of DRAFT.split('\n').entries()) {
@@ -43,7 +43,7 @@ for (const view of VIEWS) {
         expect(await readDraft(), 'full draft before notices').toBe(DRAFT)
 
         await page.evaluate(() => {
-          const store = (window as Window & { __toastStore: typeof useToastStore }).__toastStore
+          const store = (window as unknown as { __toastStore: typeof useToastStore }).__toastStore
           store.getState().addToast('info', 'Mia Thompson: Just the regression test pass — James is running it now. We should be good to ship on schedule', 0)
           store.getState().addToast('error', 'Message not sent: the server took too long to answer. Check your connection and try again in a moment, then resend it', 0)
           store.getState().addToast('success', 'Copied', 0)
@@ -58,7 +58,7 @@ for (const view of VIEWS) {
         // The stack is under the header and never reaches the composer (it may be empty).
         const s = (await stack.boundingBox())!
         const c = (await composer.boundingBox())!
-        const h = (await header.boundingBox())!
+        const h = (await conversation.locator(titleHeader).boundingBox())!
         expect(s.y).toBeGreaterThanOrEqual(h.y + h.height)
         // An empty stack (no room left above the composer) covers nothing.
         if (s.height > 0) expect(s.y + s.height).toBeLessThanOrEqual(c.y)
