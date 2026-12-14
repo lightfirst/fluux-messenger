@@ -24,6 +24,7 @@ import * as stanzaDecrypt from './e2ee/stanzaDecrypt'
 import { createPresenceReader } from './presenceReader'
 import { createMockClient } from './sideEffects.testHelpers'
 import { createMockRoom } from './test-utils'
+import type { RoomMessage } from './types/room'
 
 const ROOM = 'discussion@conference.localhost'
 // The first three stanzas of one tied millisecond in the ejabberd 24.12 lab replay.
@@ -142,6 +143,36 @@ it.each(['resident', 'cache-only'])('reorders a %s keyed suffix only when a rejo
   expect(roomStore.getState().messages.get(ROOM)!
     .filter(message => isAfterBoundary(exactPosition(message, 'room'), room!.readPointer!.order))
     .map(message => message.id)).toEqual(afterBoundary)
+})
+
+// FLM-1117 review: distinct displayed room posts can prove relative order even without distinct body-bearing client IDs.
+it.each(['attachment-only predecessor', 'reused client ID'])('uses a %s as tied replay evidence', async (variant) => {
+  const [first, held] = tiedReplay()
+  const seed = tiedReplay()[1]
+  const url = 'https://upload.example.com/discussion.pdf'
+  const firstRoomId = variant === 'reused client ID' ? '01DMSJZ7T4H4RA5HPZ8RGFQPNZ' : undefined
+  const heldRoomId = variant === 'reused client ID' ? '01DMSJZ7T40MJ4BX6AAVDBE2CK' : undefined
+  if (firstRoomId && heldRoomId) {
+    first.attrs.id = held.attrs.id
+    first.append(xml('stanza-id', { xmlns: 'urn:xmpp:sid:0', by: ROOM, id: firstRoomId }))
+    for (const copy of [seed, held]) {
+      copy.append(xml('stanza-id', { xmlns: 'urn:xmpp:sid:0', by: ROOM, id: heldRoomId }))
+    }
+  }
+  const predecessor = firstRoomId ? first : xml('message', first.attrs,
+    first.getChild('delay', 'urn:xmpp:delay')!, xml('x', { xmlns: 'jabber:x:oob' }, xml('url', {}, url)))
+  chat.setJoinHistoryReplay(ROOM, true)
+  await deliver([seed, finishReplay()])
+  await waitForArchive(1)
+
+  chat.setJoinHistoryReplay(ROOM, true)
+  await deliver([predecessor, held, finishReplay()])
+  const readRows = (messages: RoomMessage[]) =>
+    messages.map(message => [message.attachment?.url ?? message.body, message.stanzaId])
+  const expected = [[firstRoomId ? 'Discussion post 9' : url, firstRoomId], ['Discussion post 10', heldRoomId]]
+  expect(readRows(roomStore.getState().messages.get(ROOM)!)).toEqual(expected)
+  await waitForArchive(2)
+  expect(readRows(await cache.getMessages('room', ROOM))).toEqual(expected)
 })
 
 // FLM-1117 review: a replay must order the already-held row, not just new rows.

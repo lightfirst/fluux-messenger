@@ -82,7 +82,7 @@ import type {
 } from '../types'
 import type { JoinHistoryOrder } from '../types/roomHistoryOrder'
 import { getCorrectionStanzaIds, withCorrectionStanzaId, type StoredMessage, type StoredRoomMessage } from '../types/message-internal'
-import { isDelayStampedByOwnServer, parseMessageContent, parseForwardedCopy, forwardedCopyElement, parseMessageReferences, parseOgpFastening, applyRetraction, applyCorrection, createOriginIdElement, parseStanzaId, hasRenderableContent, parseReactionsSignal, parseRetractionSignal, parseCorrectionSignal, correctionMarks } from './messagingUtils'
+import { isDelayStampedByOwnServer, parseMessageContent, parseForwardedCopy, forwardedCopyElement, parseMessageReferences, parseOgpFastening, applyRetraction, applyCorrection, createOriginIdElement, parseArchiveStanzaId, parseStanzaId, hasRenderableContent, parseReactionsSignal, parseRetractionSignal, parseCorrectionSignal, correctionMarks } from './messagingUtils'
 import { checkForMention } from '../mentionDetection'
 import { parsePollElement, parsePollClosedElement } from '../poll'
 import { logWarn } from '../logger'
@@ -210,6 +210,12 @@ function forwardedCopyFor(copy: { from: string; text: string; timestamp?: number
   return parsed && copy.fromEncrypted ? { ...parsed, fromEncrypted: true } : parsed
 }
 
+function hasPostPayload(stanza: Element, body: string | null): boolean {
+  return !!(body || stanza.getChild('x', NS_OOB) || stanza.getChild('poll', NS_POLL) || stanza.getChild('poll-closed', NS_POLL))
+}
+
+type ReplayPeer = { roomStanzaId?: string; senderKey: string }
+
 export class Chat extends BaseModule {
   private mamModule: MAM
   private correctionReceipts: CorrectionReceipts
@@ -221,7 +227,7 @@ export class Chat extends BaseModule {
   // re-enters with the same stanza object.
   private replayedStanzas = new WeakSet<Element>()
   private joinHistoryOrders = new WeakMap<Element, { delayTime: number; order: JoinHistoryOrder }>()
-  private roomReplayPeers = new Map<string, Map<string, Set<string>>>()
+  private roomReplayPeers = new Map<string, Map<string, ReplayPeer[]>>()
   private lastHistoryReceipt = 0
 
   constructor(deps: ModuleDependencies, mamModule: MAM) {
@@ -259,7 +265,7 @@ export class Chat extends BaseModule {
   private noteJoinHistoryOrder(stanza: Element): void {
     if (stanza.attrs.type !== 'groupchat' || !stanza.attrs.from || this.joinHistoryOrders.has(stanza)) return
     const roomJid = getBareJid(stanza.attrs.from)
-    const isPost = stanza.getChild('body') || stanzaHasEMEHint(stanza)
+    const isPost = hasPostPayload(stanza, stanza.getChildText('body')) || stanzaHasEMEHint(stanza)
     const delay = stanza.getChild('delay', NS_DELAY)
     // Discussion history ends at the subject, which may have its own old delay stamp.
     if ((!isPost && stanza.getChild('subject')) || (isPost && !delay?.attrs.stamp)) {
@@ -281,12 +287,19 @@ export class Chat extends BaseModule {
     if (peers && isPost && stanza.attrs.from !== roomJid && !this.replayedStanzas.has(stanza)
       && !stanza.getChild('replace', NS_CORRECTION)) {
       const instant = `${delayTime}:${fraction}`
-      const identity = JSON.stringify([stanza.attrs.from, stanza.attrs.id ?? this.lastHistoryReceipt,
+      const roomStanzaId = parseArchiveStanzaId(stanza, roomJid)
+      const senderKey = JSON.stringify([stanza.attrs.from, stanza.attrs.id ?? this.lastHistoryReceipt,
         stanza.getChild('occupant-id', NS_OCCUPANT_ID)?.attrs.id])
       let peersAtStamp = peers.get(instant)
-      if (!peersAtStamp) peers.set(instant, peersAtStamp = new Set())
-      if (peersAtStamp.size && !peersAtStamp.has(identity)) order = [fraction, this.lastHistoryReceipt, true]
-      peersAtStamp.add(identity)
+      if (!peersAtStamp) peers.set(instant, peersAtStamp = [])
+      // A copy without a room stamp cannot prove it is different from the same sender row.
+      const seen = peersAtStamp.find(peer => roomStanzaId && peer.roomStanzaId
+        ? roomStanzaId === peer.roomStanzaId : senderKey === peer.senderKey)
+      if (seen) seen.roomStanzaId ??= roomStanzaId
+      else {
+        if (peersAtStamp.length) order = [fraction, this.lastHistoryReceipt, true]
+        peersAtStamp.push({ roomStanzaId, senderKey })
+      }
     }
     this.joinHistoryOrders.set(stanza, { delayTime, order })
   }
@@ -566,10 +579,8 @@ export class Chat extends BaseModule {
       if (!body) return { handled: true }
     }
 
-    // Process actual message
-    // Poll messages have their body stripped by fallback processing, so also check for poll elements
-    // A forwarded copy can stand without an outer body.
-    if (body || stanza.getChild('x', NS_OOB) || stanza.getChild('poll', NS_POLL) || stanza.getChild('poll-closed', NS_POLL) || (type !== 'groupchat' && parseForwardedCopy(stanza))) {
+    // A poll's fallback or a forwarded copy can leave no outer body.
+    if (hasPostPayload(stanza, body) || (type !== 'groupchat' && parseForwardedCopy(stanza))) {
       let message: Message | RoomMessage | null
       if (type === 'groupchat') {
         message = this.processRoomMessage(stanza, from, bareFrom, body || '', isCarbonCopy, isSentCarbon)
