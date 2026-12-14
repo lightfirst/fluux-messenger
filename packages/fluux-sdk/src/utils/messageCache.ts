@@ -101,7 +101,7 @@ import {
   exactPosition,
   type PointerOrder,
 } from '../stores/shared/readState'
-import { buildMessageIdentityIndex, nextPositionSharingIdentity } from '../stores/shared/messageArrayUtils'
+import { buildMessageIdentityIndex, nextPositionSharingIdentity, sortMessagesByTimestamp } from '../stores/shared/messageArrayUtils'
 
 const DB_NAME = 'fluux-message-cache'
 // v3: add a SPARSE index on `encryptedPayload` so deferred decryption can list
@@ -1380,8 +1380,13 @@ function roomMergeRows(a: StoredRoomMessage, b: StoredRoomMessage): StoredRoomMe
     cacheKey: canonicalKey(roomScope(row.roomJid), row),
     identityKeys: unionSorted(row.identityKeys, [...identityKeys(roomScope(row.roomJid), row), ...correctionReferenceKeys(roomScope(row.roomJid), row)]),
   }))
-  const row = { ...merged, ...mergeRoomStanzaId(a, b, merged) }
+  const row = { ...merged, ...mergeRoomStanzaId(a, b, merged), ...heldRoomHistoryOrder(merged, b) }
   return { ...row, cacheKey: canonicalKey(roomScope(row.roomJid), row), identityKeys: reconciledRoomIdentityKeys(row) }
+}
+
+// A redelivery must not create a new position for an already materialized row.
+function heldRoomHistoryOrder(page: StoredRoomMessage, held: StoredRoomMessage): Pick<StoredRoomMessage, 'joinHistoryOrder'> {
+  return { joinHistoryOrder: page.timestamp === held.timestamp ? held.joinHistoryOrder : undefined }
 }
 
 /** {@link mergeCanonicalRows} bound to the chat store's conversation-scoped keys. */
@@ -1463,7 +1468,9 @@ function reconcileHistoryRow<T extends (StoredMessage | StoredRoomMessage) & Can
   } as T
   // The page row re-delivers the held row: it is that occurrence from here on.
   const adopted = 'roomJid' in held ? adoptDeliveryEvidence(row, held) : row
-  if ('roomJid' in page && 'roomJid' in held && 'roomJid' in adopted) Object.assign(adopted, mergeRoomStanzaId(page, held, adopted))
+  if ('roomJid' in page && 'roomJid' in held && 'roomJid' in adopted) {
+    Object.assign(adopted, mergeRoomStanzaId(page, held, adopted), heldRoomHistoryOrder(adopted, held))
+  }
   if (page.type === 'chat' && held.type === 'chat' && adopted.type === 'chat') {
     adopted.retractionMaskOnly = mergedChatRetractionMask(adopted, page, held)
   }
@@ -1593,7 +1600,7 @@ async function chatReconcileHistoryMessages(
 }
 
 function reconcileRoomRetractionRow(page: StoredRoomMessage, held: StoredRoomMessage): StoredRoomMessage {
-  page = adoptDeliveryEvidence({ ...page, ...mergeRoomStanzaId(page, held, page) }, held)
+  page = adoptDeliveryEvidence({ ...page, ...mergeRoomStanzaId(page, held, page), ...heldRoomHistoryOrder(page, held) }, held)
   if (!held.isRetracted || held.isModerated && (!page.stanzaId || page.stanzaId !== held.stanzaId)) return page
   return scrubRetractedContent({
     ...page,
@@ -3367,16 +3374,27 @@ async function roomReadMessages(
     let cursor = await index.openCursor(range, goBackwards ? 'prev' : 'next')
 
     while (cursor && (!limit || results.length < limit)) {
-      const stored = cursor.value
-      if (stored.roomJid === roomJid) {
-        const message = deserializeRoomMessage(stored)
-        // Skip legacy blank rows (see chatGetMessages / isRenderableStoredMessage):
-        // the "empty Cynthia row" lived in a room archive exactly like this.
-        if (isRenderableStoredMessage(message)) {
-          results.push(message)
+      // A limit can cut through a history burst. Read the whole millisecond before
+      // selecting rows, since the IDB index cannot see the XEP-0045 order within it.
+      const timestamp = cursor.value.timestamp
+      let tied: RoomMessage[] = []
+      do {
+        const stored = cursor.value
+        if (stored.roomJid === roomJid) {
+          const message = deserializeRoomMessage(stored)
+          if (isRenderableStoredMessage(message)) tied.push(message)
         }
+        cursor = await cursor.continue()
+      } while (cursor?.value.timestamp === timestamp)
+
+      if (tied.some(message => message.joinHistoryOrder)) {
+        tied = sortMessagesByTimestamp(tied, 'room')
+        if (goBackwards) tied.reverse()
       }
-      cursor = await cursor.continue()
+      for (const message of tied) {
+        if (limit && results.length >= limit) break
+        results.push(message)
+      }
     }
 
     if (goBackwards) {

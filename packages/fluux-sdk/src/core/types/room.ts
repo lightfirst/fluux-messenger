@@ -122,6 +122,9 @@ export type RoomSystemEvent = {
   newNick: string
 }
 
+/** Sub-millisecond server time, then local wire receipt order for identical stamps. */
+export type JoinHistoryOrder = readonly [fraction: string, receipt: number]
+
 /**
  * A message in a MUC room.
  *
@@ -159,6 +162,8 @@ export interface RoomMessage extends Omit<BaseMessage, 'type'> {
    * field existed, which leaves that rung as permissive as it always was.
    */
   receivedAt?: Date
+  /** XEP-0045 discussion history order within the message's displayed millisecond. */
+  joinHistoryOrder?: JoinHistoryOrder
   /**
    * XEP-0045 §7.5: true if this is a private message ("whisper") exchanged
    * with a single room occupant rather than a public room message.

@@ -15,7 +15,10 @@ import type {
   PointerOrder,
   ReadPointer,
 } from '../../core/types/readState'
+import type { JoinHistoryOrder } from '../../core/types/room'
 import { messageRowRef } from '../../utils/messageIdentity'
+
+type OrderSource = Parameters<typeof messageRowRef>[0] & { joinHistoryOrder?: JoinHistoryOrder }
 
 /**
  * Re-exported so the live `+1` fast path (`notificationState.ts`) and the
@@ -40,7 +43,7 @@ export type { CacheOrderKey, ExactPosition, FloorPosition, PointerOrder } from '
  * docs/MESSAGE_IDENTIFIERS.md, section 5.
  */
 export function makeCacheOrderKey(
-  msg: Parameters<typeof messageRowRef>[0],
+  msg: OrderSource,
   kind: 'chat' | 'room'
 ): CacheOrderKey {
   if (kind !== 'room') return { kind: 'chat', id: msg.id }
@@ -49,6 +52,7 @@ export function makeCacheOrderKey(
     kind: 'room',
     from: msg.from ?? '',
     id: msg.id,
+    ...(msg.joinHistoryOrder && { joinHistoryOrder: msg.joinHistoryOrder }),
     ...(msg.occupantId ? { occupantId: msg.occupantId } : {}),
     // Only when there IS an archive id to discriminate by. A row without one has
     // nothing this rung could say, and emitting a placeholder for it would make
@@ -68,7 +72,7 @@ export function makeCacheOrderKey(
  * position.
  */
 export function exactPosition(
-  msg: Parameters<typeof messageRowRef>[0] & { timestamp: Date },
+  msg: OrderSource & { timestamp: Date },
   kind: 'chat' | 'room'
 ): ExactPosition {
   return { role: 'exact', timestamp: msg.timestamp.getTime(), tiebreak: makeCacheOrderKey(msg, kind) }
@@ -88,8 +92,8 @@ export function normalizeRoomRowOrder(row: string | undefined): string | undefin
 
 /**
  * Break a same-millisecond tie between two known tie-breaks. Kind-aware: chat
- * compares `id` only, room compares `from`, then `id`, occupant-id and local row —
- * see {@link CacheOrderKey} for why one generic shape would be wrong.
+ * compares `id` only. Room history precedes other rows in the same millisecond;
+ * otherwise a room compares `from`, `id`, occupant-id and local row.
  *
  * Private, and takes the KEYS rather than the positions, so it cannot be
  * mistaken for a general comparator over positions and cannot be reached with a
@@ -97,6 +101,13 @@ export function normalizeRoomRowOrder(row: string | undefined): string | undefin
  */
 function compareTiebreak(a: CacheOrderKey, b: CacheOrderKey): number {
   if (a.kind === 'room' && b.kind === 'room') {
+    const ah = a.joinHistoryOrder, bh = b.joinHistoryOrder
+    if (ah && bh) {
+      if (ah[0] !== bh[0]) return ah[0] < bh[0] ? -1 : 1
+      if (ah[1] !== bh[1]) return ah[1] - bh[1]
+    } else if (ah || bh) {
+      return ah ? -1 : 1
+    }
     if (a.from !== b.from) return a.from < b.from ? -1 : 1
     if (a.id !== b.id) return a.id < b.id ? -1 : 1
     // An absent occupant-id sorts FIRST. The direction is arbitrary; being

@@ -11,6 +11,8 @@
  * @module Types/ReadState
  */
 
+import type { JoinHistoryOrder } from './room'
+
 /**
  * Kind-specific local tie-break within one timestamp.
  *
@@ -23,7 +25,7 @@
  */
 export type CacheOrderKey =
   | { kind: 'chat'; id: string }
-  | { kind: 'room'; from: string; id: string; occupantId?: string; row?: string }
+  | { kind: 'room'; from: string; id: string; occupantId?: string; row?: string; joinHistoryOrder?: JoinHistoryOrder }
 
 /**
  * A position that is exactly located in message-cache order: a timestamp
