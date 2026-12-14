@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { xml, type Element } from '@xmpp/client'
 import { IDBFactory } from 'fake-indexeddb'
 import { createHash } from 'node:crypto'
@@ -23,15 +23,20 @@ const unrecognizedMetadata = () => xml('metadata', { xmlns: NS_AVATAR_METADATA }
   xml('thumbnail', { xmlns: 'urn:xmpp:thumbs:1', uri: 'cid:avatar@example.com' }))
 
 class ConnectedClient extends XMPPClient {
-  constructor(userJid: string) {
+  constructor(userJid: string, private readonly replyTo: (stanza: Element) => Promise<Element>) {
     super({ debug: false })
     this.currentJid = `${userJid}/desktop`
+  }
+
+  protected override sendIQ(stanza: Element): Promise<Element> {
+    return this.replyTo(stanza)
   }
 }
 
 // Reported behavior: removal from another device must clear the account picture without reloading.
 describe('live own avatar removal', () => {
   let client: XMPPClient
+  let sendIQ: Mock<(stanza: Element) => Promise<Element>>
 
   beforeEach(() => {
     vi.stubGlobal('indexedDB', new IDBFactory())
@@ -39,14 +44,14 @@ describe('live own avatar removal', () => {
   })
 
   async function loadPicture(userJid: string) {
-    client = new ConnectedClient(userJid)
-    vi.spyOn(client, 'sendIQ').mockImplementation(async stanza => {
+    sendIQ = vi.fn(async (stanza: Element) => {
       const node = stanza.getChild('pubsub', NS_PUBSUB)?.getChild('items')?.attrs.node
       if (node === NS_AVATAR_METADATA) return currentMetadata()
       if (node === NS_AVATAR_DATA) return avatarItem(NS_AVATAR_DATA,
         xml('data', { xmlns: NS_AVATAR_DATA }, photo.toString('base64')))
       throw new Error(`Unexpected IQ: ${stanza}`)
     })
+    client = new ConnectedClient(userJid, sendIQ)
     await client.profile.fetchOwnAvatar()
     expect(connectionStore.getState().ownAvatarHash).toBe(hash)
     expect(await getAvatarHash(userJid)).toBe(hash)
@@ -58,7 +63,6 @@ describe('live own avatar removal', () => {
     revokeAllBlobUrls()
     _resetDBForTesting()
     vi.unstubAllGlobals()
-    vi.restoreAllMocks()
   })
 
   function receiveItem(from: string, ...payload: Element[]) {
@@ -69,15 +73,16 @@ describe('live own avatar removal', () => {
 
   it('clears the signed-in picture and cache on a lowercase notice, despite an older read', async () => {
     await loadPicture(SIGN_IN)
-    const reply = Promise.withResolvers<Element>()
-    vi.mocked(client.sendIQ).mockReturnValueOnce(reply.promise)
+    let reply!: (result: Element) => void
+    const pending = new Promise<Element>(resolve => { reply = resolve })
+    sendIQ.mockReturnValueOnce(pending)
     const olderRead = client.profile.fetchOwnAvatar()
     try {
       receiveItem(FROM, emptyMetadata())
       expect(connectionStore.getState()).toMatchObject({ ownAvatar: null, ownAvatarHash: null })
       await expect.poll(() => getAvatarHash(SIGN_IN)).toBeNull()
     } finally {
-      reply.resolve(currentMetadata())
+      reply(currentMetadata())
       await olderRead
     }
     expect(connectionStore.getState()).toMatchObject({ ownAvatar: null, ownAvatarHash: null })
@@ -98,7 +103,7 @@ describe('live own avatar removal', () => {
     if (source === 'a live notice') {
       receiveItem(FROM, unrecognizedMetadata())
     } else {
-      vi.mocked(client.sendIQ).mockResolvedValueOnce(avatarItem(NS_AVATAR_METADATA, unrecognizedMetadata()))
+      sendIQ.mockResolvedValueOnce(avatarItem(NS_AVATAR_METADATA, unrecognizedMetadata()))
       await client.profile.fetchOwnAvatar()
     }
     expect(connectionStore.getState()).toMatchObject({ ownAvatar, ownAvatarHash: hash })
