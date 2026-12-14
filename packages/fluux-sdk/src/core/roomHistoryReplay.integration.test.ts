@@ -13,7 +13,7 @@ import { ignoreStore } from '../stores/ignoreStore'
 import { roomStore } from '../stores/roomStore'
 import { rosterStore } from '../stores/rosterStore'
 import { deserializeReadPointer, makeReadPointer, serializeReadPointer } from '../stores/shared/readPointer'
-import { exactPosition, isStrictlyAfterPointer } from '../stores/shared/readState'
+import { exactPosition, isAfterBoundary } from '../stores/shared/readState'
 import * as cache from '../utils/messageCache'
 import { _resetStorageScopeForTesting, setStorageScopeJid } from '../utils/storageScope'
 import { createDefaultStoreBindings } from './defaultStoreBindings'
@@ -133,7 +133,7 @@ it.each(['resident', 'cache-only'])('orders a %s legacy row with the rest of the
   const rebound = roomStore.getState().rooms.get(ROOM)?.readPointer
   expect(rebound?.identity).toEqual(pointer.identity)
   expect(roomStore.getState().messages.get(ROOM)!
-    .filter(message => isStrictlyAfterPointer(exactPosition(message, 'room'), rebound!.order))
+    .filter(message => isAfterBoundary(exactPosition(message, 'room'), rebound!.order))
     .map(message => message.id)).toEqual(['post-10', 'post-11'])
 })
 
