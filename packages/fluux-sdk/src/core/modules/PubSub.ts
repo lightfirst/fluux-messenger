@@ -322,8 +322,8 @@ export class PubSub extends BaseModule {
         // Emit event for Profile module to fetch avatar data
         this.deps.emit('avatarMetadataUpdate', bareFrom, hash)
       }
-    } else if (item) {
-      // XEP-0084 removal uses metadata without info; also accept an empty item.
+    } else if (metadata || (item && bareFrom !== getBareJid(this.deps.getCurrentJid() ?? ''))) {
+      // An empty item is a legacy contact fallback; only explicit XEP-0084 metadata clears our profile.
       this.deps.emit('avatarMetadataUpdate', bareFrom, null)
     }
   }

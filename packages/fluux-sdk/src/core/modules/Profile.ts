@@ -918,8 +918,7 @@ export class Profile extends BaseModule {
     const meta = (await this.avatarMetadataNode.getOr([], { maxItems: 1 }))[0]
     if (!version.current() || meta === undefined) return
     if (meta === null) {
-      version = this.avatarState.capture(bareJid, null)
-      await this.completeProfileUpdate({ event: 'connection:own-avatar', accountJid: bareJid, payload: { avatar: null, hash: null } }, version)
+      await this.applyOwnAvatarRemoval(bareJid)
       return
     }
     version = this.avatarState.capture(bareJid, meta.hash)
@@ -940,6 +939,15 @@ export class Profile extends BaseModule {
     const sniffedType = sniffImageMimeType(base64) ?? meta.mimeType ?? 'image/png'
     const blobUrl = await cacheAvatar(meta.hash, base64, sniffedType)
     await this.completeProfileUpdate({ event: 'connection:own-avatar', accountJid: bareJid, payload: { avatar: blobUrl, hash: meta.hash } }, version)
+  }
+
+  /**
+   * Incoming metadata must not echo a new publish back to the server.
+   * @internal
+   */
+  async applyOwnAvatarRemoval(accountJid: string): Promise<void> {
+    const version = this.avatarState.capture(accountJid, null)
+    await this.completeProfileUpdate({ event: 'connection:own-avatar', accountJid, payload: { avatar: null, hash: null } }, version)
   }
 
   async publishOwnAvatar(imageData: string, mimeType: string, _width: number, _height: number): Promise<void> {

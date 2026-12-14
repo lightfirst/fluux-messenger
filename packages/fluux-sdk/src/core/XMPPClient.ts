@@ -976,8 +976,12 @@ export class XMPPClient {
           }
           this.profile.fetchAvatarData(jid, hash).catch(() => {})
         } else {
-          // Avatar was removed
-          await this.profile.removeContactAvatar(jid)
+          const bareJid = getBareJid(jid)
+          if (this.currentJid && bareJid === getBareJid(this.currentJid)) {
+            await this.profile.applyOwnAvatarRemoval(bareJid)
+          } else {
+            await this.profile.removeContactAvatar(jid)
+          }
         }
       })
 
