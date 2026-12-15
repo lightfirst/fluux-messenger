@@ -861,7 +861,7 @@ export function createReadTracker(kind: ReadTrackerKind, ports: ReadTrackerPorts
      * XEP-0490: drops a stashed remote marker the archive has proven it no
      * longer holds, and remembers the proof. Moves no read pointer.
      */
-    discardPurgedRemoteDisplayed(entityId: string, stanzaId: string): void {
+    discardPurgedRemoteDisplayed(entityId: string, stanzaId: string, sessionCurrent?: () => boolean): void {
       let discarded = false
       let displaced: string | undefined
       ports.storage.update(entityId, (view) => {
@@ -871,7 +871,7 @@ export function createReadTracker(kind: ReadTrackerKind, ports: ReadTrackerPorts
         return { pendingRemoteMarker: displaced ?? null, ...(displaced !== undefined && { displacedRemoteMarker: null }) }
       })
       if (!discarded) return
-      notePurgedMarker(scopeKey(entityId), stanzaId)
+      notePurgedMarker(scopeKey(entityId), stanzaId, sessionCurrent)
       if (displaced !== undefined) noteSupersededStash(entityId, displaced)
       // The count was deferring on the stash.
       ports.recount(entityId, { allowActive: true })

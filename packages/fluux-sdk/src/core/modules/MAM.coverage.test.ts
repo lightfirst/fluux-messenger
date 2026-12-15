@@ -26,8 +26,8 @@ const ROOM = 'room@conference.example.test'
 const PEER = 'peer@example.test'
 const SELF = 'me@example.test'
 type Kind = 'room' | 'chat'
-type Entry = { id: string; at: number; body?: string; reaction?: boolean; stanzaAlias?: string }
-type Page = { entries: Entry[]; complete?: boolean }
+type Entry = { id: string; at: number; body?: string; reaction?: boolean; stanzaAlias?: string; from?: string }
+type Page = { entries: Entry[]; complete?: boolean; missingFin?: boolean }
 const first: Entry = { id: 'first', at: 2000, body: 'First message' }
 const latest: Entry = { id: 'latest', at: 3000, body: 'Latest message' }
 const receipt: Entry = { id: 'receipt', at: 1000 }
@@ -89,10 +89,12 @@ function harness(kind: Kind) {
   stores.room.getRoom.mockImplementation(jid => roomStore.getState().getRoom(jid))
   stores.room.getRoomCoverage.mockImplementation(jid => roomStore.getState().getRoomCoverage(jid))
   stores.chat.getConversationCoverage.mockImplementation(jid => chatStore.getState().getConversationCoverage(jid))
-  stores.chat.saveDateLookupPage.mockImplementation((jid, rows, reachesLive) =>
-    chatStore.getState().saveDateLookupPage(jid, rows, reachesLive))
+  stores.chat.saveDateLookupPage.mockImplementation((...args) => chatStore.getState().saveDateLookupPage(...args))
+  stores.chat.resolveReadContextBehindBoundary = vi.fn(chatStore.getState().resolveReadContextBehindBoundary)
+  stores.chat.discardPurgedRemoteDisplayed?.mockImplementation((...args) => chatStore.getState().discardPurgedRemoteDisplayed(...args))
   const collectors = new Map<string, (stanza: Element) => void>()
   let pages: Page[] = []
+  let connection = 0
   const sent: Element[] = []
   const deps: ModuleDependencies = {
     stores, presence: createPresenceReader(), getCurrentJid: () => SELF, getXmpp: () => null,
@@ -112,13 +114,14 @@ function harness(kind: Kind) {
           xml('result', { xmlns: NS, queryid: queryId, id: `archive-${entry.id}` },
             xml('forwarded', { xmlns: 'urn:xmpp:forward:0' },
               xml('delay', { xmlns: 'urn:xmpp:delay', stamp: new Date(entry.at).toISOString() }),
-              xml('message', { xmlns: 'jabber:client', from: row(entry).from, to: SELF,
+              xml('message', { xmlns: 'jabber:client', from: entry.from ?? row(entry).from, to: SELF,
                 type: kind === 'room' ? 'groupchat' : 'chat', id: entry.id },
               ...(entry.stanzaAlias ? [xml('stanza-id', { xmlns: 'urn:xmpp:sid:0', by: SELF, id: entry.stanzaAlias })] : []),
               ...(entry.body ? [xml('body', {}, entry.body)]
                 : entry.reaction ? [xml('reactions', { xmlns: 'urn:xmpp:reactions:0', id: 'archive-latest' }, xml('reaction', {}, '👍'))]
                 : [xml('received', { xmlns: 'urn:xmpp:chat-markers:0', id: 'acknowledged-message' })]))))))
       }
+      if (page.missingFin) return xml('iq', { type: 'result' })
       return xml('iq', { type: 'result' }, xml('fin', { xmlns: NS, complete: String(page.complete ?? false) },
         xml('set', { xmlns: 'http://jabber.org/protocol/rsm' },
           ...(page.entries.length ? [xml('first', {}, `archive-${page.entries[0].id}`),
@@ -151,11 +154,14 @@ function harness(kind: Kind) {
       pages = [...nextPages]
       return kind === 'room' ? mam.queryRoomArchive({ roomJid: id, ...options }) : mam.queryArchive({ with: id, ...options })
     },
+    reconnect: () => { connection++ },
     async openAtArchiveMarker(marker: string, nextPages: Page[]) {
       pages = [...nextPages]
       chatStore.getState().setActiveConversation(null)
       chatStore.getState().applyRemoteDisplayed(id, marker)
-      const unregister = registerChatReadContextLoader(() => true, mam.loadConversationReadContext.bind(mam))
+      const openingConnection = connection
+      const unregister = registerChatReadContextLoader(() => true, (chat, target, isCurrent) =>
+        mam.loadConversationReadContext(chat, target, isCurrent, () => connection === openingConnection))
       try {
         await chatStore.getState().activateConversation(id)
       } finally {
@@ -175,6 +181,62 @@ it('opens after the exact archive entry when its stanza alias differs (FLM-1479)
   await h.openAtArchiveMarker('archive-first', [{ entries: [anchor] }, { entries: [latest], complete: true }])
   expect(chatStore.getState().firstNewMessageMarkers.get(PEER)?.id).toBe('latest')
   expect(await cache.getChatMessageByArchiveId(PEER, 'archive-first')).toMatchObject({ stanzaId: 'live-platform-directions' })
+})
+
+it('does not fetch context past an archived older marker when reopening at a usable local boundary (FLM-1708)', async () => {
+  const h = harness('chat')
+  await h.query([{ entries: [latest], complete: true }])
+  await vi.waitFor(() => expect(h.coverage()?.topId).toBe('archive-latest'))
+  h.read(latest)
+  const pointer = h.pointer()
+  expect(pointer?.identity).toMatchObject({ archiveId: 'archive-latest', archiveBy: SELF })
+  expect(await h.cached(first)).toBeNull()
+
+  await h.openAtArchiveMarker('archive-first', [{ entries: [] }, { entries: [first] }])
+  expect(h.sent.slice(1).map(iq => iq.getChild('query', NS)?.getChild('set', 'http://jabber.org/protocol/rsm')?.getChildText('max')))
+    .toEqual(['1', '1'])
+  expect(h.pointer()).toEqual(pointer)
+  expect(chatStore.getState().conversationMeta.get(PEER)?.pendingRemoteDisplayedStanzaId).toBeUndefined()
+  expect(await h.cached(first)).toBeNull()
+
+  await h.openAtArchiveMarker('archive-first', [])
+  expect(h.sent).toHaveLength(3)
+  expect(h.pointer()).toEqual(pointer)
+})
+
+it('retires a verified wrong-chat marker without reprobing it on redelivery (FLM-1708)', async () => {
+  const h = harness('chat')
+  await h.query([{ entries: [latest], complete: true }])
+  await vi.waitFor(() => expect(h.coverage()?.topId).toBe('archive-latest'))
+  h.read(latest)
+  const pointer = h.pointer()
+  const otherChat = { ...first, from: 'dispatcher@example.test', body: 'The entrance has reopened.' }
+  await h.openAtArchiveMarker('archive-first', [{ entries: [] }, { entries: [otherChat] }])
+  expect(h.sent).toHaveLength(3)
+  expect(chatStore.getState().conversationMeta.get(PEER)?.pendingRemoteDisplayedStanzaId).toBeUndefined()
+  await h.openAtArchiveMarker('archive-first', [])
+  expect(h.sent).toHaveLength(3)
+  expect(h.pointer()).toEqual(pointer)
+  expect(await h.cached(first)).toBeNull()
+
+  h.reconnect()
+  await h.openAtArchiveMarker('archive-first', [{ entries: [] }, { entries: [otherChat] }])
+  expect(h.sent).toHaveLength(5)
+  expect(h.pointer()).toEqual(pointer)
+})
+
+it('retries an inconclusive marker lookup without treating it as proof of absence (FLM-1708)', async () => {
+  const h = harness('chat')
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-07-23T10:00:00Z'))
+  await h.openAtArchiveMarker('archive-first', [{ entries: [], missingFin: true }])
+  expect(chatStore.getState().conversationMeta.get(PEER)?.pendingRemoteDisplayedStanzaId).toBe('archive-first')
+  await h.openAtArchiveMarker('archive-first', [])
+  expect(h.sent).toHaveLength(1)
+
+  now.mockReturnValue(Date.parse('2026-07-23T10:00:06Z'))
+  await h.openAtArchiveMarker('archive-first', [{ entries: [first] }, { entries: [latest], complete: true }])
+  expect(h.sent).toHaveLength(3)
+  expect(chatStore.getState().firstNewMessageMarkers.get(PEER)?.id).toBe('latest')
 })
 
 describe.each(['room', 'chat'] as const)('%s coverage through MAM and durable store bindings', kind => {

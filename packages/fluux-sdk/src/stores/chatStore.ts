@@ -64,6 +64,7 @@ import {
   type ReadPointer,
 } from './shared/readPointer'
 import * as notifState from './shared/notificationState'
+import { isRenderableStoredMessage } from '../utils/messageRenderability'
 import { markerDebugLog } from '../utils/markerDebug'
 import { connectionStore } from './connectionStore'
 import { buildScopedStorageKey, captureStorageScope, getStorageScopeJid } from '../utils/storageScope'
@@ -1028,14 +1029,15 @@ interface ChatState {
     messagesOverride?: Message[],
   ) => void
   /**
-   * XEP-0490: drop a stashed remote marker the archive has proven it no longer
-   * holds. Guarded on `stanzaId`; moves no read pointer. See the implementation.
+   * XEP-0490: drop a stashed marker proven unusable for this chat.
+   * Guarded on `stanzaId`; moves no read pointer.
    */
-  discardPurgedRemoteDisplayed: (conversationId: string, stanzaId: string) => void
+  discardPurgedRemoteDisplayed: (conversationId: string, stanzaId: string, sessionCurrent?: () => boolean) => void
   /** XEP-0490: order the stashed marker against the message cache. Resolves, once applied, to whether the cache holds it. */
   resolvePendingRemoteDisplayedFromCache: (conversationId: string) => Promise<boolean>
   /** XEP-0490: order the stashed marker against its archived row, fetched by id. Stores nothing. */
   placeRemoteDisplayedRow: (conversationId: string, stanzaId: string, row: Message) => Promise<void>
+  resolveReadContextBehindBoundary: (conversationId: string, marker: string, row: Message) => boolean
   /** Whether the coverage record's oldest message is still cached; drops a record whose bottom is gone. */
   verifyConversationCoverageBottom: (conversationId: string) => Promise<boolean>
   hasConversation: (id: string) => boolean
@@ -1171,7 +1173,7 @@ interface ChatState {
   /** See ChatBindings.refreshLastMessageContent in core/types/storeBindings.ts for the contract. */
   refreshLastMessageContent: (conversationId: string, messageId: ChatMessageTarget, updates: Partial<StoredMessage>) => void
   resolveCorrectionReferences: (conversationId: string, targetId: string, actor: MessageActor) => Promise<CorrectionReferences | null | undefined>
-  saveDateLookupPage: (conversationId: string, messages: Message[], reachesLive: boolean) => Promise<boolean>
+  saveDateLookupPage: (conversationId: string, messages: Message[], reachesLive: boolean, stillOpening?: () => boolean) => Promise<boolean>
   reconcileHistoryMessages: (messages: Message[]) => Promise<Message[]>
   /**
    * Return the cached slice, hydrating the resident window unless `peek` or `oldest` is set.
@@ -2936,14 +2938,9 @@ export const chatStore = createStore<ChatState>()(
         chatReadTracker.advance(conversationId, row)
       },
 
-      /**
-       * XEP-0490: drop a stashed remote marker the archive has proven it no
-       * longer holds. Chat twin of `roomStore.discardPurgedRemoteDisplayed` —
-       * see there for the full rationale, including why this stays clear of the
-       * forward-only guarantee.
-       */
-      discardPurgedRemoteDisplayed: (conversationId, stanzaId) => {
-        chatReadTracker.discardPurgedRemoteDisplayed(conversationId, stanzaId)
+      // An absent entry and a different chat's entry are both unusable for this stash.
+      discardPurgedRemoteDisplayed: (conversationId, stanzaId, sessionCurrent) => {
+        chatReadTracker.discardPurgedRemoteDisplayed(conversationId, stanzaId, sessionCurrent)
       },
 
       applyRemoteDisplayed: (conversationId, stanzaId, messagesOverride) => {
@@ -2958,6 +2955,29 @@ export const chatStore = createStore<ChatState>()(
         const stillCurrent = captureChatCacheRead(conversationId)
         const rows = await withFloorPointerRow(conversationId, row)
         if (stillCurrent()) chatReadTracker.applyRemoteDisplayed(conversationId, stanzaId, rows, true)
+      },
+
+      resolveReadContextBehindBoundary: (id, marker, row) => {
+        const state = get()
+        const meta = state.conversationMeta.get(id)
+        const account = getStorageScopeJid()
+        const pointer = meta?.readPointer
+        if (!account || state.activeConversationId === id || meta?.pendingRemoteDisplayedStanzaId !== marker ||
+          row.conversationId !== id || row.ownArchiveId !== marker || row.ownArchiveBy !== account ||
+          pointer?.order.role !== 'exact' || pointer.identity.state !== 'addressable' || pointer.identity.archiveBy !== account) return false
+        const boundary = pointer.identity.archiveId
+        const timestamp = pointer.order.timestamp
+        // Equal time only suffices when both the archive identity and the cache order agree.
+        const samePosition = +row.timestamp === timestamp && marker === boundary &&
+          pointer.order.tiebreak.kind === 'chat' && pointer.order.tiebreak.id === row.id
+        if (!(+row.timestamp < timestamp || samePosition)) return false
+        if (!state.messages.get(id)?.some(message => message.ownArchiveBy === account &&
+          message.ownArchiveId === boundary && message.id === pointer.identity.messageId &&
+          +message.timestamp === timestamp && isRenderableStoredMessage(message))) return false
+        // An older marker is irrelevant only if the held boundary can already place this open.
+        if (getGapList(state.conversationGaps, id).some(gap => (gap.end ?? Infinity) > timestamp)) return false
+        chatReadTracker.applyRemoteDisplayed(id, marker, [row], true)
+        return true
       },
 
       verifyConversationCoverageBottom: async (conversationId) => {
@@ -4034,9 +4054,10 @@ export const chatStore = createStore<ChatState>()(
         return references
       },
 
-      saveDateLookupPage: async (conversationId, messages, reachesLive) => {
+      saveDateLookupPage: async (conversationId, messages, reachesLive, stillOpening) => {
         const scope = getStorageScopeJid()
-        const current = captureChatCacheRead(conversationId)
+        const currentEntity = captureChatCacheRead(conversationId)
+        const current = () => currentEntity() && (stillOpening?.() ?? true)
         const stagedPage = messages.map(message => provisionalChatRetractions.get(message))
         if (stagedPage.some(staged => staged?.isCurrent() === false)) return false
         const checked = stagedPage.some(Boolean) ? [...messages] : messages

@@ -58,17 +58,23 @@ function keyString(key: PurgedMarkerKey): string {
  * never a second live candidate to remember.
  */
 function createMarkerRecord() {
-  const records = new Map<string, string>()
+  const records = new Map<string, { stanzaId: string; sessionCurrent?: () => boolean }>()
   return {
-    note(key: PurgedMarkerKey, stanzaId: string): void {
-      records.set(keyString(key), stanzaId)
+    note(key: PurgedMarkerKey, stanzaId: string, sessionCurrent?: () => boolean): void {
+      records.set(keyString(key), { stanzaId, sessionCurrent })
     },
     has(key: PurgedMarkerKey, stanzaId: string): boolean {
-      return records.get(keyString(key)) === stanzaId
+      const id = keyString(key)
+      const record = records.get(id)
+      if (record?.sessionCurrent?.() === false) {
+        records.delete(id)
+        return false
+      }
+      return record?.stanzaId === stanzaId
     },
     forget(key: PurgedMarkerKey, stanzaId: string): void {
       const id = keyString(key)
-      if (records.get(id) === stanzaId) records.delete(id)
+      if (records.get(id)?.stanzaId === stanzaId) records.delete(id)
     },
     clear(accountScope: string): void {
       const prefix = `${accountScope}${SEP}`
@@ -86,8 +92,8 @@ const purged = createMarkerRecord()
 const superseded = createMarkerRecord()
 
 /** Record that `stanzaId` is not in this entity's archive. */
-export function notePurgedMarker(key: PurgedMarkerKey, stanzaId: string): void {
-  purged.note(key, stanzaId)
+export function notePurgedMarker(key: PurgedMarkerKey, stanzaId: string, sessionCurrent?: () => boolean): void {
+  purged.note(key, stanzaId, sessionCurrent)
 }
 
 /** Has `stanzaId` been proven absent from this entity's archive this session? */

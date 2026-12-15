@@ -181,6 +181,15 @@ export type ArchivedMessageLookup<T> =
   | { kind: 'absent' }
   | { kind: 'unknown' }
 
+type ChatReadAnchor =
+  | { kind: 'found'; row: Message }
+  | { kind: 'absent' }
+  | { kind: 'wrong-chat' }
+  | { kind: 'unavailable'; retryAt: number }
+
+const CHAT_READ_ANCHOR_LIMIT = 128
+const CHAT_READ_ANCHOR_RETRY_MS = 5_000
+
 /**
  * Internal type for collected modifications during MAM query
  */
@@ -291,6 +300,7 @@ export class MAM extends BaseModule {
   readonly correctionReceipts = new CorrectionReceipts(this.deps)
   private correctionQueries = new Map<string, CorrectionReconciliation>()
   private observedArchives = new Map<string, () => boolean>()
+  private chatReadAnchors = new Map<string, { anchor: ChatReadAnchor; sessionCurrent: () => boolean }>()
   private peerMarkerReplays = new Map<string, { isCurrent: () => boolean; task: Promise<void> }>()
   private activePeerMarkerReplays = 0
   private peerMarkerReplayWaiters: Array<() => void> = []
@@ -842,7 +852,10 @@ export class MAM extends BaseModule {
       if (reconciled) allMessages.splice(0, allMessages.length, ...reconciled)
       if (detached) {
         // Keep seams around an isolated landing page instead of certifying the surrounding archive.
-        if (allMessages.length > 0 && !await this.deps.stores?.chat.saveDateLookupPage?.(conversationId, allMessages, end === undefined && isComplete)) {
+        if (allMessages.length > 0 && !await this.deps.stores?.chat.saveDateLookupPage?.(
+          conversationId, allMessages, end === undefined && isComplete,
+          ...(readContext ? [readContext.isCurrent] as const : [] as const),
+        )) {
           throw new Error('Could not save the archive context page')
         }
         assertCurrent()
@@ -911,27 +924,62 @@ export class MAM extends BaseModule {
     }
   }
 
-  async loadConversationReadContext(conversationId: string, marker: string, activationCurrent: () => boolean): Promise<void> {
+  async loadConversationReadContext(
+    conversationId: string, marker: string, activationCurrent: () => boolean, connectionCurrent = () => true,
+  ): Promise<void> {
     const session = this.captureQuery()
+    const sessionCurrent = () => session.isCurrent() && connectionCurrent()
+    const isCurrent = () => sessionCurrent() && activationCurrent()
+    const own = getBareJid(this.deps.getCurrentJid() ?? '')
+    if (!own || !isCurrent()) return
     const chat = this.deps.stores?.chat
-    const isCurrent = () => session.isCurrent() && activationCurrent()
-    const found = await this.findArchivedEntry(conversationId, false, marker)
-    if (!isCurrent() || found.kind === 'unknown') return
-    if (found.kind === 'absent') {
-      chat?.discardPurgedRemoteDisplayed?.(conversationId, marker)
+    const key = JSON.stringify([own, conversationId, marker])
+    for (const [id, evidence] of this.chatReadAnchors) {
+      if (!evidence.sessionCurrent()) this.chatReadAnchors.delete(id)
+    }
+    let anchor = this.chatReadAnchors.get(key)?.anchor
+    if (!anchor || (anchor.kind === 'unavailable' && anchor.retryAt <= Date.now())) {
+      anchor = await this.findChatReadAnchor(conversationId, marker, own, isCurrent)
+      if (!isCurrent()) return
+      this.chatReadAnchors.delete(key)
+      this.chatReadAnchors.set(key, { anchor, sessionCurrent })
+      if (this.chatReadAnchors.size > CHAT_READ_ANCHOR_LIMIT) {
+        const oldest = this.chatReadAnchors.keys().next()
+        if (!oldest.done) this.chatReadAnchors.delete(oldest.value)
+      }
+    }
+    if (anchor.kind === 'unavailable') return
+    if (anchor.kind === 'absent' || anchor.kind === 'wrong-chat') {
+      chat?.discardPurgedRemoteDisplayed?.(conversationId, marker, sessionCurrent)
       return
     }
+    if (chat?.resolveReadContextBehindBoundary?.(conversationId, marker, anchor.row)) return
+    await this.queryConversationArchive({ with: conversationId, after: marker, max: MAM_CATCHUP_BACKWARD_MAX }, {
+      anchor: anchor.row, isCurrent,
+    })
+  }
+
+  private async findChatReadAnchor(
+    conversationId: string, marker: string, own: string, isCurrent: () => boolean,
+  ): Promise<ChatReadAnchor> {
+    const unavailable = (): ChatReadAnchor => ({ kind: 'unavailable', retryAt: Date.now() + CHAT_READ_ANCHOR_RETRY_MS })
+    const found = await this.findArchivedEntry(conversationId, false, marker, undefined, isCurrent)
+    if (!isCurrent() || found.kind === 'unknown') return unavailable()
+    if (found.kind === 'absent') return found
     // RSM resolves the ID in the account archive, not in the peer's filtered view.
     const { entry } = found
-    const own = getBareJid(this.deps.getCurrentJid() ?? '')
-    const from = getBareJid(entry.messageEl.attrs.from ?? '')
-    const to = getBareJid(entry.messageEl.attrs.to ?? '')
-    if (entry.roomPrivate || !((from === own && to === conversationId) || (from === conversationId && to === own))) return
-    await this.decryptArchiveEntryIfNeeded(entry.messageEl, conversationId, 'chat', this.extractForwardedTimestamp(entry.forwarded), entry.archiveId)
-    if (!isCurrent()) return
-    const anchor = this.parseArchiveMessage(entry.forwarded, conversationId, entry.archiveId)
-    if (anchor?.ownArchiveId !== marker || anchor.ownArchiveBy !== own) return
-    await this.queryConversationArchive({ with: conversationId, after: marker, max: MAM_CATCHUP_BACKWARD_MAX }, { anchor, isCurrent })
+    const from = getBareJid(entry.messageEl.attrs.from ?? '').toLowerCase()
+    const to = getBareJid(entry.messageEl.attrs.to ?? '').toLowerCase()
+    const account = own.toLowerCase()
+    const peer = from === account ? to : to === account ? from : undefined
+    if (!peer) return unavailable()
+    if (entry.roomPrivate || peer !== conversationId.toLowerCase()) return { kind: 'wrong-chat' }
+    const timestamp = this.extractForwardedTimestamp(entry.forwarded)
+    if (!timestamp || !Number.isFinite(+timestamp)) return unavailable()
+    await this.decryptArchiveEntryIfNeeded(entry.messageEl, conversationId, 'chat', timestamp, entry.archiveId)
+    if (!isCurrent()) return unavailable()
+    const row = this.parseArchiveMessage(entry.forwarded, conversationId, entry.archiveId)
+    return row?.ownArchiveId === marker && row.ownArchiveBy === own ? { kind: 'found', row } : unavailable()
   }
 
   /**
@@ -3658,9 +3706,12 @@ export class MAM extends BaseModule {
     isRoom: boolean,
     archiveId: string,
     signal?: AbortSignal,
+    isCurrent = () => true,
   ): Promise<{ kind: 'found'; entry: RawArchiveEntry; page: RawArchiveEntry[] } | { kind: 'absent' } | { kind: 'unknown' }> {
     signal?.throwIfAborted()
+    if (!isCurrent()) return { kind: 'unknown' }
     let result = await this.queryOneArchivedEntry(entityId, isRoom, { before: archiveId }, 1, signal)
+    if (!isCurrent()) return { kind: 'unknown' }
     if (result.kind !== 'page') return result
     // A server must not return the cursor itself for `before`, but when one does, it is the answer.
     if (!result.entries.some((e) => e.archiveId === archiveId)) {
@@ -3670,7 +3721,9 @@ export class MAM extends BaseModule {
       if (result.kind !== 'page') return { kind: 'unknown' }
     }
     const entry = result.entries.find((e) => e.archiveId === archiveId)
-    return entry ? { kind: 'found', entry, page: result.entries } : { kind: 'absent' }
+    if (entry) return { kind: 'found', entry, page: result.entries }
+    // An empty, incomplete successor page does not certify the end of the archive.
+    return result.entries.some(row => !!row.archiveId) || result.complete ? { kind: 'absent' } : { kind: 'unknown' }
   }
 
   /**
