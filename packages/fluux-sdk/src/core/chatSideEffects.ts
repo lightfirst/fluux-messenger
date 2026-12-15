@@ -185,10 +185,10 @@ export function setupChatSideEffects(
     unregisterReadContextLoader?.()
     let registered = true
     const connectionCurrent = () => registered && phase === next && ownsReadContext()
-    const unregister = registerChatReadContextLoader(connectionCurrent, async (id, marker, isCurrent) => {
+    const unregister = registerChatReadContextLoader(connectionCurrent, async (id, marker, isCurrent, deadline) => {
       if (chatStore.getState().conversations.get(id)?.type !== 'chat') return
       try {
-        await client.internal.mam.loadConversationReadContext?.(id, marker, isCurrent, connectionCurrent)
+        await client.internal.mam.loadConversationReadContext?.(id, marker, isCurrent, connectionCurrent, deadline)
       } catch (error) {
         if (connectionCurrent() && isCurrent() && !isConnectionError(error)) {
           logInfo('Chat: read context unavailable; opening cached history')

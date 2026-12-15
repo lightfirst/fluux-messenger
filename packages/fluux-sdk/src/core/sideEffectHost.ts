@@ -59,7 +59,7 @@ export interface MamSideEffectHost {
     options?: CatchUpHistoryOptions
   ): Promise<void>
   loadConversationReadContext?(
-    conversationId: string, marker: string, isCurrent: () => boolean, connectionCurrent?: () => boolean,
+    conversationId: string, marker: string, isCurrent: () => boolean, connectionCurrent?: () => boolean, deadline?: AbortSignal,
   ): Promise<void>
   catchUpRoom(roomJid: string, sessionStartTime?: number): Promise<void>
   catchUpRoomHistory(

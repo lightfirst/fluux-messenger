@@ -219,7 +219,7 @@ type ChatOpenStage = ChatOpenStageDiagnostic['stage']
 type ReportChatOpenStage = (stage: ChatOpenStage) => void
 const chatOpenStageEvent = (event: ChatOpenStageDiagnostic) => event
 
-type ReadContextLoader = (conversationId: string, marker: string, isCurrent: () => boolean) => Promise<void>
+type ReadContextLoader = (conversationId: string, marker: string, isCurrent: () => boolean, deadline: AbortSignal) => Promise<void>
 const readContextLoaders = new Set<{ ownsConnection: () => boolean; load: ReadContextLoader }>()
 
 export function registerChatReadContextLoader(ownsConnection: () => boolean, load: ReadContextLoader): () => void {
@@ -247,6 +247,8 @@ async function hydrateSyncedChatReadContext(
     }
   }
   let waiting = true
+  let loadingMarker: string | undefined
+  const deadline = new AbortController()
   const current = () => waiting && activationCurrent()
   const hydrate = async () => {
     const attempted = new Set<string>()
@@ -271,8 +273,13 @@ async function hydrateSyncedChatReadContext(
       attempted.add(marker)
       // An earlier legacy alias can temporarily park the farther pending marker.
       reportStage?.('archive-start')
-      await loader.load(id, marker, () => current() &&
-        (target() === marker || readMeta()?.displacedRemoteDisplayedStanzaId === marker))
+      loadingMarker = marker
+      try {
+        await loader.load(id, marker, () => current() &&
+          (target() === marker || readMeta()?.displacedRemoteDisplayedStanzaId === marker), deadline.signal)
+      } finally {
+        loadingMarker = undefined
+      }
       if (!current()) return
       reportStage?.('archive-end')
       if (target() === marker) await chatReadTracker.resolvePendingFromCache(id, { afterWrite: true })
@@ -280,7 +287,10 @@ async function hydrateSyncedChatReadContext(
   }
   try {
     // One opening budget even if another device publishes while a request is in flight.
-    await raceDeadline(hydrate(), 5_000, () => { waiting = false })
+    await raceDeadline(hydrate(), 5_000, () => {
+      if (current() && loadingMarker && target() === loadingMarker) deadline.abort()
+      waiting = false
+    })
   } finally {
     waiting = false
   }
