@@ -200,7 +200,7 @@ test('a narrow active room accepts a backlog without the stress harness', async 
   await expect(scroller).toBeVisible()
 })
 
-test('a narrow active chat accepts continuing ingress after sync grace', async ({ page }) => {
+test('a narrow active chat accepts continuing ingress after sync grace', async ({ page }, testInfo) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => {
@@ -222,31 +222,47 @@ test('a narrow active chat accepts continuing ingress after sync grace', async (
   await settle(page)
   // Connection sync grace lasts 15 seconds; the backlog must exercise ordinary thresholds.
   await page.waitForTimeout(20_000)
-  await page.evaluate(jid => new Promise<void>(resolve => {
+  const stream = await page.evaluate(async ({ jid, streamMs, minMessages, maxMessages }) => {
     const client = (window as unknown as {
       __demoClient: { emitSDK: (event: string, payload: unknown) => void }
     }).__demoClient
     const start = Date.now()
-    for (let index = 0; index < 1000; index += 1) {
-      setTimeout(() => {
-        const message: Message = {
-          type: 'chat', conversationId: jid, id: `backlog-${index}`,
-          stanzaId: undefined, originId: undefined,
-          from: jid, body: `Incoming message ${index}`,
-          timestamp: new Date(start + index), isOutgoing: false,
-        }
-        client.emitSDK('chat:message', { message, isLiveArrival: true })
-      }, index * 10)
+    const streamStart = performance.now()
+    const arrivalIntervalMs = 10
+    let delivered = 0
+    while (delivered < maxMessages) {
+      // Keep at most one arrival queued: slow WebKit must not drain a backlog of overdue timers.
+      // Use the original cadence when the page can keep up, with one browser task per arrival.
+      const due = streamStart + delivered * arrivalIntervalMs
+      await new Promise<void>(resolve => setTimeout(resolve, Math.max(0, due - performance.now())))
+      if (delivered >= minMessages && performance.now() - streamStart >= streamMs) break
+      const message: Message = {
+        type: 'chat', conversationId: jid, id: `backlog-${delivered}`,
+        stanzaId: undefined, originId: undefined,
+        from: jid, body: `Incoming message ${delivered}`,
+        timestamp: new Date(start + delivered), isOutgoing: false,
+      }
+      client.emitSDK('chat:message', { message, isLiveArrival: true })
+      delivered += 1
     }
-    setTimeout(resolve, 10_000)
-  }), conversationId)
+    return { delivered, elapsedMs: performance.now() - streamStart }
+  }, {
+    jid: conversationId, streamMs: BACKLOG_STREAM_MS,
+    minMessages: REACT_NESTED_UPDATE_LIMIT + 1, maxMessages: BACKLOG_MAX_MESSAGES,
+  })
   await settle(page)
-  expect(errors.filter(error => /Maximum update depth|Render loop detected/i.test(error))).toEqual([])
-  await expect(scroller).toBeVisible()
-  expect(await page.evaluate(jid => {
+  const accepted = await page.evaluate(jid => {
     const store = (window as unknown as { __chatStore: typeof chatStore }).__chatStore
     return store.getState().messages.get(jid)?.filter(message => message.id.startsWith('backlog-')).length
-  }, conversationId)).toBe(1000)
+  }, conversationId)
+  await testInfo.attach('direct-chat-ingress', {
+    body: JSON.stringify({ ...stream, accepted }), contentType: 'application/json',
+  })
+  expect(errors.filter(error => /Maximum update depth|Render loop detected/i.test(error))).toEqual([])
+  await expect(scroller).toBeVisible()
+  expect(stream.elapsedMs, 'the stream spans the sustained detector window').toBeGreaterThanOrEqual(BACKLOG_STREAM_MS)
+  expect(accepted, 'the chat accepts every arrival').toBe(stream.delivered)
+  expect(accepted, 'the chat accepts more than the nested-update limit').toBeGreaterThan(REACT_NESTED_UPDATE_LIMIT)
   await expectBacklogRendersToSettle(page, 'ChatView')
   expect(errors.filter(error => /Maximum update depth|Render loop detected/i.test(error))).toEqual([])
   await expect(scroller).toBeVisible()
