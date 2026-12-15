@@ -701,8 +701,9 @@ export class MAM extends BaseModule {
             response = await this.deps.sendIQ(iq)
             assertCurrent()
           } catch (iqError) {
-            assertCurrent()
+            // A late rejection invalidates the cursor evidence, not the canceled opening.
             if (readContext && page === 0 && isItemNotFoundError(iqError)) readContext.rejectAnchor()
+            assertCurrent()
             if (!detached && page === 0 && after && isItemNotFoundError(iqError)) {
               // The archive no longer holds the after-anchor (expired/purged):
               // degrade to fetch-latest (spec §5 — degrade gracefully, never error).
@@ -972,7 +973,9 @@ export class MAM extends BaseModule {
       if (chat?.resolveReadContextBehindBoundary?.(conversationId, marker, anchor.row) || coolingDown()) return
       await this.queryConversationArchive({ with: conversationId, after: marker, max: MAM_CATCHUP_BACKWARD_MAX }, {
         anchor: anchor.row, isCurrent,
-        rejectAnchor: () => { if (this.chatReadAnchors.get(key) === evidence) this.chatReadAnchors.delete(key) },
+        rejectAnchor: () => {
+          if (sessionCurrent() && this.chatReadAnchors.get(key) === evidence) this.chatReadAnchors.delete(key)
+        },
       })
     } finally {
       deadline?.removeEventListener('abort', deadlineExpired)

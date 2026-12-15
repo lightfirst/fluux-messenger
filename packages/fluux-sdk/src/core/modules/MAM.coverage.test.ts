@@ -257,6 +257,37 @@ it('checks the archive again after a previously verified read-context cursor is 
   expect(chatStore.getState().conversationMeta.get(PEER)?.pendingRemoteDisplayedStanzaId).toBeUndefined()
 })
 
+it('evicts a rejected cursor after the opening deadline without changing the open view (FLM-1708)', async () => {
+  const h = harness('chat')
+  let beginPage!: () => void
+  const pageRequested = new Promise<void>(resolve => { beginPage = resolve })
+  let rejectCursor!: () => void
+  const reply = new Promise<void>(resolve => { rejectCursor = resolve })
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  try {
+    const opening = h.openAtArchiveMarker('archive-first', [
+      { entries: [first] }, { entries: [], missingCursor: true, wait: () => { beginPage(); return reply } },
+    ])
+    await pageRequested
+    await vi.advanceTimersByTimeAsync(5_000)
+    await opening
+    const opened = h.pointer()
+    rejectCursor()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(h.pointer()).toEqual(opened)
+    expect(chatStore.getState().conversationMeta.get(PEER)?.pendingRemoteDisplayedStanzaId).toBe('archive-first')
+    expect(chatStore.getState().firstNewMessageMarkers.has(PEER)).toBe(false)
+
+    await h.openAtArchiveMarker('archive-first', [{ entries: [], missingCursor: true }])
+    expect(h.sent.at(2)?.getChild('query', NS)?.getChild('set', 'http://jabber.org/protocol/rsm')?.getChildText('before'))
+      .toBe('archive-first')
+    expect(chatStore.getState().conversationMeta.get(PEER)?.pendingRemoteDisplayedStanzaId).toBeUndefined()
+  } finally {
+    rejectCursor()
+    vi.useRealTimers()
+  }
+})
+
 it('does not reuse anchor mutations from an uncommitted context page (FLM-1708)', async () => {
   const h = harness('chat')
   const reaction = { id: 'meeting-thanks', at: first.at + 100, reaction: first.id }
