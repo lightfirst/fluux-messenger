@@ -230,22 +230,27 @@ test('a narrow active chat accepts continuing ingress after sync grace', async (
     const streamStart = performance.now()
     const arrivalIntervalMs = 10
     let delivered = 0
+    let firstEmissionAt: number | undefined
+    let emittedSpanMs = 0
     while (delivered < maxMessages) {
       // Keep at most one arrival queued: slow WebKit must not drain a backlog of overdue timers.
-      // Use the original cadence when the page can keep up, with one browser task per arrival.
       const due = streamStart + delivered * arrivalIntervalMs
       await new Promise<void>(resolve => setTimeout(resolve, Math.max(0, due - performance.now())))
-      if (delivered >= minMessages && performance.now() - streamStart >= streamMs) break
       const message: Message = {
         type: 'chat', conversationId: jid, id: `backlog-${delivered}`,
         stanzaId: undefined, originId: undefined,
         from: jid, body: `Incoming message ${delivered}`,
         timestamp: new Date(start + delivered), isOutgoing: false,
       }
+      const emittedAt = performance.now()
       client.emitSDK('chat:message', { message, isLiveArrival: true })
       delivered += 1
+      // A late timer alone is not exposure; the stream ends on an actual arrival.
+      firstEmissionAt ??= emittedAt
+      emittedSpanMs = emittedAt - firstEmissionAt
+      if (delivered >= minMessages && emittedSpanMs >= streamMs) break
     }
-    return { delivered, elapsedMs: performance.now() - streamStart }
+    return { delivered, emittedSpanMs }
   }, {
     jid: conversationId, streamMs: BACKLOG_STREAM_MS,
     minMessages: REACT_NESTED_UPDATE_LIMIT + 1, maxMessages: BACKLOG_MAX_MESSAGES,
@@ -260,7 +265,7 @@ test('a narrow active chat accepts continuing ingress after sync grace', async (
   })
   expect(errors.filter(error => /Maximum update depth|Render loop detected/i.test(error))).toEqual([])
   await expect(scroller).toBeVisible()
-  expect(stream.elapsedMs, 'the stream spans the sustained detector window').toBeGreaterThanOrEqual(BACKLOG_STREAM_MS)
+  expect(stream.emittedSpanMs, 'the arrivals span the sustained detector window').toBeGreaterThanOrEqual(BACKLOG_STREAM_MS)
   expect(accepted, 'the chat accepts every arrival').toBe(stream.delivered)
   expect(accepted, 'the chat accepts more than the nested-update limit').toBeGreaterThan(REACT_NESTED_UPDATE_LIMIT)
   await expectBacklogRendersToSettle(page, 'ChatView')
