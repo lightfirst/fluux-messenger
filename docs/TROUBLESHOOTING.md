@@ -48,6 +48,12 @@ Desktop builds write these lines without any setting, so a report of slowness ca
 | `[Resources]` | Linux and Windows: at start, every 10 minutes, and beside a slow line (at most one a minute) | Fluux's resident memory (and swapped memory on Linux), the web engine's processes and their resident memory, total and available system memory, swap (Linux) or page file (Windows) size and use |
 | `[SlowStage]` | A store operation took 100 ms or more, or a cache read or conversation or room opening was awaited that long (at most one per 5 s for each) | Stage name and duration. `persist` and `mergeArchive` are time the interface was blocked; `cacheLoad:chat`, `cacheLoad:room`, `roomOpen:chat` and `roomOpen:room` are waiting time, during which it may have stayed responsive |
 
+### Timing chat switching in Fluux Messenger Dev
+
+Fluux Messenger Dev emits a local `[ChatOpenTiming]` record when you open a pinned direct chat from its sidebar row or top-bar pin. It does not emit this record in a release build. To compare two chats, open each from the same starting conversation and match the click times to the log entries. The log gives each chat a number for the current app session and never includes names, addresses, message or archive IDs, or message content.
+
+`headerMs` and `firstContentMs` start at the click; they end at the first animation frame in which the target header or a message row in the target chat's viewport can paint. `renderMs` starts when the SDK releases the activation to the view, so it includes scheduling, layout and rendering, not just CPU time. `cacheMs` is the total wait for activation's latest and around-position reads. `readContextMs` includes resolving a synced read position; `archiveMs` is the part spent waiting on the archive provider. Add neither archive time nor render time to `firstContentMs`: they are already within it. A `null` value means the step was not measured, and `archivePending` marks an archive reply that had not finished when the app stopped waiting. A superseded or timed-out open can have no visible-content measurement.
+
 ### Overriding the Log Directory
 
 Use the `--log-file=PATH` command-line option to write logs to a custom location:
