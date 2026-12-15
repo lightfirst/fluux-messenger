@@ -7,9 +7,11 @@ const emma = ['emma@fluux.chat', 'Emma Wilson'] as const
 const james = ['james@fluux.chat', 'James Chen'] as const
 const prefix = '[ChatOpenTiming] '
 
-type DemoWindow = Window & {
-  __demoClient: { stopAnimation(): void }
-  __chatStore: typeof chatStore
+declare global {
+  interface Window {
+    __demoClient?: { stopAnimation(): void }
+    __chatStore?: typeof chatStore
+  }
 }
 
 type Timing = {
@@ -40,7 +42,10 @@ async function boot(page: Page) {
   })
   await page.addInitScript(() => localStorage.setItem('i18nextLng', 'en'))
   await bootDemo(page, '/demo.html?tutorial=false&chatOpenTiming=1')
-  await page.evaluate(() => (window as DemoWindow).__demoClient.stopAnimation())
+  await page.evaluate(() => {
+    if (!window.__demoClient) throw new Error('Demo client is unavailable')
+    window.__demoClient.stopAnimation()
+  })
   await page.evaluate(id => { window.location.hash = `/messages/${encodeURIComponent(id)}` }, emma[0])
   await expect(page.getByRole('main').getByRole('heading', { name: emma[1], exact: true })).toBeVisible()
   for (const [id] of [ava, james]) {
@@ -101,7 +106,8 @@ test('does not assign late stages from a superseded open to the newer pin', asyn
   // Dev timing decision: two pins need independent records even when one cache read outlives its open.
   const lines = await boot(page)
   const hold = await page.evaluateHandle(ids => {
-    const store = (window as DemoWindow).__chatStore
+    const store = window.__chatStore
+    if (!store) throw new Error('Demo chat store is unavailable')
     const { loadMessagesFromCache, activateConversation } = store.getState()
     const waits = new Map<string, { gate: Promise<void>; release: () => void }>()
     const opens = new Map<string, Promise<void>[]>()
@@ -133,7 +139,7 @@ test('does not assign late stages from a superseded open to the newer pin', asyn
       },
     }
   }, [james[0], ava[0]])
-  const pending = () => page.evaluate(() => (window as DemoWindow).__chatStore.getState().activationTarget)
+  const pending = () => page.evaluate(() => window.__chatStore?.getState().activationTarget)
   try {
     await row(page, james[0]).click()
     await expect.poll(pending).toBe(james[0])
@@ -160,7 +166,8 @@ test('waits for a message bubble and does not charge post-activation data to ren
   const lines = await boot(page)
   const hidden = await page.addStyleTag({ content: '[data-message-list] .message-hover-surface { display: none; }' })
   const cache = await page.evaluateHandle(id => {
-    const store = (window as DemoWindow).__chatStore
+    const store = window.__chatStore
+    if (!store) throw new Error('Demo chat store is unavailable')
     const { loadMessagesFromCache, loadMessagesAroundFromCache } = store.getState()
     store.setState({
       loadMessagesFromCache: (target, options) => target === id ? Promise.resolve([]) : loadMessagesFromCache(target, options),
@@ -186,14 +193,14 @@ test('waits for a message bubble and does not charge post-activation data to ren
     await expect(main.locator('[data-new-message-marker]')).toBeInViewport()
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     expect(lines).toHaveLength(0)
-    await hidden.evaluate(element => element.remove())
+    await hidden.evaluate(node => { node.parentNode?.removeChild(node) })
     await expect.poll(() => lines.length).toBe(1)
     const log = JSON.parse(lines[0]) as Timing
     expect(log).toMatchObject({ outcome: 'shown', renderMs: null })
     expect(log.firstResidentMs!).toBeGreaterThan(log.activationMs!)
     expect(log.firstContentMs!).toBeGreaterThanOrEqual(log.firstResidentMs!)
   } finally {
-    await hidden.evaluate(element => element.remove())
+    await hidden.evaluate(node => { node.parentNode?.removeChild(node) })
     await hidden.dispose()
     await cache.evaluate(value => value.restore())
     await cache.dispose()
