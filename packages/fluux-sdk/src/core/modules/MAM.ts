@@ -3721,9 +3721,7 @@ export class MAM extends BaseModule {
       if (result.kind !== 'page') return { kind: 'unknown' }
     }
     const entry = result.entries.find((e) => e.archiveId === archiveId)
-    if (entry) return { kind: 'found', entry, page: result.entries }
-    // An empty, incomplete successor page does not certify the end of the archive.
-    return result.entries.some(row => !!row.archiveId) || result.complete ? { kind: 'absent' } : { kind: 'unknown' }
+    return entry ? { kind: 'found', entry, page: result.entries } : { kind: 'absent' }
   }
 
   /**
