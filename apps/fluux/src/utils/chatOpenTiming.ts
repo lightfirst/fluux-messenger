@@ -22,6 +22,8 @@ type Open = {
   archiveMs: number | null
   archivePending: boolean
   released: number | null
+  residentWindowUnchanged: boolean
+  firstResident: number | null
   header: number | null
   content: number | null
 }
@@ -63,9 +65,12 @@ export function installChatOpenTiming(): void {
       firstContentMs: elapsed(result.content, result.click.at),
       cacheMs: result.cacheMs === null ? null : Math.round(result.cacheMs),
       readContextMs: result.contextMs === null ? null : Math.round(result.contextMs),
-      archiveMs: result.archiveMs === null ? null : Math.round(result.archiveMs),
+      archiveProviderMs: result.archiveMs === null ? null : Math.round(result.archiveMs),
       archivePending: result.archivePending || result.archiveStart !== null,
-      renderMs: elapsed(result.content, result.released),
+      activationMs: elapsed(result.released, result.click.at),
+      firstResidentMs: elapsed(result.firstResident, result.click.at),
+      // A new resident window can arrive from cache or archive after activation; that wait is not rendering.
+      renderMs: result.residentWindowUnchanged ? elapsed(result.content, result.released) : null,
     }))
   }
 
@@ -76,7 +81,7 @@ export function installChatOpenTiming(): void {
       return
     }
     // The other chat can stay mounted throughout activation. Identify the committed thread
-    // without inspecting its text, then only count rows intersecting its own message viewport.
+    // without inspecting its text. Row wrappers can extend into the viewport while only a divider is visible.
     const thread = Array.from(document.querySelectorAll<HTMLElement>('main [data-conversation-thread]'))
       .find(node => node.dataset.conversationThread === open?.click.id && !node.closest('[inert], [aria-hidden="true"]'))
     const viewport = { top: 0, left: 0, right: window.innerWidth, bottom: window.innerHeight }
@@ -91,7 +96,7 @@ export function installChatOpenTiming(): void {
           top: Math.max(box.top, viewport.top), left: Math.max(box.left, viewport.left),
           bottom: Math.min(box.bottom, viewport.bottom), right: Math.min(box.right, viewport.right),
         }
-        if (clip.top < clip.bottom && clip.left < clip.right && Array.from(list.querySelectorAll('[data-message-id]'))
+        if (clip.top < clip.bottom && clip.left < clip.right && Array.from(list.querySelectorAll('.message-hover-surface'))
           .some(row => row.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false &&
             intersects(row.getBoundingClientRect(), clip))) {
           open.content = performance.now()
@@ -121,6 +126,14 @@ export function installChatOpenTiming(): void {
     window.setTimeout(() => { if (click === captured) click = null }, 0)
   }, { capture: true })
 
+  chatStore.subscribe((state, previous) => {
+    if (!open || open.released === null) return
+    const id = open.click.id
+    const rows = state.messages.get(id)
+    if (rows !== previous.messages.get(id)) open.residentWindowUnchanged = false
+    if (open.firstResident === null && state.activeConversationId === id && rows?.length) open.firstResident = performance.now()
+  })
+
   subscribeDiagnostics(event => {
     if (event.kind !== 'chat-open-stage') return
     const at = performance.now()
@@ -136,7 +149,7 @@ export function installChatOpenTiming(): void {
         click, activation: event.activation, sequence: ++sequence, chat,
         cacheStart: null, cacheMs: null, contextStart: null, contextMs: null,
         archiveStart: null, archiveMs: null, archivePending: false,
-        released: null, header: null, content: null,
+        released: null, residentWindowUnchanged: false, firstResident: null, header: null, content: null,
       }
       click = null
       deadline = window.setTimeout(() => finish('timeout'), OPEN_LIMIT_MS)
@@ -165,6 +178,8 @@ export function installChatOpenTiming(): void {
         break
       case 'activate':
         open.released = at
+        open.residentWindowUnchanged = !!chatStore.getState().messages.get(open.click.id)?.length
+        if (open.residentWindowUnchanged) open.firstResident = at
         frame = requestAnimationFrame(observeFrame)
         break
       case 'cancel': finish('cancelled'); break
