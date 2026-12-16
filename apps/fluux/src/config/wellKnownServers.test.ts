@@ -10,6 +10,17 @@ describe('getFallbackWebsocketUrlForDomain', () => {
     expect(getFallbackWebsocketUrlForDomain('Process-One.NET')).toBe('wss://chat.process-one.net/xmpp')
   })
 
+  it('maps supernode.kozow.com to the ejabberd default websocket endpoint', () => {
+    // The deployment publishes no host-meta (XEP-0156 discovery 404s), so the
+    // configured fallback pins the 5443/ws endpoint directly.
+    expect(getFallbackWebsocketUrlForDomain('supernode.kozow.com')).toBe('wss://supernode.kozow.com:5443/ws')
+    expect(getFallbackWebsocketUrlForDomain('Supernode.Kozow.COM')).toBe('wss://supernode.kozow.com:5443/ws')
+    expect(getConnectionServerOptions('alice@supernode.kozow.com', '')).toEqual({
+      server: 'supernode.kozow.com',
+      fallbackWebSocketUrl: 'wss://supernode.kozow.com:5443/ws',
+    })
+  })
+
   it('returns null for unknown domain', () => {
     expect(getFallbackWebsocketUrlForDomain('unknown.org')).toBeNull()
   })

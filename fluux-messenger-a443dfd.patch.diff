@@ -1,0 +1,1316 @@
+diff --git a/fluux-messenger-a443dfd.patch b/fluux-messenger-a443dfd.patch
+new file mode 100644
+index 000000000..4fc496e08
+--- /dev/null
++++ b/fluux-messenger-a443dfd.patch
+@@ -0,0 +1,1310 @@
++diff --git a/apps/fluux/src/App.tsx b/apps/fluux/src/App.tsx
++old mode 100644
++new mode 100755
++index 8bc95c5..0142813
++--- a/apps/fluux/src/App.tsx
+++++ b/apps/fluux/src/App.tsx
++@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
++ import { Routes, Route, Navigate } from 'react-router'
++ import { useTranslation } from 'react-i18next'
++ import { useForgetWrapOnAccountChange } from '@/hooks/useForgetWrapOnAccountChange'
+++import { useEasyTierBridge } from './easytier/useEasyTierBridge'
++ import { useWrapIdentityAliases } from '@/hooks/useWrapIdentityAliases'
++ import { useConnectionStatus, useXMPPContext } from '@fluux/sdk'
++ import type { E2EEManager } from '@fluux/sdk'
++@@ -96,6 +97,8 @@ function App() {
++   const { client } = useXMPPContext()
++   useEffect(() => installStartupCleanup(() => client.disconnect()), [client])
++   useMcpBridge(client)
+++  // EasyTier 宿主桥：登录/登出上报、IP 广播与展示数据（仅在 iframe 内激活）
+++  useEasyTierBridge(client)
++   const { t } = useTranslation()
++   const addToast = useToastStore((s) => s.addToast)
++   const tabCoordination = useTabCoordination(() => {
++diff --git a/apps/fluux/src/components/LoginScreen.tsx b/apps/fluux/src/components/LoginScreen.tsx
++old mode 100644
++new mode 100755
++index 84cdbde..484d2b7
++--- a/apps/fluux/src/components/LoginScreen.tsx
+++++ b/apps/fluux/src/components/LoginScreen.tsx
++@@ -23,6 +23,7 @@ import { OverflowMenu } from './OverflowMenu'
++ import { useAdvancedModeStore } from '@/stores/advancedModeStore'
++ import { useLoginPrefillStore } from '@/stores/loginPrefillStore'
++ import { useLoginPrefillDeepLink } from '@/hooks/useLoginPrefillDeepLink'
+++import { useEtBridgeStore } from '@/easytier/bridge'
++ 
++ const STORAGE_KEY_JID = 'xmpp-last-jid'
++ const STORAGE_KEY_SERVER = 'xmpp-last-server'
++@@ -221,6 +222,57 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
++     clearPrefill()
++   }, [prefill, clearPrefill, i18n])
++ 
+++  // EasyTier 宿主（iframe）自动登录：宿主通过 fluux:credentials 下发已保存的
+++  // 账号密码，这里自动填充表单并登录一次（成功登录过则重启后免手动输入）。
+++  const etPendingCredentials = useEtBridgeStore((s) => s.pendingCredentials)
+++  const etConsumePendingCredentials = useEtBridgeStore((s) => s.consumePendingCredentials)
+++  useEffect(() => {
+++    if (!etPendingCredentials) return
+++    // 凭据加载（localStorage/密钥链）完成后再动作
+++    if (isLoadingCredentials || loadedFromKeychain) return
+++    if (status === 'connecting' || status === 'online') {
+++      // 会话已在恢复/已在线：自动登录无需进行
+++      etConsumePendingCredentials()
+++      return
+++    }
+++    if (status === 'error') return // 等用户手动处理
+++    if (getReconnectIntent() === 'logged-out') {
+++      etConsumePendingCredentials()
+++      return
+++    }
+++    if (isShuttingDown() || isStartupRecoveryDisconnect()) return
+++    // 深链 prefill 优先
+++    if (prefill || linkPrefillAppliedRef.current) return
+++
+++    const creds = etPendingCredentials
+++    etConsumePendingCredentials()
+++    hasAutoConnected.current = true
+++    // 预填表单（登录失败时用户可直接修改重试）
+++    setJid(creds.jid)
+++    if (creds.server) {
+++      setServer(creds.server)
+++      setShowServerField(true)
+++    }
+++    setPassword(creds.password)
+++    setRememberMe(true)
+++
+++    const autoLogin = async () => {
+++      const serverOptions = getConnectionServerOptions(creds.jid, creds.server || '')
+++      try {
+++        if (claimConnection && !(await claimConnection(creds.jid))) return
+++        void prewarmOpenpgpUnlock(creds.jid)
+++        const resource = getResource()
+++        await prepareNativePushAccount(creds.jid)
+++        await connect({ jid: creds.jid, password: creds.password, ...serverOptions, resource, lang: i18n.language, disableSmKeepalive: platform().hasNativeConnectionKeepalive, rememberSession: true })
+++        // 与手动登录一致：保存会话，支持页面内重载自动恢复
+++        saveSession(creds.jid, creds.password, serverOptions.server)
+++      } catch {
+++        // 错误由连接状态展示；表单已预填，等待用户修改/重试
+++      }
+++    }
+++    void autoLogin()
+++  }, [etPendingCredentials, isLoadingCredentials, loadedFromKeychain, status, prefill, claimConnection, connect, i18n.language, etConsumePendingCredentials])
+++
++   // Handle authentication errors + auto-reveal server field on non-auth errors
++   useEffect(() => {
++     if (!error) return
++diff --git a/apps/fluux/src/components/MemberList.tsx b/apps/fluux/src/components/MemberList.tsx
++old mode 100644
++new mode 100755
++index a8cd4c3..b85020c
++--- a/apps/fluux/src/components/MemberList.tsx
+++++ b/apps/fluux/src/components/MemberList.tsx
++@@ -3,6 +3,7 @@ import { useChatStore, useConnectionStore } from '@fluux/sdk/react'
++ import { detectRenderLoop } from '@/utils/renderLoopDetector'
++ import { Avatar } from './Avatar'
++ import { UserInfoPopover } from './conversation/UserInfoPopover'
+++import { EtIpLine } from '@/easytier/EtIpLine'
++ 
++ export function MemberList() {
++   detectRenderLoop('MemberList')
++@@ -107,6 +108,8 @@ function MemberItem({ member }: { member: Member }) {
++             {member.status}
++           </p>
++         )}
+++        {/* EasyTier 组网 IP + 延迟/丢包 */}
+++        <EtIpLine jid={member.jid} />
++       </div>
++     </div>
++   )
++diff --git a/apps/fluux/src/components/OccupantPanel.tsx b/apps/fluux/src/components/OccupantPanel.tsx
++old mode 100644
++new mode 100755
++index 02a6a3f..5200bc6
++--- a/apps/fluux/src/components/OccupantPanel.tsx
+++++ b/apps/fluux/src/components/OccupantPanel.tsx
++@@ -28,6 +28,7 @@ import { useToastStore } from '@/stores/toastStore'
++ import { getTranslatedShowText } from '@/utils/presence'
++ import { detectRenderLoop } from '@/utils/renderLoopDetector'
++ import { groupOccupantsByRole, type GroupedOccupant } from '@/utils/occupantGrouping'
+++import { EtIpLine } from '@/easytier/EtIpLine'
++ import { OccupantModerationModal } from './OccupantModerationModal'
++ import { UserInfoPopover } from './conversation/UserInfoPopover'
++ import { Shield, Crown, UserCheck, X, ArrowLeft, MessageCircle, EyeOff, User, Settings, Ear, ChevronRight, ChevronDown } from 'lucide-react'
++@@ -288,6 +289,11 @@ const OccupantRow = memo(function OccupantRow({
++           {group.bareJid && (
++             <p className="text-xs text-fluux-muted truncate">{group.bareJid}</p>
++           )}
+++          {/* EasyTier 组网 IP + 延迟/丢包（无数据时不占位）。
+++              非匿名房间按真实 JID 查映射；匿名房间没有真实 JID，按房间昵称查映射（需求五） */}
+++          {group.bareJid
+++            ? <EtIpLine jid={group.bareJid} />
+++            : <EtIpLine roomJid={roomJid} nick={group.primaryNick} />}
++         </div>
++       </div>
++     </Tooltip>
++diff --git a/apps/fluux/src/components/Sidebar.tsx b/apps/fluux/src/components/Sidebar.tsx
++old mode 100644
++new mode 100755
++index c7e5971..fe95662
++--- a/apps/fluux/src/components/Sidebar.tsx
+++++ b/apps/fluux/src/components/Sidebar.tsx
++@@ -34,6 +34,7 @@ import {
++   CircleArrowUp,
++ } from 'lucide-react'
++ import { performLogout } from '@/utils/performLogout'
+++import { useEtBridgeStore, selectEtSelfIp } from '@/easytier/bridge'
++ 
++ // Import extracted sidebar components
++ import {
++@@ -60,6 +61,13 @@ import {
++ // Re-export SidebarView for external use
++ export type { SidebarView }
++ 
+++/** 左下角用户状态下方：自身的 EasyTier 组网 IP（只显示 IP 地址本身） */
+++function EtSelfIpLine() {
+++  const ip = useEtBridgeStore(selectEtSelfIp)
+++  if (!ip) return null
+++  return <p className="text-[11px] text-fluux-muted truncate" title={ip}>{ip}</p>
+++}
+++
++ interface SidebarProps {
++   mobileRailOnly?: boolean
++   onSelectContact?: (contact: Contact) => void
++@@ -420,6 +428,8 @@ export function Sidebar({ mobileRailOnly = false, onSelectContact, onStartChat,
++                 </button>
++               </Tooltip>
++               <StatusOrPresence isOpen={showPresenceMenu} onOpenChange={(open) => open ? modalOpen('presenceMenu') : modalClose('presenceMenu')} />
+++              {/* EasyTier 组网 IP（左下角用户状态下方，只显示 IP 本身） */}
+++              <EtSelfIpLine />
++             </div>
++             {/* Menu button — always available, including while reconnecting,
++                 so logout stays reachable. Cancelling the reconnection lives
++diff --git a/apps/fluux/src/components/sidebar-components/ContactList.tsx b/apps/fluux/src/components/sidebar-components/ContactList.tsx
++old mode 100644
++new mode 100755
++index fef5fd8..a539ae1
++--- a/apps/fluux/src/components/sidebar-components/ContactList.tsx
+++++ b/apps/fluux/src/components/sidebar-components/ContactList.tsx
++@@ -10,6 +10,7 @@ import { RenameContactModal } from '../RenameContactModal'
++ import { Tooltip } from '../Tooltip'
++ import { useSidebarZone, ContactTooltipContent } from './types'
++ import { useSettingsStore } from '@/stores/settingsStore'
+++import { EtIpLine } from '@/easytier/EtIpLine'
++ import { getTranslatedStatusText } from '@/utils/statusText'
++ import { detectRenderLoop } from '@/utils/renderLoopDetector'
++ import { MessageCircle, Trash2, Pencil, Server, Users, Search } from 'lucide-react'
++@@ -425,6 +426,8 @@ const ContactItem = memo(function ContactItem({
++             ) : (
++               <p className="truncate text-xs opacity-75">{getTranslatedStatusText(contact, t)}</p>
++             )}
+++            {/* EasyTier 组网 IP + 延迟/丢包（无数据时不占位） */}
+++            <EtIpLine jid={jid} />
++           </div>
++         </div>
++       </Tooltip>
++diff --git a/apps/fluux/src/easytier/EtIpLine.tsx b/apps/fluux/src/easytier/EtIpLine.tsx
++new file mode 100755
++index 0000000..b182478
++--- /dev/null
+++++ b/apps/fluux/src/easytier/EtIpLine.tsx
++@@ -0,0 +1,32 @@
+++import { useEtBridgeStore, selectEtDisplayForJid, selectEtDisplayForRoomNick } from './bridge'
+++
+++/**
+++ * 联系人/房间成员名字下方的小字：`10.0.0.2 · 23ms · 1%`。
+++ * 数据来自 XMPP IP 广播（IP 本体）与宿主下发的 EasyTier 延迟/丢包统计。
+++ * 无数据显示为空（不占位）。
+++ *
+++ * 两种取值模式：
+++ * - jid 模式（默认）：按联系人/成员 bare JID 查映射（非匿名房间、一对一）。
+++ * - 房间昵称模式（传入 roomJid + nick）：匿名房间的成员没有真实 JID，
+++ *   按房间昵称查映射（需求五），IP 后同样附加延迟/丢包。
+++ */
+++export function EtIpLine({
+++  jid,
+++  roomJid,
+++  nick,
+++  className = '',
+++}: {
+++  jid?: string | null
+++  roomJid?: string | null
+++  nick?: string | null
+++  className?: string
+++}) {
+++  const text = useEtBridgeStore((state) => {
+++    if (roomJid && nick) return selectEtDisplayForRoomNick(state, roomJid, nick).text
+++    return selectEtDisplayForJid(state, jid).text
+++  })
+++  if (!text) return null
+++  return (
+++    <p className={`truncate text-xs text-fluux-muted ${className}`} title={text}>{text}</p>
+++  )
+++}
++diff --git a/apps/fluux/src/easytier/bridge.ts b/apps/fluux/src/easytier/bridge.ts
++new file mode 100755
++index 0000000..21ce411
++--- /dev/null
+++++ b/apps/fluux/src/easytier/bridge.ts
++@@ -0,0 +1,294 @@
+++import { create } from 'zustand'
+++
+++/**
+++ * EasyTier 宿主桥（EasyTier host bridge）。
+++ *
+++ * Fluux 作为 iframe 内嵌在 EasyTier 宿主（easytier-gui）里运行时，通过
+++ * window.postMessage 与宿主通信：
+++ *
+++ *   iframe → 宿主
+++ *     { type: 'fluux:hello' }                      模块加载完成，请求已保存凭据
+++ *     { type: 'fluux:login', jid, password, server } 登录成功（宿主据此启动组网并保存密码）
+++ *     { type: 'fluux:logout' }                     用户退出登录（宿主停止组网）
+++ *     { type: 'fluux:allowedips', ips: string[] }  当前允许互通的组网 IP 集合（宿主据此
+++ *                                                  重建动态 ACL：只允许在线联系人
+++ *                                                  与已加入房间其他成员的 IP；随
+++ *                                                  presence / 进退房 / 新 IP 实时增删）
+++ *
+++ *   宿主 → iframe
+++ *     { type: 'fluux:credentials', jid?, password?, server? } 已保存凭据（自动填充/自动登录）
+++ *     { type: 'fluux:netip', ip }                  自身 EasyTier 虚拟 IP（null = 组网已停止）
+++ *     { type: 'fluux:netstats', peers: [{ ip, hostname, latency_ms, loss_rate }] }
+++ *                                                  全体 peer 的 IP/延迟/丢包（列表展示用）
+++ *
+++ * IP 广播（[ET-IP] 消息）见 useEasyTierBridge.ts；本文件只负责状态与协议。
+++ */
+++
+++/** IP 广播消息的 body 前缀，如 `[ET-IP]10.0.0.2`（SDK 侧据此过滤，不进聊天气泡） */
+++export const ET_IP_MESSAGE_PREFIX = '[ET-IP]'
+++
+++export const ET_IP_BODY_REGEX = /^\[ET-IP\]\s*(\d{1,3}(?:\.\d{1,3}){3})\s*$/
+++
+++export interface EtPeerStat {
+++  latency_ms?: number
+++  loss_rate?: number // 0-100
+++}
+++
+++export interface EtHostPeer {
+++  ip?: string
+++  hostname?: string
+++  latency_ms?: number
+++  loss_rate?: number
+++}
+++
+++export interface EtHostCredentials {
+++  jid: string
+++  password: string
+++  server?: string
+++}
+++
+++/**
+++ * JID → EasyTier hostname 清洗规则。
+++ * 必须与宿主侧 easytier-gui/src/fluux/config.ts 的 sanitizeJid 完全一致：
+++ * 小写化、非法字符替换为 '-'、截断 32 字符（EasyTier get_hostname 同样截断 32）。
+++ */
+++export function sanitizeJidForHostname(jid: string): string {
+++  return jid
+++    .trim()
+++    .toLowerCase()
+++    .replace(/[^a-z0-9.-]+/g, '-')
+++    .replace(/-{2,}/g, '-')
+++    .replace(/^-+|-+$/g, '')
+++    .slice(0, 32)
+++}
+++
+++/** 是否运行在 iframe 内（EasyTier 宿主） */
+++export function isEmbeddedInHost(): boolean {
+++  try {
+++    return typeof window !== 'undefined' && window.self !== window.top
+++  } catch {
+++    return true
+++  }
+++}
+++
+++export function postToHost(msg: Record<string, unknown>): void {
+++  if (!isEmbeddedInHost()) return
+++  try {
+++    window.parent.postMessage(msg, '*')
+++  } catch (e) {
+++    console.error('[et] postToHost failed', e)
+++  }
+++}
+++
+++export interface EtBridgeState {
+++  /** 宿主下发的已保存凭据，LoginScreen 消费一次（自动填充 + 自动登录） */
+++  pendingCredentials: EtHostCredentials | null
+++  /** 自身 EasyTier 虚拟 IP；null = 组网未运行 */
+++  ownIp: string | null
+++  /** 联系人/成员 bare JID → 组网 IP（来自 XMPP IP 广播与 MUC 房间消息） */
+++  peerIps: Record<string, string>
+++  /** 匿名房间：roomJid → 房间昵称 → 组网 IP（真实 JID 不可见时按昵称映射，需求五） */
+++  peerIpsByNick: Record<string, Record<string, string>>
+++  /** 虚拟 IP → 延迟/丢包（宿主 netstats） */
+++  statsByIp: Record<string, EtPeerStat>
+++  /** EasyTier hostname → 延迟/丢包（XMPP 未知 IP 时的兜底匹配） */
+++  statsByHostname: Record<string, EtPeerStat>
+++  /** 本次连接已向宿主上报过登录的 bare JID（去重） */
+++  announcedLoginJid: string | null
+++
+++  setPendingCredentials: (creds: EtHostCredentials | null) => void
+++  consumePendingCredentials: () => void
+++  setOwnIp: (ip: string | null) => void
+++  ingestNetStats: (peers: EtHostPeer[]) => void
+++  setPeerIp: (jid: string, ip: string | null) => void
+++  setPeerIpByNick: (roomJid: string, nick: string, ip: string | null) => void
+++  clearRoomNickIps: (roomJid: string) => void
+++  clearPeerIps: () => void
+++  setAnnouncedLoginJid: (jid: string | null) => void
+++}
+++
+++export const useEtBridgeStore = create<EtBridgeState>((set) => ({
+++  pendingCredentials: null,
+++  ownIp: null,
+++  peerIps: {},
+++  peerIpsByNick: {},
+++  statsByIp: {},
+++  statsByHostname: {},
+++  announcedLoginJid: null,
+++
+++  setPendingCredentials: creds => set({ pendingCredentials: creds }),
+++  consumePendingCredentials: () => set({ pendingCredentials: null }),
+++  setOwnIp: ip => set({ ownIp: ip }),
+++  ingestNetStats: (peers) => {
+++    const statsByIp: Record<string, EtPeerStat> = {}
+++    const statsByHostname: Record<string, EtPeerStat> = {}
+++    for (const peer of peers) {
+++      const stat: EtPeerStat = {}
+++      if (typeof peer.latency_ms === 'number' && Number.isFinite(peer.latency_ms)) stat.latency_ms = peer.latency_ms
+++      if (typeof peer.loss_rate === 'number' && Number.isFinite(peer.loss_rate)) stat.loss_rate = peer.loss_rate
+++      if (Object.keys(stat).length === 0) continue
+++      if (typeof peer.ip === 'string' && peer.ip) statsByIp[peer.ip] = stat
+++      if (typeof peer.hostname === 'string' && peer.hostname) statsByHostname[peer.hostname.toLowerCase()] = stat
+++    }
+++    set({ statsByIp, statsByHostname })
+++  },
+++  setPeerIp: (jid, ip) => set((state) => {
+++    const bare = jid.trim().toLowerCase()
+++    if (!bare) return state
+++    const next = { ...state.peerIps }
+++    if (ip) next[bare] = ip
+++    else delete next[bare]
+++    return { peerIps: next }
+++  }),
+++  setPeerIpByNick: (roomJid, nick, ip) => set((state) => {
+++    const room = roomJid.trim().toLowerCase()
+++    const name = nick.trim()
+++    if (!room || !name) return state
+++    const roomMap = { ...state.peerIpsByNick[room] }
+++    if (ip) roomMap[name] = ip
+++    else delete roomMap[name]
+++    const next = { ...state.peerIpsByNick }
+++    if (Object.keys(roomMap).length > 0) next[room] = roomMap
+++    else delete next[room]
+++    return { peerIpsByNick: next }
+++  }),
+++  clearRoomNickIps: (roomJid) => set((state) => {
+++    const room = roomJid.trim().toLowerCase()
+++    if (!room || !state.peerIpsByNick[room]) return state
+++    const next = { ...state.peerIpsByNick }
+++    delete next[room]
+++    return { peerIpsByNick: next }
+++  }),
+++  clearPeerIps: () => set({ peerIps: {}, peerIpsByNick: {} }),
+++  setAnnouncedLoginJid: jid => set({ announcedLoginJid: jid }),
+++}))
+++
+++/** 登录成功后上报宿主（按 JID 去重：SM 恢复/重连不会重复触发组网重启） */
+++export function announceLogin(jid: string, password?: string, server?: string): void {
+++  const bare = jid.trim().toLowerCase()
+++  if (!bare) return
+++  const state = useEtBridgeStore.getState()
+++  if (state.announcedLoginJid === bare) return
+++  state.setAnnouncedLoginJid(bare)
+++  postToHost({ type: 'fluux:login', jid: bare, password: password ?? '', server: server ?? '' })
+++}
+++
+++/** 左下角用户状态下方显示的内容：只显示自身的组网 IP（需求如此，不带延迟） */
+++export function selectEtSelfIp(state: EtBridgeState): string {
+++  return state.ownIp ?? ''
+++}
+++
+++/** 退出登录上报宿主（宿主停止组网）；同时清空本端网络状态 */
+++export function announceLogout(): void {
+++  const state = useEtBridgeStore.getState()
+++  state.setAnnouncedLoginJid(null)
+++  state.setOwnIp(null)
+++  state.clearPeerIps()
+++  postToHost({ type: 'fluux:logout' })
+++}
+++
+++/**
+++ * 上报当前允许互通的组网 IP 集合（需求六动态 ACL）。
+++ * ips = 在线联系人已报 IP ∪ 已加入房间其他成员已报 IP（真实 JID 或匿名昵称映射）。
+++ * 集合由 useEasyTierBridge 在 presence / 进退房 / 收到新 IP 时重算后调用本函数；
+++ * 宿主收到后重建带 ACL 的组网配置并原地替换运行中实例。
+++ */
+++export function reportAllowedIps(ips: string[]): void {
+++  postToHost({ type: 'fluux:allowedips', ips })
+++}
+++
+++// ---------------------------------------------------------------------------
+++// 供 UI 使用的展示选择器
+++// ---------------------------------------------------------------------------
+++
+++export interface EtDisplayInfo {
+++  text: string
+++  ip: string | null
+++}
+++
+++/** 组装 `10.0.0.2 · 23ms · 1%` 这样的展示文本（无数据时返回空串） */
+++export function selectEtDisplayForJid(state: EtBridgeState, jid: string | null | undefined): EtDisplayInfo {
+++  const bare = (jid ?? '').trim().toLowerCase()
+++  if (!bare) return { text: '', ip: null }
+++  const ip = state.peerIps[bare] ?? null
+++  const stat = (ip !== null && state.statsByIp[ip]) || state.statsByHostname[sanitizeJidForHostname(bare)]
+++  if (!ip && !stat) return { text: '', ip: null }
+++  return formatEtDisplay(ip, stat)
+++}
+++
+++/**
+++ * 匿名房间的展示选择器（需求五）：按房间昵称取组网 IP，再取延迟/丢包。
+++ * IP 本体来自对方在房间内的 ET-IP 广播（昵称映射），延迟/丢包来自宿主 netstats。
+++ */
+++export function selectEtDisplayForRoomNick(
+++  state: EtBridgeState,
+++  roomJid: string | null | undefined,
+++  nick: string | null | undefined,
+++): EtDisplayInfo {
+++  const room = (roomJid ?? '').trim().toLowerCase()
+++  const name = (nick ?? '').trim()
+++  if (!room || !name) return { text: '', ip: null }
+++  const ip = state.peerIpsByNick[room]?.[name] ?? null
+++  if (!ip) return { text: '', ip: null }
+++  return formatEtDisplay(ip, state.statsByIp[ip])
+++}
+++
+++function formatEtDisplay(ip: string | null, stat: EtPeerStat | undefined): EtDisplayInfo {
+++  const parts: string[] = []
+++  if (ip) parts.push(ip)
+++  if (stat?.latency_ms !== undefined) parts.push(`${stat.latency_ms}ms`)
+++  if (stat?.loss_rate !== undefined) parts.push(`${stat.loss_rate}%`)
+++  return { text: parts.join(' · '), ip: ip ?? null }
+++}
+++
+++// ---------------------------------------------------------------------------
+++// 宿主消息监听（模块级安装一次）
+++// ---------------------------------------------------------------------------
+++
+++let hostListenerInstalled = false
+++
+++export function installHostMessageListener(): void {
+++  if (hostListenerInstalled || typeof window === 'undefined') return
+++  if (!isEmbeddedInHost()) return
+++  hostListenerInstalled = true
+++
+++  window.addEventListener('message', (e: MessageEvent) => {
+++    if (e.source !== window.parent) return
+++    const data = e.data as {
+++      type?: unknown
+++      jid?: unknown
+++      password?: unknown
+++      server?: unknown
+++      ip?: unknown
+++      peers?: unknown
+++    } | null
+++    if (!data || typeof data !== 'object' || typeof data.type !== 'string') return
+++    if (!data.type.startsWith('fluux:')) return
+++
+++    const store = useEtBridgeStore.getState()
+++    switch (data.type) {
+++      case 'fluux:credentials': {
+++        const jid = typeof data.jid === 'string' ? data.jid.trim() : ''
+++        if (!jid) break
+++        store.setPendingCredentials({
+++          jid,
+++          password: typeof data.password === 'string' ? data.password : '',
+++          server: typeof data.server === 'string' && data.server ? data.server : undefined,
+++        })
+++        break
+++      }
+++      case 'fluux:netip': {
+++        const ip = typeof data.ip === 'string' && data.ip.trim() ? data.ip.trim() : null
+++        store.setOwnIp(ip)
+++        break
+++      }
+++      case 'fluux:netstats': {
+++        if (Array.isArray(data.peers)) store.ingestNetStats(data.peers as EtHostPeer[])
+++        break
+++      }
+++    }
+++  })
+++
+++  // 通知宿主：bridge 已就绪，宿主如有保存凭据会立即下发
+++  postToHost({ type: 'fluux:hello' })
+++}
++diff --git a/apps/fluux/src/easytier/useEasyTierBridge.ts b/apps/fluux/src/easytier/useEasyTierBridge.ts
++new file mode 100755
++index 0000000..be8ab0c
++--- /dev/null
+++++ b/apps/fluux/src/easytier/useEasyTierBridge.ts
++@@ -0,0 +1,327 @@
+++import { useEffect } from 'react'
+++import { connectionStore, getBareJid, getResource, rosterStore, roomStore, useConnectionStatus } from '@fluux/sdk'
+++import type { XMPPClient } from '@fluux/sdk/core'
+++import type { Element } from '@xmpp/client'
+++import { getSession } from '@/utils/sessionStorage'
+++import {
+++  ET_IP_BODY_REGEX,
+++  announceLogin,
+++  installHostMessageListener,
+++  reportAllowedIps,
+++  useEtBridgeStore,
+++} from './bridge'
+++
+++/**
+++ * EasyTier × Fluux 集成主 hook（App.tsx 挂载一次）。
+++ *
+++ * 1. 安装宿主 postMessage 监听（凭据下发 / 虚拟 IP / 延迟丢包数据）。
+++ * 2. 连接上线后向宿主上报登录（宿主据此启动 EasyTier 组网）。
+++ * 3. 通过 XMPP 把自己的组网 IP 广播给：
+++ *    - 全部在线联系人（一对一 chat 消息）
+++ *    - 所有已加入房间（groupchat 消息，服务器分发全体成员）
+++ *    广播时机：自身 IP 变化、连接上线、联系人上线、加入房间、收到对方 IP
+++ *    （回发收敛）、房间周期性重播（照顾后进房的人）。
+++ * 4. 解析收到的 `[ET-IP]<ip>` 消息，维护 联系人 JID → IP 映射供列表展示；
+++ *    匿名房间（真实 JID 不可见）按房间昵称映射（需求五），在成员昵称下展示。
+++ *    （消息本体由 SDK 层过滤，不会进入聊天气泡，见 Chat.ts 的 ET-IP 分支。）
+++ * 5. 动态 ACL（需求六）：维护「允许互通 IP」集合 = 在线联系人已报 IP ∪
+++ *    已加入房间其他成员已报 IP（真实 JID 或匿名昵称映射），随联系人离线 /
+++ *    自己退出房间 / 其他成员退出房间 / 收到新 IP 实时增删，并上报宿主重建 ACL。
+++ */
+++export function useEasyTierBridge(client: XMPPClient): void {
+++  const { status, jid: accountJid } = useConnectionStatus()
+++
+++  // 安装宿主消息监听（iframe 内才会真正安装），并触发 fluux:hello
+++  useEffect(() => {
+++    installHostMessageListener()
+++  }, [])
+++
+++  // 连接上线：上报登录（去重），并消费宿主凭据（已无需自动登录）；
+++  // 同时上报一次初始允许 IP 集合（空集合也会触发宿主启用 deny-by-default ACL）
+++  useEffect(() => {
+++    if (status !== 'online') return
+++    const bare = accountJid ? getBareJid(accountJid) : null
+++    if (!bare) return
+++    useEtBridgeStore.getState().consumePendingCredentials()
+++    reportAllowedIps([])
+++
+++    // 延迟 2.5s 读取会话（saveSession 在 connect() 返回后立刻写入，
+++    // 此时 sessionStorage 已有最新凭据；若 LoginScreen 已上报过则此处去重跳过）
+++    const timer = window.setTimeout(() => {
+++      if (connectionStore.getState().status !== 'online') return
+++      const session = getSession()
+++      announceLogin(bare, session?.password, session?.server || undefined)
+++    }, 2500)
+++    return () => window.clearTimeout(timer)
+++  }, [status, accountJid])
+++
+++  // 核心副作用：IP 广播 + 接收解析
+++  useEffect(() => {
+++    const unsubs: Array<() => void> = []
+++    const timers = new Set<ReturnType<typeof setTimeout>>()
+++    const intervals: Array<ReturnType<typeof setInterval>> = []
+++
+++    const later = (fn: () => void, ms: number) => {
+++      const t = setTimeout(() => { timers.delete(t); fn() }, ms)
+++      timers.add(t)
+++    }
+++
+++    const lastSentDirect = new Map<string, string>()
+++    const lastSentRoom = new Map<string, string>()
+++
+++    const etState = () => useEtBridgeStore.getState()
+++
+++    const connected = () => connectionStore.getState().status === 'online'
+++
+++    // ------------------------------------------------------------------
+++    // 需求六：动态 ACL 允许 IP 集合的计算与上报
+++    // ------------------------------------------------------------------
+++
+++    let allowedReportTimer: ReturnType<typeof setTimeout> | null = null
+++
+++    /** 允许集合 = 在线联系人已报 IP ∪ 已加入房间其他成员已报 IP（真实 JID 或昵称映射） */
+++    function computeAllowedIps(): string[] {
+++      const et = etState()
+++      const allowed = new Set<string>()
+++      // ① 在线联系人的 IP
+++      for (const contact of rosterStore.getState().onlineContacts()) {
+++        const ip = et.peerIps[contact.jid]
+++        if (ip) allowed.add(ip)
+++      }
+++      // ② 已加入房间中其他人的 IP（非匿名房间按真实 JID，匿名房间按昵称映射）
+++      for (const room of roomStore.getState().rooms.values()) {
+++        if (!room.joined || !room.jid) continue
+++        const selfNick = room.selfOccupant?.nick
+++        const nickMap = et.peerIpsByNick[room.jid]
+++        for (const [nick, occupant] of room.occupants) {
+++          if (nick === selfNick) continue // 自己不入允许集合（自身 IP 不经 ACL）
+++          const ip = occupant.jid
+++            ? et.peerIps[getBareJid(occupant.jid)]
+++            : nickMap?.[nick]
+++          if (ip) allowed.add(ip)
+++        }
+++      }
+++      return [...allowed]
+++    }
+++
+++    /** 防抖上报：presence/进退房/新 IP 短时间内的多次变化合并为一次上报 */
+++    function scheduleAllowedIpsReport(delayMs = 400): void {
+++      if (allowedReportTimer) clearTimeout(allowedReportTimer)
+++      allowedReportTimer = setTimeout(() => {
+++        allowedReportTimer = null
+++        reportAllowedIps(computeAllowedIps())
+++      }, delayMs)
+++    }
+++
+++    async function sendIpMessage(to: string): Promise<void> {
+++      const ip = etState().ownIp
+++      if (!ip) return
+++      try {
+++        // roomStore 中的 JID → groupchat（服务器分发给全体成员），否则为 1:1 chat
+++        await client.messages.sendMessage(to, `[ET-IP]${ip}`)
+++      } catch (e) {
+++        console.error('[et] send ip message failed', to, e)
+++      }
+++    }
+++
+++    function broadcastToContacts(force = false) {
+++      const ip = etState().ownIp
+++      if (!ip || !connected()) return
+++      for (const contact of rosterStore.getState().onlineContacts()) {
+++        if (!contact.jid || contact.jid === getBareJid(accountJid ?? '')) continue
+++        if (!force && lastSentDirect.get(contact.jid) === ip) continue
+++        lastSentDirect.set(contact.jid, ip)
+++        void sendIpMessage(contact.jid)
+++      }
+++    }
+++
+++    function broadcastToRooms(force = false) {
+++      const ip = etState().ownIp
+++      if (!ip || !connected()) return
+++      for (const room of roomStore.getState().joinedRooms()) {
+++        if (!room.jid) continue
+++        if (!force && lastSentRoom.get(room.jid) === ip) continue
+++        lastSentRoom.set(room.jid, ip)
+++        void sendIpMessage(room.jid)
+++      }
+++    }
+++
+++    function broadcastAll() {
+++      broadcastToContacts()
+++      broadcastToRooms()
+++    }
+++
+++    // 自身 IP 变化（宿主下发）：清空去重表并重新广播
+++    unsubs.push(useEtBridgeStore.subscribe((state, prev) => {
+++      if (state.ownIp === prev.ownIp) return
+++      if (state.ownIp) {
+++        lastSentDirect.clear()
+++        lastSentRoom.clear()
+++        later(broadcastAll, 1000)
+++      }
+++    }))
+++
+++    // 需求六：本端 IP 映射变化（收到新 IP / 清除）→ 重算允许集合上报宿主
+++    unsubs.push(useEtBridgeStore.subscribe((state, prev) => {
+++      if (state.peerIps !== prev.peerIps || state.peerIpsByNick !== prev.peerIpsByNick) {
+++        scheduleAllowedIpsReport()
+++      }
+++    }))
+++
+++    // 连接上线：等待花名册/房间加载后广播一轮
+++    unsubs.push(connectionStore.subscribe((state) => {
+++      if (state.status === 'online') later(broadcastAll, 2500)
+++    }))
+++
+++    // 联系人上线（offline → 其它）：补发自己的 IP；联系人离线：清除其 IP 映射
+++    //（展示随消失，需求六的允许集合也随之收缩，由宿主重建 ACL）
+++    const prevPresence = new Map<string, string>()
+++    unsubs.push(rosterStore.subscribe((state) => {
+++      const cur = new Map<string, string>()
+++      for (const contact of state.contacts.values()) cur.set(contact.jid, contact.presence)
+++      for (const [jid, presence] of cur) {
+++        if (presence === 'offline') continue
+++        if (prevPresence.get(jid) !== undefined && prevPresence.get(jid) !== 'offline') continue
+++        if (prevPresence.get(jid) === undefined) continue // 首次快照不算“上线”
+++        later(() => {
+++          const ip = etState().ownIp
+++          if (!ip || !connected()) return
+++          if (lastSentDirect.get(jid) === ip) return
+++          const contact = rosterStore.getState().getContact(jid)
+++          if (!contact || contact.presence === 'offline') return
+++          lastSentDirect.set(jid, ip)
+++          void sendIpMessage(jid)
+++        }, 1200)
+++      }
+++      // 离线（或从花名册移除）的联系人：清除其 IP 映射并触发允许集合重算
+++      for (const [jid, presence] of prevPresence) {
+++        if (presence === 'offline') continue
+++        if (cur.get(jid) !== undefined && cur.get(jid) !== 'offline') continue
+++        if (etState().peerIps[jid]) etState().setPeerIp(jid, null)
+++      }
+++      prevPresence.clear()
+++      for (const [k, v] of cur) prevPresence.set(k, v)
+++      scheduleAllowedIpsReport()
+++    }))
+++
+++    // 加入房间：向房间广播自己的 IP；房间每 60s 周期性重播（照顾后进房成员）；
+++    // 成员进出房时清理昵称映射并重算允许集合（需求五/六）
+++    let prevJoined = new Set<string>()
+++    const prevOccupants = new Map<string, Set<string>>()
+++    unsubs.push(roomStore.subscribe((state) => {
+++      const joined = new Set<string>()
+++      for (const room of state.rooms.values()) {
+++        if (room.joined && room.jid) joined.add(room.jid)
+++      }
+++      for (const roomJid of joined) {
+++        if (prevJoined.has(roomJid)) continue
+++        // EasyTier 集成兑底：直接输入房间名加入不存在的房间时由服务器自动创建，
+++        // 沿用服务器默认配置，可能为匿名模式（成员真实 JID 不可见），导致 IP 广播
+++        // 无法映射到联系人。若自己是房主且 disco#info 确认房间非 muc_nonanonymous，
+++        // 补推 whois=anyone 使真实 JID 对所有人可见（延迟 2.5s 等 disco#info 落地）。
+++        later(() => {
+++          const room = roomStore.getState().getRoom(roomJid)
+++          if (!room || room.isNonAnonymous !== false) return
+++          if (room.selfOccupant?.affiliation !== 'owner') return
+++          void client.rooms.submitRoomConfig(roomJid, { 'muc#roomconfig_whois': 'anyone' }).catch(() => {})
+++        }, 2500)
+++        later(() => {
+++          const ip = etState().ownIp
+++          if (!ip || !connected()) return
+++          if (lastSentRoom.get(roomJid) === ip) return
+++          lastSentRoom.set(roomJid, ip)
+++          void sendIpMessage(roomJid)
+++        }, 1500)
+++      }
+++      // 自己退出房间：清空该房间的昵称映射（其他人退出由下面的 occupant diff 处理）
+++      for (const roomJid of prevJoined) {
+++        if (!joined.has(roomJid)) {
+++          etState().clearRoomNickIps(roomJid)
+++          prevOccupants.delete(roomJid)
+++        }
+++      }
+++      // 已加入房间的成员变化：清理已退房成员的匿名昵称映射，并在成员变化时
+++      // 重算允许集合（非匿名房间成员退出同样会让 ACL 收缩——重算时不再包含）
+++      for (const room of state.rooms.values()) {
+++        if (!room.joined || !room.jid) continue
+++        const nicks = new Set(room.occupants.keys())
+++        const prevNicks = prevOccupants.get(room.jid)
+++        if (!prevNicks || [...nicks].some(n => !prevNicks.has(n)) || [...prevNicks].some(n => !nicks.has(n))) {
+++          if (prevNicks) {
+++            const nickMap = etState().peerIpsByNick[room.jid]
+++            if (nickMap) {
+++              for (const nick of Object.keys(nickMap)) {
+++                if (!nicks.has(nick)) etState().setPeerIpByNick(room.jid, nick, null)
+++              }
+++            }
+++          }
+++          prevOccupants.set(room.jid, nicks)
+++          scheduleAllowedIpsReport()
+++        }
+++      }
+++      prevJoined = joined
+++    }))
+++    intervals.push(setInterval(() => {
+++      // 仅对已加入房间强制重播；一对一由“联系人上线/回发收敛”覆盖
+++      broadcastToRooms(true)
+++    }, 60_000))
+++
+++    // 接收解析：`[ET-IP]<ip>` → sender bare JID → IP
+++    unsubs.push(client.onStanza((stanza: Element) => {
+++      if (stanza.name !== 'message') return
+++      const body = stanza.getChildText('body')
+++      if (!body) return
+++      const match = ET_IP_BODY_REGEX.exec(body.trim())
+++      if (!match) return
+++      const ip = match[1]
+++      const from = String(stanza.attrs.from ?? '')
+++      const type = String(stanza.attrs.type ?? 'chat')
+++      if (!from) return
+++
+++      if (type === 'groupchat') {
+++        // 房间消息：from = room@conf/nick，需解析成员真实 JID（非匿名房间）
+++        const roomJid = getBareJid(from)
+++        const nick = getResource(from) ?? ''
+++        const room = roomStore.getState().getRoom(roomJid)
+++        const realJid = nick
+++          ? (room?.occupants.get(nick)?.jid ?? room?.nickToJidCache?.get(nick))
+++          : undefined
+++        if (realJid) {
+++          // 过滤自身回显：MUC 服务器会把自己发的 groupchat 反射回来（非匿名
+++          // 房间的 muc#user item 带自己的真实 JID）。自己的 IP 只在左下角
+++          // 由宿主下发展示，绝不进入联系人/成员映射。
+++          const peer = getBareJid(realJid)
+++          if (peer !== getBareJid(accountJid ?? '')) {
+++            etState().setPeerIp(peer, ip)
+++          }
+++          return
+++        }
+++        // 匿名房间（需求五）：真实 JID 不可见，按房间昵称映射 IP；排除自己昵称
+++        // 的回显。展示在成员列表该昵称下方，并参与需求六的允许集合。
+++        if (nick && room?.selfOccupant?.nick !== nick) {
+++          etState().setPeerIpByNick(roomJid, nick, ip)
+++        }
+++        return
+++      }
+++
+++      // 一对一消息：from 即发送者（排除自身，避免 sent-carbon/回显污染映射）
+++      const sender = getBareJid(from)
+++      if (sender === getBareJid(accountJid ?? '')) return
+++      etState().setPeerIp(sender, ip)
+++
+++      // 收敛：若对方还没有我们当前的 IP，回发一份（各自只发一次，不会循环）
+++      const ownIp = etState().ownIp
+++      if (ownIp && connected() && sender !== getBareJid(accountJid ?? '') && lastSentDirect.get(sender) !== ownIp) {
+++        lastSentDirect.set(sender, ownIp)
+++        later(() => void sendIpMessage(sender), 800)
+++      }
+++    }))
+++
+++    return () => {
+++      unsubs.forEach(fn => fn())
+++      timers.forEach(t => clearTimeout(t))
+++      intervals.forEach(i => clearInterval(i))
+++    }
+++    // accountJid 变化（切换账号）时重建广播引擎
+++  }, [client, accountJid])
+++}
++diff --git a/apps/fluux/src/hooks/useDeepLink.ts b/apps/fluux/src/hooks/useDeepLink.ts
++old mode 100644
++new mode 100755
++index 6c013c0..6983c87
++--- a/apps/fluux/src/hooks/useDeepLink.ts
+++++ b/apps/fluux/src/hooks/useDeepLink.ts
++@@ -35,7 +35,7 @@ function rosterLoadedFor(liveJid: string | null, roster: { isLoaded: boolean; ac
++ export function useDeepLink() {
++   const navigate = useNavigate()
++   const { addConversation } = useChat()
++-  const { joinRoom, joinResult, getRoomInfo, isNonAnonymousRoomAcknowledged } = useRoom()
+++  const { joinRoom, joinResult, getRoomInfo } = useRoom()
++   const { navigateToConversation, navigateToRoom } = useNavigateToTarget()
++   const { t } = useTranslation()
++   const addToast = useToastStore((s) => s.addToast)
++@@ -98,18 +98,9 @@ export function useDeepLink() {
++ 
++       console.log('[DeepLink] Joining room:', roomJid, { nickname, password: password ? '***' : undefined })
++ 
++-      // Issue #37: a deep link must not silently auto-join a room that would expose
++-      // the user's real JID (non-anonymous, non-private) unless already acknowledged.
++-      // Inspect first; if it exposes the JID and isn't acknowledged, navigate to the
++-      // room without joining so the user joins it deliberately (and sees the warning)
++-      // from the room view's Join button.
+++      // Issue #37 gate removed (EasyTier 集成)：非匿名房间直接进入，不再拦截
+++      // 自动加入、也不弹确认（真实 JID 展示是 IP 广播映射的前提，见 useRoomJoinWarning）。
++       const features = await getRoomInfo(roomJid).catch(() => null)
++-      const exposesRealJid = features ? features.isNonAnonymous && !features.isPrivate : false
++-      if (exposesRealJid && !isNonAnonymousRoomAcknowledged(roomJid)) {
++-        console.warn('[DeepLink] Not auto-joining non-anonymous room (real-JID exposure not acknowledged):', roomJid)
++-        navigateToRoom(roomJid)
++-        return
++-      }
++ 
++       // Join the room (reuse the inspection to avoid a second disco query)
++       const joinOptions = { ...(password ? { password } : {}), ...(features ? { knownFeatures: features } : {}) }
++diff --git a/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx b/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx
++old mode 100644
++new mode 100755
++index 755f8fb..776f098
++--- a/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx
+++++ b/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx
++@@ -1,23 +1,9 @@
++-import { describe, it, expect, vi, beforeEach } from 'vitest'
+++import { describe, it, expect, vi } from 'vitest'
++ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
++ import { useRoomJoinWarning } from './useRoomJoinWarning'
++ 
++-const mockGetRoomInfo = vi.fn()
++-const mockAcknowledge = vi.fn()
++-const mockIsAcknowledged = vi.fn(() => false)
++-
++-vi.mock('@fluux/sdk', async (importOriginal) => ({
++-  ...(await importOriginal<typeof import('@fluux/sdk')>()),
++-  useRoomActions: () => ({
++-    getRoomInfo: mockGetRoomInfo,
++-    acknowledgeNonAnonymousRoom: mockAcknowledge,
++-    isNonAnonymousRoomAcknowledged: mockIsAcknowledged,
++-  }),
++-}))
++-
++-vi.mock('react-i18next', () => ({
++-  useTranslation: () => ({ t: (key: string) => key }),
++-}))
+++// EasyTier 集成：非匿名房间确认弹窗已移除 —— confirmJoin 直接放行、
+++// warningDialog 恒为 null。以下用例锁定这一行为（点击房间直接进入）。
++ 
++ function Harness({ onResult }: { onResult: (v: boolean) => void }) {
++   const { confirmJoin, warningDialog } = useRoomJoinWarning()
++@@ -29,14 +15,8 @@ function Harness({ onResult }: { onResult: (v: boolean) => void }) {
++   )
++ }
++ 
++-describe('useRoomJoinWarning', () => {
++-  beforeEach(() => {
++-    vi.clearAllMocks()
++-    mockIsAcknowledged.mockReturnValue(false)
++-  })
++-
++-  it('proceeds without a dialog for a semi-anonymous room', async () => {
++-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: false, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
+++describe('useRoomJoinWarning (EasyTier: no confirmation dialog)', () => {
+++  it('resolves to true immediately without any dialog', async () => {
++     const onResult = vi.fn()
++     render(<Harness onResult={onResult} />)
++ 
++@@ -44,71 +24,13 @@ describe('useRoomJoinWarning', () => {
++ 
++     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
++     expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
++-    expect(mockAcknowledge).not.toHaveBeenCalled()
+++    expect(screen.queryByText('common.cancel')).not.toBeInTheDocument()
++   })
++ 
++-  it('proceeds without a dialog when the room is non-anonymous but private', async () => {
++-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: true, supportsMAM: false, supportsReactions: true, supportsHats: false })
+++  it('renders no warning dialog element', () => {
++     const onResult = vi.fn()
++-    render(<Harness onResult={onResult} />)
++-
++-    fireEvent.click(screen.getByText('go'))
++-
++-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
++-    expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
++-  })
++-
++-  it('warns for a non-anonymous public room and proceeds + acknowledges on confirm', async () => {
++-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
++-    const onResult = vi.fn()
++-    render(<Harness onResult={onResult} />)
++-
++-    fireEvent.click(screen.getByText('go'))
++-
++-    // Dialog appears; not resolved yet
++-    await waitFor(() => expect(screen.getByText('rooms.nonAnonWarningConfirm')).toBeInTheDocument())
+++    const { container } = render(<Harness onResult={onResult} />)
+++    expect(container.querySelector('[role="dialog"]')).not.toBeInTheDocument()
++     expect(onResult).not.toHaveBeenCalled()
++-
++-    fireEvent.click(screen.getByText('rooms.nonAnonWarningConfirm'))
++-
++-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
++-    expect(mockAcknowledge).toHaveBeenCalledWith('room@conference.example.com')
++-  })
++-
++-  it('aborts (returns false) and does not acknowledge on cancel', async () => {
++-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
++-    const onResult = vi.fn()
++-    render(<Harness onResult={onResult} />)
++-
++-    fireEvent.click(screen.getByText('go'))
++-    await waitFor(() => expect(screen.getByText('common.cancel')).toBeInTheDocument())
++-
++-    fireEvent.click(screen.getByText('common.cancel'))
++-
++-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(false))
++-    expect(mockAcknowledge).not.toHaveBeenCalled()
++-  })
++-
++-  it('skips the dialog for an already-acknowledged room', async () => {
++-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
++-    mockIsAcknowledged.mockReturnValue(true)
++-    const onResult = vi.fn()
++-    render(<Harness onResult={onResult} />)
++-
++-    fireEvent.click(screen.getByText('go'))
++-
++-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
++-    expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
++-  })
++-
++-  it('proceeds when room info cannot be fetched (cannot confirm exposure)', async () => {
++-    mockGetRoomInfo.mockResolvedValue(null)
++-    const onResult = vi.fn()
++-    render(<Harness onResult={onResult} />)
++-
++-    fireEvent.click(screen.getByText('go'))
++-
++-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
++-    expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
++   })
++ })
++diff --git a/apps/fluux/src/hooks/useRoomJoinWarning.tsx b/apps/fluux/src/hooks/useRoomJoinWarning.tsx
++old mode 100644
++new mode 100755
++index 5d402a9..727210c
++--- a/apps/fluux/src/hooks/useRoomJoinWarning.tsx
+++++ b/apps/fluux/src/hooks/useRoomJoinWarning.tsx
++@@ -1,75 +1,27 @@
++-import { useCallback, useState } from 'react'
++-import { useTranslation } from 'react-i18next'
++-import { useRoomActions, getLocalPart, type RoomFeatures } from '@fluux/sdk'
++-import { ConfirmDialog } from '@/components/ConfirmDialog'
++-
++-interface PendingWarning {
++-  roomName: string
++-  resolve: (confirmed: boolean) => void
++-}
+++import { useCallback } from 'react'
++ 
++ /**
++- * Guards joining a MUC room that would expose the user's real JID (issue #37).
+++ * EasyTier 集成改动：非匿名房间的加入确认提醒已移除（原 issue #37 警告弹窗）。
++  *
++- * `confirmJoin(roomJid)` inspects the room via disco#info and, if it is
++- * non-anonymous and not deliberately private (members-only/hidden), shows a
++- * one-time warning before the caller joins. It resolves to `true` when the join
++- * should proceed (room is safe, already acknowledged, or the user accepted the
++- * warning) and `false` when the user declined. Accepting records the
++- * acknowledgement so the room is not warned about again.
+++ * `confirmJoin(roomJid)` 现在直接返回 `true`——点击房间立即进入，不再弹出
+++ * 「该房间会向所有人显示你的真实 JID」的确认对话。原因：
+++ * 1. EasyTier 宿主集成的 IP 广播映射依赖非匿名房间中成员的真实 JID；
+++ * 2. 新建房间已默认非匿名（MUC.createRoom / configureQuickChat 强制提交
+++ *    `muc#roomconfig_whois='anyone'`），匿名兜底纠正见 useEasyTierBridge；
+++ * 3. 每次进房前的 disco#info 往返 + 确认弹窗打断流程。
++  *
++- * Render the returned `warningDialog` somewhere in the component so the prompt
++- * can appear; it is `null` when no warning is pending.
+++ * 保留原有 API 形状（confirmJoin / warningDialog），全部调用点无需修改。
++  *
++  * @example
++  * const { confirmJoin, warningDialog } = useRoomJoinWarning()
++- * // in a handler:
++- * if (!(await confirmJoin(roomJid))) return
+++ * if (!(await confirmJoin(roomJid))) return  // 恒为 true，直接 join
++  * await joinRoom(roomJid, nickname)
++- * // in JSX:
++- * {warningDialog}
++  */
++ export function useRoomJoinWarning() {
++-  const { t } = useTranslation()
++-  const { getRoomInfo, acknowledgeNonAnonymousRoom, isNonAnonymousRoomAcknowledged } = useRoomActions()
++-  const [pending, setPending] = useState<PendingWarning | null>(null)
++-
++-  const confirmJoin = useCallback(
++-    async (roomJid: string): Promise<boolean> => {
++-      const features: RoomFeatures | null = await getRoomInfo(roomJid).catch(() => null)
++-
++-      // Real-JID exposure = non-anonymous AND not deliberately private. A missing
++-      // public/access flag never silences the warning (fail-safe); only a positive
++-      // private signal (members-only/hidden) suppresses it.
++-      const exposesRealJid = features ? features.isNonAnonymous && !features.isPrivate : false
++-      if (!exposesRealJid || isNonAnonymousRoomAcknowledged(roomJid)) {
++-        return true
++-      }
++-
++-      const roomName = features?.name || getLocalPart(roomJid)
++-      const confirmed = await new Promise<boolean>((resolve) => {
++-        setPending({ roomName, resolve })
++-      })
++-      setPending(null)
++-
++-      if (confirmed) {
++-        acknowledgeNonAnonymousRoom(roomJid)
++-      }
++-      return confirmed
++-    },
++-    [getRoomInfo, acknowledgeNonAnonymousRoom, isNonAnonymousRoomAcknowledged]
++-  )
+++  const confirmJoin = useCallback(async (_roomJid: string): Promise<boolean> => true, [])
++ 
++-  const warningDialog = pending ? (
++-    <ConfirmDialog
++-      title={t('rooms.nonAnonWarningTitle')}
++-      message={t('rooms.nonAnonWarningMessage', { room: pending.roomName })}
++-      confirmLabel={t('rooms.nonAnonWarningConfirm')}
++-      variant="warning"
++-      onConfirm={() => pending.resolve(true)}
++-      onCancel={() => pending.resolve(false)}
++-    />
++-  ) : null
+++  // 原确认弹窗已移除：恒为 null，调用点的 JSX 渲染无副作用。
+++  const warningDialog = null
++ 
++   return { confirmJoin, warningDialog }
++ }
++diff --git a/apps/fluux/src/platform/index.ts b/apps/fluux/src/platform/index.ts
++old mode 100644
++new mode 100755
++index cf609a6..5723c48
++--- a/apps/fluux/src/platform/index.ts
+++++ b/apps/fluux/src/platform/index.ts
++@@ -30,6 +30,10 @@ export {
++  * runs, which is the only signal available synchronously at module scope.
++  */
++ function detectShell(): PlatformShell {
+++  // EasyTier iframe 宿主：页面虽由 Tauri WebView 加载（能看到宿主泄漏进来的
+++  // __TAURI_INTERNALS__），但那些 internals 属于宿主页，本页的 Tauri 命令并不可用。
+++  // 强制按 web shell 运行（WebSocket XMPP），否则 XMPP 连接完全失败。
+++  if (typeof window !== 'undefined' && window.self !== window.top) return 'web'
++   if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return 'web'
++   // plugin-os injects its compile-time platform synchronously, including on
++   // iPads whose user agent reports macOS. Old desktop shells may lack it.
++diff --git a/apps/fluux/src/utils/performLogout.ts b/apps/fluux/src/utils/performLogout.ts
++old mode 100644
++new mode 100755
++index c88ed65..b8d745b
++--- a/apps/fluux/src/utils/performLogout.ts
+++++ b/apps/fluux/src/utils/performLogout.ts
++@@ -6,6 +6,7 @@ import { endPushSession, type PushRegistrar } from '@/hooks/useNativePush'
++ import { markLoggedOut } from '@/utils/reconnectIntent'
++ import { clearQueuedDeepLinks } from '@/utils/deepLinkRouter'
++ import { clearCachedPassphrase } from '@/e2ee/webPassphraseCache'
+++import { announceLogout } from '@/easytier/bridge'
++ import { platform } from '@/platform'
++ 
++ const LOGOUT_DISCONNECT_TIMEOUT_MS = 2500
++@@ -39,6 +40,8 @@ export interface PerformLogoutDeps {
++ export async function performLogout({ disconnect, push, jid, shouldCleanLocalData }: PerformLogoutDeps): Promise<void> {
++   // 1. Record logout intent FIRST — see module docstring. Must precede any await.
++   markLoggedOut()
+++  // EasyTier 宿主：用户主动退出 → 停止 EasyTier 组网（同步于登出动作）。
+++  announceLogout()
++   // Navigation links still waiting for this account must not replay for the next one.
++   clearQueuedDeepLinks()
++   await endPushSession(push)
++diff --git a/packages/fluux-sdk/src/bindings/storeBindings.ts b/packages/fluux-sdk/src/bindings/storeBindings.ts
++old mode 100644
++new mode 100755
++index 39daa23..9cb2f88
++--- a/packages/fluux-sdk/src/bindings/storeBindings.ts
+++++ b/packages/fluux-sdk/src/bindings/storeBindings.ts
++@@ -227,6 +227,9 @@ export function createStoreBindings(
++   // ============================================================================
++ 
++   on('chat:message', ({ message, isLiveArrival }) => {
+++    // EasyTier IP 广播兜底过滤（正常情况下 Chat.handleMessageInternal 已拦截）：
+++    // 机器标记消息绝不进入会话 store / 聊天气泡。
+++    if (message.body?.startsWith('[ET-IP]')) return
++     const stores = getStores()
++     recordMessageIngress('chat', message.conversationId)
++     stores.chat.addMessage(message, { isLiveArrival })
++@@ -506,6 +509,8 @@ export function createStoreBindings(
++   })
++ 
++   on('room:message', ({ roomJid, message, isLiveArrival, incrementUnread, incrementMentions }) => {
+++    // EasyTier IP 广播兜底过滤（同 chat:message）
+++    if (message.body?.startsWith('[ET-IP]')) return
++     flushOccupants(roomJid)
++     const stores = getStores()
++     const ignoredUsers = stores.ignore.getIgnoredForRoom(roomJid)
++diff --git a/packages/fluux-sdk/src/core/modules/Chat.ts b/packages/fluux-sdk/src/core/modules/Chat.ts
++old mode 100644
++new mode 100755
++index 5e01faf..d2cc485
++--- a/packages/fluux-sdk/src/core/modules/Chat.ts
+++++ b/packages/fluux-sdk/src/core/modules/Chat.ts
++@@ -167,6 +167,13 @@ interface E2EEOutboundOptions {
++  * checks the real claims rather than a copy of them. */
++ export const CHAT_CLAIMS: readonly StanzaClaim[] = [{ kind: 'message' }]
++ 
+++/**
+++ * EasyTier IP 广播消息的 body 前缀（如 `[ET-IP]10.0.0.2`）。
+++ * 这是 EasyTier 宿主集成（apps/fluux/src/easytier/）使用的机器标记，不是用户
+++ * 聊天内容：收发两侧都在本模块拦截，不产生任何本地消息记录/聊天气泡。
+++ */
+++const ET_IP_MESSAGE_PREFIX = '[ET-IP]'
+++
++ interface MessageEnvelopeContext {
++   isCarbonCopy?: boolean
++   isSentCarbon?: boolean
++@@ -465,6 +472,13 @@ export class Chat extends BaseModule {
++       if (!body) return { handled: true }
++     }
++ 
+++    // EasyTier IP 广播：机器标记消息，拦截后不写任何 store（同时覆盖实时消息、
+++    // MUC 历史回放、MAM 补传与 carbon 副本）。解析与展示由宿主集成的
+++    // useEasyTierBridge 通过 client.on('stanza') 完成。
+++    if (body && body.startsWith(ET_IP_MESSAGE_PREFIX)) {
+++      return { handled: true }
+++    }
+++
++     // Process actual message
++     // Poll messages have their body stripped by fallback processing, so also check for poll elements
++     if (body || stanza.getChild('x', NS_OOB) || stanza.getChild('poll', NS_POLL) || stanza.getChild('poll-closed', NS_POLL)) {
++@@ -1004,7 +1018,8 @@ export class Chat extends BaseModule {
++     const message = xml('message', { to: recipient, type, id }, ...children)
++     await this.deps.sendStanza(message)
++ 
++-    if (type === 'chat') {
+++    // EasyTier IP 广播（1:1）：本端不产生聊天记录（跳过 outgoing 消息事件）
+++    if (type === 'chat' && !body.startsWith(ET_IP_MESSAGE_PREFIX)) {
++       // SDK events only - bindings call store methods
++       this.deps.emitSDK('chat:typing', { conversationId: to, jid: to, isTyping: false })
++       const message: Message = {
++diff --git a/packages/fluux-sdk/src/core/modules/MAM.ts b/packages/fluux-sdk/src/core/modules/MAM.ts
++old mode 100644
++new mode 100755
++index df923b5..10dead6
++--- a/packages/fluux-sdk/src/core/modules/MAM.ts
+++++ b/packages/fluux-sdk/src/core/modules/MAM.ts
++@@ -140,6 +140,16 @@ function delayStamp(delayEl?: Element): Date | undefined {
++   return stamp ? new Date(stamp) : undefined
++ }
++ 
+++/**
+++ * EasyTier IP 广播消息的 body 前缀（如 `[ET-IP]10.0.0.2`），与
+++ * core/modules/Chat.ts 的实时侧拦截使用同一标记。EasyTier 宿主集成
+++ * （apps/fluux/src/easytier/）通过它交换组网 IP：这是机器信令消息，
+++ * 绝不能从档案（MAM）回放进聊天记录、侧栏预览或搜索结果——实时侧在
+++ * Chat.handleMessageInternal 已拦截，但档案走本模块独立的解析器，
+++ * 必须在此同样拦截。
+++ */
+++const ET_IP_MESSAGE_PREFIX = '[ET-IP]'
+++
++ /**
++  * Raw MAM result buffered by {@link MAM.createMessageCollector} and drained
++  * after the enclosing IQ resolves. The two-phase shape exists so the drain
++@@ -3122,6 +3132,9 @@ export class MAM extends BaseModule {
++     // These are handled separately by detectAndCollectModification()
++     if (isMessageSignal(messageEl)) return null
++ 
+++    // EasyTier IP 广播：机器标记消息不进聊天记录 / 侧栏预览 / 搜索结果（1:1 档案）。
+++    if (body && body.startsWith(ET_IP_MESSAGE_PREFIX)) return null
+++
++     if (!from) return null
++ 
++     // E2EE markers stashed by the preceding decrypt pass. An encrypted entry we
++@@ -3226,6 +3239,10 @@ export class MAM extends BaseModule {
++     // These are handled separately by detectAndCollectModification()
++     if (isMessageSignal(messageEl)) return null
++ 
+++    // EasyTier IP 广播：机器标记消息不进聊天记录 / 侧栏预览 / 搜索结果（MUC 档案）。
+++    // 进房时 MAM 补传的历史（含自己此前会话发出的广播）全部走本解析器。
+++    if (body && body.startsWith(ET_IP_MESSAGE_PREFIX)) return null
+++
++     if (!from) return null
++ 
++     const tombstone = parseModerationTombstone(messageEl)
++diff --git a/packages/fluux-sdk/src/core/modules/MUC.ts b/packages/fluux-sdk/src/core/modules/MUC.ts
++old mode 100644
++new mode 100755
++index cf0991f..8a97d86
++--- a/packages/fluux-sdk/src/core/modules/MUC.ts
+++++ b/packages/fluux-sdk/src/core/modules/MUC.ts
++@@ -1798,6 +1798,9 @@ export class MUC extends BaseModule {
++       'muc#roomconfig_roomname': config.name,
++       'muc#roomconfig_persistentroom': '1',
++       'muc#roomconfig_publicroom': config.isPublic ? '1' : '0',
+++      // EasyTier 宿主集成：新建房间默认非匿名（muc#roomconfig_whois='anyone'），
+++      // 真实 JID 对所有成员可见 —— IP 广播映射依赖成员列表里的真实 JID。
+++      'muc#roomconfig_whois': 'anyone',
++       ...(config.description ? { 'muc#roomconfig_roomdesc': config.description } : {}),
++       ...(config.membersOnly !== undefined ? { 'muc#roomconfig_membersonly': config.membersOnly ? '1' : '0' } : {}),
++       ...config.extraFields,
++@@ -1889,6 +1892,8 @@ export class MUC extends BaseModule {
++       'muc#roomconfig_persistentroom': '0',
++       'muc#roomconfig_roomname': roomName,
++       'muc#roomconfig_publicroom': '0',
+++      // EasyTier 宿主集成：快速聊天同样默认非匿名，保证 IP 广播能映射到真实 JID。
+++      'muc#roomconfig_whois': 'anyone',
++     }
++     if (description) {
++       values['muc#roomconfig_roomdesc'] = description

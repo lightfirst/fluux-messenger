@@ -1,0 +1,12 @@
+diff --git a/apps/fluux/src-tauri/tauri.dev.conf.json b/apps/fluux/src-tauri/tauri.dev.conf.json
+index bb440b720..ac371e622 100644
+--- a/apps/fluux/src-tauri/tauri.dev.conf.json
++++ b/apps/fluux/src-tauri/tauri.dev.conf.json
+@@ -1,6 +1,6 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+-  "productName": "Fluux Messenger Dev",
++  "productName": "FluuxTier Dev",
+   "identifier": "net.processone.fluux.dev",
+   "build": {
+     "features": []

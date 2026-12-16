@@ -1,0 +1,13 @@
+diff --git a/apps/fluux/src/utils/pushNotificationCoalesce.ts b/apps/fluux/src/utils/pushNotificationCoalesce.ts
+index fc8dd308e..321f87bfe 100644
+--- a/apps/fluux/src/utils/pushNotificationCoalesce.ts
++++ b/apps/fluux/src/utils/pushNotificationCoalesce.ts
+@@ -44,7 +44,7 @@ export interface BuiltPushNotification {
+   options: BuiltPushNotificationOptions
+ }
+ 
+-const DEFAULT_TITLE = 'Fluux Messenger'
++const DEFAULT_TITLE = 'FluuxTier'
+ const DEFAULT_BODY = 'New message'
+ const ENCRYPTED_FALLBACKS = new Set([
+   'This message is encrypted',

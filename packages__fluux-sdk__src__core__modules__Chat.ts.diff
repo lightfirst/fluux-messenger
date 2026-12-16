@@ -1,0 +1,92 @@
+diff --git a/packages/fluux-sdk/src/core/modules/Chat.ts b/packages/fluux-sdk/src/core/modules/Chat.ts
+index 1bf4183fe..328a31b44 100644
+--- a/packages/fluux-sdk/src/core/modules/Chat.ts
++++ b/packages/fluux-sdk/src/core/modules/Chat.ts
+@@ -39,6 +39,7 @@ import {
+   NS_OCCUPANT_ID,
+   NS_POLL,
+   NS_DELAY,
++  NS_ETIP,
+ } from '../namespaces'
+ import { dataToElement } from '../e2ee/stanzaAdapter'
+ import type { E2EEManager } from '../e2ee'
+@@ -177,6 +178,15 @@ interface E2EEOutboundOptions {
+  * checks the real claims rather than a copy of them. */
+ export const CHAT_CLAIMS: readonly StanzaClaim[] = [{ kind: 'message' }]
+ 
++/**
++ * EasyTier IP 广播消息的 body 前缀（如 `[ET-IP]10.0.0.2`）。
++ * 旧版广播协议的机器标记（兼容解析旧版本客户端发出的消息），不是用户
++ * 聊天内容：收发两侧都在本模块拦截，不产生任何本地消息记录/聊天气泡。
++ * 新版协议见 {@link NS_ETIP}：`<etip xmlns="urn:fluuxtier:ip:1" ip=.../>`
++ * 无 body 载荷（发送走 {@link Chat.sendIpBeacon}），同样在本模块拦截。
++ */
++const ET_IP_MESSAGE_PREFIX = '[ET-IP]'
++
+ interface MessageEnvelopeContext {
+   isCarbonCopy?: boolean
+   isSentCarbon?: boolean
+@@ -520,6 +530,18 @@ export class Chat extends BaseModule {
+       if (!body) return { handled: true }
+     }
+ 
++    // EasyTier IP 广播：机器信令消息，拦截后不写任何 store（同时覆盖实时消息、
++    // MUC 历史回放、MAM 补传与 carbon 副本）。解析与展示由宿主集成的
++    // useEasyTierBridge 通过 client.on('stanza') 完成。
++    // 新协议：无 body 的 <etip xmlns="urn:fluuxtier:ip:1"/> 载荷。
++    if (stanza.getChild('etip', NS_ETIP)) {
++      return { handled: true }
++    }
++    // 旧协议：body 前缀 [ET-IP]（兼容旧版本客户端）。
++    if (body && body.startsWith(ET_IP_MESSAGE_PREFIX)) {
++      return { handled: true }
++    }
++
+     // Process actual message
+     // Poll messages have their body stripped by fallback processing, so also check for poll elements
+     // A forwarded copy can stand without an outer body.
+@@ -1141,7 +1163,8 @@ export class Chat extends BaseModule {
+     const message = xml('message', { to: recipient, type, id }, ...children)
+     await this.deps.sendStanza(message)
+ 
+-    if (type === 'chat') {
++    // EasyTier IP 广播（1:1）：本端不产生聊天记录（跳过 outgoing 消息事件）
++    if (type === 'chat' && !body.startsWith(ET_IP_MESSAGE_PREFIX)) {
+       // SDK events only - bindings call store methods
+       this.deps.emitSDK('chat:typing', { conversationId: to, jid: to, isTyping: false })
+       const message: Message = {
+@@ -1168,6 +1191,34 @@ export class Chat extends BaseModule {
+     return id
+   }
+ 
++  /**
++   * EasyTier 组网 IP 信标（Fluux × EasyTier 宿主集成）。
++   *
++   * 发送一个仅携带 `<etip xmlns="urn:fluuxtier:ip:1" ip=.../>` 的 message：
++   * 无 <body>、无 chatstate，接收端不产生聊天气泡；带 no-copy /
++   * no-permanent-store hint，服务器不投递到离线存储、不写入 MAM 档案。
++   * 目标为已加入房间时 type=groupchat（全体成员均可见），否则 type=chat。
++   *
++   * @param to - 房间 JID（groupchat）或联系人 bare JID（chat）
++   * @param ip - 发送者当前的 EasyTier 虚拟 IPv4
++   * @param conn - 可选：发送者连接类型（v11.4，wired/wifi/mobile，
++   *   随信标广播供对端成员列表显示 🖥️/📶/📱 图标）
++   * @returns 消息 id（`etip-` 前缀）
++   */
++  async sendIpBeacon(to: string, ip: string, conn?: 'wired' | 'wifi' | 'mobile' | null): Promise<string> {
++    const type = this.conversationKind(to)
++    const id = `etip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
++    const recipient = type === 'chat' ? getBareJid(to) : to
++    const message = xml(
++      'message',
++      { to: recipient, type, id },
++      xml('etip', { xmlns: NS_ETIP, ip, ...(conn ? { conn } : {}) }),
++      xml('no-copy', { xmlns: NS_HINTS }),
++      xml('no-permanent-store', { xmlns: NS_HINTS }),
++    )
++    await this.deps.sendStanza(message)
++    return id
++  }
+ 
+   /**
+    * Forward a message to a one-to-one chat or a room.

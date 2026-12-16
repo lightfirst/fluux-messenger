@@ -37,11 +37,11 @@ function at(path: string) {
 
 describe('formatWindowTitle', () => {
   it('is the bare app name when no conversation is open', () => {
-    expect(formatWindowTitle(null)).toBe('Fluux Messenger')
+    expect(formatWindowTitle(null)).toBe('FluuxTier')
   })
 
   it('appends the open conversation after the app name', () => {
-    expect(formatWindowTitle('Team Chat')).toBe('Fluux Messenger — Team Chat')
+    expect(formatWindowTitle('Team Chat')).toBe('FluuxTier — Team Chat')
   })
 })
 
@@ -103,17 +103,17 @@ describe('useNativeWindowTitle', () => {
 
   it('sets the OS window title and follows it', async () => {
     const { rerender } = renderHook(({ title }) => useNativeWindowTitle(title), {
-      initialProps: { title: 'Fluux Messenger — Alice' },
+      initialProps: { title: 'FluuxTier — Alice' },
     })
-    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith('Fluux Messenger — Alice'))
+    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith('FluuxTier — Alice'))
 
-    rerender({ title: 'Fluux Messenger — Team Chat' })
-    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith('Fluux Messenger — Team Chat'))
+    rerender({ title: 'FluuxTier — Team Chat' })
+    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith('FluuxTier — Team Chat'))
   })
 
   it('hands the title back to the bare app name on unmount', async () => {
-    const { unmount } = renderHook(() => useNativeWindowTitle('Fluux Messenger — Alice'))
-    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith('Fluux Messenger — Alice'))
+    const { unmount } = renderHook(() => useNativeWindowTitle('FluuxTier — Alice'))
+    await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith('FluuxTier — Alice'))
 
     unmount()
     await waitFor(() => expect(setTitle).toHaveBeenLastCalledWith(APP_NAME))

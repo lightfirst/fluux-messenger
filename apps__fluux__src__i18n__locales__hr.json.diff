@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/hr.json b/apps/fluux/src/i18n/locales/hr.json
+index dcb887afa..61b6a092a 100644
+--- a/apps/fluux/src/i18n/locales/hr.json
++++ b/apps/fluux/src/i18n/locales/hr.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Ovaj certifikat je istekao ili je izdan za drugo ime, pa mu se ne može vjerovati.",
+             "failed": "Ovaj korak nije bilo moguće dovršiti: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Povežite se s vašim XMPP poslužiteljem",
++        "title": "FluuxTier",
++        "subtitle": "Povežite se s chat sobama i izgradite svoju mrežu",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "korisnik@primjer.hr",
+         "jidInvalid": "Unesite JID u obliku ime@example.com",
+         "passwordLabel": "Lozinka",
+         "serverLabel": "Poslužitelj (opcionalno)",
+-        "serverPlaceholder": "wss://chat.primjer.hr/ws",
++        "serverPlaceholder": "wss://chat.primjer.hr:5443/ws",
+         "serverPlaceholderDesktop": "primjer.hr ili tls://domaćin:port",
+         "serverHint": "Ostavite prazno za korištenje domene iz JID-a",
+         "serverHintDesktop": "Ostavite prazno za automatsko otkrivanje. Podržava domenu, tls://domaćin:port, tcp://domaćin:port",
+@@ -86,7 +86,33 @@
+                 "changed": "Poslužitelj je poslao drugačiji certifikat od onoga kojem ste vjerovali za ovaj račun, pa je prijava zaustavljena. Provjerite s administratorom poslužitelja prije nego što povjerujete novome."
+             }
+         },
+-        "advancedMode": "Napredni način"
++        "advancedMode": "Napredni način",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Unesite domenu (WebSocket zadana vrata 5443) ili cijelu wss:// adresu; uobičajene putanje (/ws, /xmpp, /xmpp-websocket) automatski se isprobavaju",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Nije moguće dohvatiti poslužitelj. Provjerite adresu i port, pravila vatrozida/prosljeđivanja portova te jesu li domene ispravno razriješene iz vaše mreže.",
++            "ws-path-not-found": "Poslužitelj odgovara, ali su sve standardne WebSocket putanje odbijene (404). Postavite rukovatelj WebSocket na poslužitelju (ejabberd: request_handlers s /ws: ejabberd_http_ws) i ponovno pokrenite ejabberd. Otvaranjem adrese u pregledniku trebala bi se prikazati informativna stranica WebSocket.",
++            "stream-error": "Poslužitelj je odbio tok registracije (vidjeti dijagnostiku dolje).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Ažuriranje dostupno",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Promijeni status",
+         "localTime": "Lokalno vrijeme kontakta",
+         "monthsAgo": "prije {{count}} mj",
+-        "yearsAgo": "prije {{count}} god"
++        "yearsAgo": "prije {{count}} god",
++        "idle": "Neaktivan"
+     },
+     "status": {
+         "reconnecting": "Ponovno povezivanje...",
+@@ -875,32 +902,41 @@
+         "showLinkImage": "Prikaži sliku",
+         "emojiSuggestions": "Prijedlozi emojija",
+         "saveMessage": "Spremi poruku",
+-        "removeFromSaved": "Ukloni iz spremljenih"
++        "removeFromSaved": "Ukloni iz spremljenih",
++        "keyChangeBanner": {
++            "title": "Šifrirajući ključ korisnika {{name}} je promijenjen",
++            "body": "Čini se da je ovaj kontakt rotirao svoj ključ za šifriranje. Možete potvrditi novi otisak kako biste vratili potpuno povjerenje ili ga prihvatiti bez provjere kako biste nastavili s osnovnim povjerenjem.",
++            "reVerify": "Ponovno provjeri",
++            "encryptionBlocked": "Šifriranje je pauzirano za ovaj razgovor dok ne riješite promjenu.",
++            "acceptWithoutVerifying": "Prihvati bez provjere",
++            "acceptedWithoutVerifying": "Novi ključ prihvaćen. Sugovornik nije provjeren",
++            "acceptFailed": "Nije moguće prihvatiti novi ključ. Pokušajte ponovno"
++        }
+     },
+     "dates": {
+         "today": "Danas",
+         "yesterday": "Jučer"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Zvuk obavijesti",
+-    "nativeNotificationToneDescription": "Odaberite zvuk obavijesti u pozadini. Tiho zadržava zvukove u aplikaciji.",
+-    "nativeSoundDescription": "Reproduciraj zvukove u aplikaciji i za obavijesti u pozadini.",
+-    "notificationTone_default": "Zadano sustava",
+-    "notificationTone_bell": "Zvono",
+-    "notificationTone_chime": "Zvončići",
+-    "notificationTone_pulse": "Puls",
+-    "notificationTone_silent": "Tiho",
+-    "oxNotificationPreview": "Pretpregled šifriranih poruka",
+-    "oxNotificationPreviewDescription": "Prikaži sadržaj poruka u obavijestima. Može se prikazivati na zaključanom zaslonu ovisno o postavkama iOS-a.",
+-    "oxNotificationPreviewFailed": "Nije moguće uključiti preglede. Provjerite jesu li OpenPGP i spremljena veza dostupni.",
+-    "oxNotificationPreviewNeedsPassword": "Unesite lozinku kako bi proširenje obavijesti moglo dohvaćati šifrirane poruke.",
+-    "oxNotificationPreviewKeyUnavailable": "Vaš OpenPGP ključ ne može se koristiti za preglede. Provjerite je li OpenPGP otključan i ima li ključ potključ za šifriranje koji nije istekao.",
+-    "oxNotificationPreviewServerUnreachable": "Nije moguće povezati se s poslužiteljem radi postavljanja pregleda. Provjerite vezu i pokušajte ponovno.",
+-    "oxNotificationPreviewPolicyRefused": "Vaš poslužitelj nije mogao ispuniti minimalnu razinu veze koju ste odabrali, pa pregledi nisu postavljeni. Obavijesti ostaju opće.",
+-    "oxNotificationPreviewPolicyUnsupported": "Ovaj uređaj ne može ponuditi vašu minimalnu razinu veze pa pregledi nisu postavljeni. Obavijesti ostaju opće.",
+-    "oxNotificationPreviewCertificateUntrusted": "Certifikat poslužitelja odbijen je pa pregledi nisu postavljeni. Obavijesti ostaju opće.",
+-    "oxNotificationPreviewPasswordRefused": "Poslužitelj je odbio ovu lozinku.",
+-    "oxNotificationPreviewPasswordSubmit": "Uključi preglede",
++        "nativeNotificationTone": "Zvuk obavijesti",
++        "nativeNotificationToneDescription": "Odaberite zvuk obavijesti u pozadini. Tiho zadržava zvukove u aplikaciji.",
++        "nativeSoundDescription": "Reproduciraj zvukove u aplikaciji i za obavijesti u pozadini.",
++        "notificationTone_default": "Zadano sustava",
++        "notificationTone_bell": "Zvono",
++        "notificationTone_chime": "Zvončići",
++        "notificationTone_pulse": "Puls",
++        "notificationTone_silent": "Tiho",
++        "oxNotificationPreview": "Pretpregled šifriranih poruka",
++        "oxNotificationPreviewDescription": "Prikaži sadržaj poruka u obavijestima. Može se prikazivati na zaključanom zaslonu ovisno o postavkama iOS-a.",
++        "oxNotificationPreviewFailed": "Nije moguće uključiti preglede. Provjerite jesu li OpenPGP i spremljena veza dostupni.",
++        "oxNotificationPreviewNeedsPassword": "Unesite lozinku kako bi proširenje obavijesti moglo dohvaćati šifrirane poruke.",
++        "oxNotificationPreviewKeyUnavailable": "Vaš OpenPGP ključ ne može se koristiti za preglede. Provjerite je li OpenPGP otključan i ima li ključ potključ za šifriranje koji nije istekao.",
++        "oxNotificationPreviewServerUnreachable": "Nije moguće povezati se s poslužiteljem radi postavljanja pregleda. Provjerite vezu i pokušajte ponovno.",
++        "oxNotificationPreviewPolicyRefused": "Vaš poslužitelj nije mogao ispuniti minimalnu razinu veze koju ste odabrali, pa pregledi nisu postavljeni. Obavijesti ostaju opće.",
++        "oxNotificationPreviewPolicyUnsupported": "Ovaj uređaj ne može ponuditi vašu minimalnu razinu veze pa pregledi nisu postavljeni. Obavijesti ostaju opće.",
++        "oxNotificationPreviewCertificateUntrusted": "Certifikat poslužitelja odbijen je pa pregledi nisu postavljeni. Obavijesti ostaju opće.",
++        "oxNotificationPreviewPasswordRefused": "Poslužitelj je odbio ovu lozinku.",
++        "oxNotificationPreviewPasswordSubmit": "Uključi preglede",
+         "title": "Postavke",
+         "categories": {
+             "profile": "Profil",
+@@ -914,7 +950,8 @@
+             "encryption": "Šifriranje",
+             "privacy": "Privatnost",
+             "mcp": "Integracija Claudea",
+-            "advanced": "Napredno"
++            "advanced": "Napredno",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Vaš profil, račun i povezani uređaji.",
+@@ -928,7 +965,8 @@
+             "storage": "Mediji u predmemoriji ovog uređaja i prostor koji zauzimaju.",
+             "updates": "Održavajte Fluux ažurnim.",
+             "mcp": "Postavke lokalnog Claude mosta.",
+-            "advanced": "Alati za razvojne programere i dijagnostika."
++            "advanced": "Alati za razvojne programere i dijagnostika.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Općenito",
+@@ -1341,7 +1379,8 @@
+             "unlockPassphraseMismatch": "Lozinke se ne podudaraju",
+             "unlockPassphraseTooShort": "Lozinka mora imati najmanje 8 znakova",
+             "lockedBannerBody": "Tvoj ključ za enkripciju je zaključan. Unesi lozinku za aktivaciju enkripcije za ovu sesiju.",
+-            "rotateNotSupportedWeb": "Rotacija ključa nije dostupna na webu. Koristi aplikaciju za stolna računala."
++            "rotateNotSupportedWeb": "Rotacija ključa nije dostupna na webu. Koristi aplikaciju za stolna računala.",
++            "experimental": "Eksperimentalno"
+         },
+         "mediaAutoDownload": "Automatsko preuzimanje medija",
+         "mediaAutoDownloadDescription": "Odaberite kada se slike, videozapisi i datoteke učitavaju automatski.",
+@@ -1410,6 +1449,18 @@
+             "descriptionWindows": "Kada je uključeno, minimiziranje ili zatvaranje skriva Fluux u područje obavijesti.",
+             "descriptionLinux": "Kada je uključeno, zatvaranje skriva Fluux u područje obavijesti ako je podržano. Minimiziranje zadržava uobičajeno ponašanje radne površine.",
+             "unavailableLinux": "Kompatibilno područje obavijesti nije dostupno. Zatvaranje će ugasiti Fluux."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1845,7 +1896,11 @@
+         "allow_subscription": "Dopusti korisnicima pretplatu na poruke sobe bez prisutnosti. Pretplatnici primaju poruke bez ulaska u sobu, korisno za mobilne klijente ili obavijesti.",
+         "muc#roomconfig_voicerequestmininterval": "Minimalno vrijeme čekanja (u sekundama) između zahtjeva za govor od istog posjetitelja.",
+         "enable_hats": "Omogući prikaz znački uz imena sudionika koje pokazuju posebne uloge ili pripadnosti.",
+-        "mam": "Omogući arhivu poruka (MAM) kako bi klijenti mogli dohvatiti prošle poruke prilikom pridruživanja ili ponovnog povezivanja. To je povijest koju sudionici vide u svojoj aplikaciji za razgovor."
++        "mam": "Omogući arhivu poruka (MAM) kako bi klijenti mogli dohvatiti prošle poruke prilikom pridruživanja ili ponovnog povezivanja. To je povijest koju sudionici vide u svojoj aplikaciji za razgovor.",
++        "allow_visitor_status": "Dopusti posjetiteljima da uključe statusnu poruku uz svoju prisutnost.",
++        "allow_visitor_nickchange": "Dopusti posjetiteljima da promijene nadimak u sobi.",
++        "allow_voice_requests": "Dopusti posjetiteljima u moderiranoj sobi da zatraže dozvolu za govor.",
++        "voice_request_min_interval": "Minimalno vrijeme čekanja (u sekundama) između zahtjeva za govor od istog posjetitelja."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux je već otvoren u drugoj kartici",

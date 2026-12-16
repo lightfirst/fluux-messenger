@@ -1,0 +1,124 @@
+diff --git a/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx b/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx
+index 755f8fba6..776f098c4 100644
+--- a/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx
++++ b/apps/fluux/src/hooks/useRoomJoinWarning.test.tsx
+@@ -1,23 +1,9 @@
+-import { describe, it, expect, vi, beforeEach } from 'vitest'
++import { describe, it, expect, vi } from 'vitest'
+ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+ import { useRoomJoinWarning } from './useRoomJoinWarning'
+ 
+-const mockGetRoomInfo = vi.fn()
+-const mockAcknowledge = vi.fn()
+-const mockIsAcknowledged = vi.fn(() => false)
+-
+-vi.mock('@fluux/sdk', async (importOriginal) => ({
+-  ...(await importOriginal<typeof import('@fluux/sdk')>()),
+-  useRoomActions: () => ({
+-    getRoomInfo: mockGetRoomInfo,
+-    acknowledgeNonAnonymousRoom: mockAcknowledge,
+-    isNonAnonymousRoomAcknowledged: mockIsAcknowledged,
+-  }),
+-}))
+-
+-vi.mock('react-i18next', () => ({
+-  useTranslation: () => ({ t: (key: string) => key }),
+-}))
++// EasyTier 集成：非匿名房间确认弹窗已移除 —— confirmJoin 直接放行、
++// warningDialog 恒为 null。以下用例锁定这一行为（点击房间直接进入）。
+ 
+ function Harness({ onResult }: { onResult: (v: boolean) => void }) {
+   const { confirmJoin, warningDialog } = useRoomJoinWarning()
+@@ -29,14 +15,8 @@ function Harness({ onResult }: { onResult: (v: boolean) => void }) {
+   )
+ }
+ 
+-describe('useRoomJoinWarning', () => {
+-  beforeEach(() => {
+-    vi.clearAllMocks()
+-    mockIsAcknowledged.mockReturnValue(false)
+-  })
+-
+-  it('proceeds without a dialog for a semi-anonymous room', async () => {
+-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: false, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
++describe('useRoomJoinWarning (EasyTier: no confirmation dialog)', () => {
++  it('resolves to true immediately without any dialog', async () => {
+     const onResult = vi.fn()
+     render(<Harness onResult={onResult} />)
+ 
+@@ -44,71 +24,13 @@ describe('useRoomJoinWarning', () => {
+ 
+     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
+     expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
+-    expect(mockAcknowledge).not.toHaveBeenCalled()
++    expect(screen.queryByText('common.cancel')).not.toBeInTheDocument()
+   })
+ 
+-  it('proceeds without a dialog when the room is non-anonymous but private', async () => {
+-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: true, supportsMAM: false, supportsReactions: true, supportsHats: false })
++  it('renders no warning dialog element', () => {
+     const onResult = vi.fn()
+-    render(<Harness onResult={onResult} />)
+-
+-    fireEvent.click(screen.getByText('go'))
+-
+-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
+-    expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
+-  })
+-
+-  it('warns for a non-anonymous public room and proceeds + acknowledges on confirm', async () => {
+-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
+-    const onResult = vi.fn()
+-    render(<Harness onResult={onResult} />)
+-
+-    fireEvent.click(screen.getByText('go'))
+-
+-    // Dialog appears; not resolved yet
+-    await waitFor(() => expect(screen.getByText('rooms.nonAnonWarningConfirm')).toBeInTheDocument())
++    const { container } = render(<Harness onResult={onResult} />)
++    expect(container.querySelector('[role="dialog"]')).not.toBeInTheDocument()
+     expect(onResult).not.toHaveBeenCalled()
+-
+-    fireEvent.click(screen.getByText('rooms.nonAnonWarningConfirm'))
+-
+-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
+-    expect(mockAcknowledge).toHaveBeenCalledWith('room@conference.example.com')
+-  })
+-
+-  it('aborts (returns false) and does not acknowledge on cancel', async () => {
+-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
+-    const onResult = vi.fn()
+-    render(<Harness onResult={onResult} />)
+-
+-    fireEvent.click(screen.getByText('go'))
+-    await waitFor(() => expect(screen.getByText('common.cancel')).toBeInTheDocument())
+-
+-    fireEvent.click(screen.getByText('common.cancel'))
+-
+-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(false))
+-    expect(mockAcknowledge).not.toHaveBeenCalled()
+-  })
+-
+-  it('skips the dialog for an already-acknowledged room', async () => {
+-    mockGetRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: false, supportsMAM: false, supportsReactions: true, supportsHats: false })
+-    mockIsAcknowledged.mockReturnValue(true)
+-    const onResult = vi.fn()
+-    render(<Harness onResult={onResult} />)
+-
+-    fireEvent.click(screen.getByText('go'))
+-
+-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
+-    expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
+-  })
+-
+-  it('proceeds when room info cannot be fetched (cannot confirm exposure)', async () => {
+-    mockGetRoomInfo.mockResolvedValue(null)
+-    const onResult = vi.fn()
+-    render(<Harness onResult={onResult} />)
+-
+-    fireEvent.click(screen.getByText('go'))
+-
+-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
+-    expect(screen.queryByText('rooms.nonAnonWarningConfirm')).not.toBeInTheDocument()
+   })
+ })

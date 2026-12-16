@@ -46,14 +46,14 @@
             "notReviewable": "Този сертификат е изтекъл или е издаден за друго име, затова не може да му се вярва.",
             "failed": "Тази стъпка не можа да бъде завършена: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Свържете се с вашия XMPP сървър",
+        "title": "FluuxTier",
+        "subtitle": "Свържете се към чат стаите и изградете мрежата си",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "потребител@example.com",
         "jidInvalid": "Въведете JID във формат име@example.com",
         "passwordLabel": "Парола",
         "serverLabel": "Сървър (незадължително)",
-        "serverPlaceholder": "wss://chat.example.com/ws",
+        "serverPlaceholder": "wss://chat.example.com:5443/ws",
         "serverPlaceholderDesktop": "example.com или tls://хост:порт",
         "serverHint": "Оставете празно, за да използвате домейна от JID",
         "serverHintDesktop": "Оставете празно за автоматично откриване. Поддържа домейн, tls://хост:порт, tcp://хост:порт",
@@ -86,7 +86,33 @@
                 "changed": "Сървърът изпрати различен сертификат от този, на който сте се доверили за този профил, затова влизането беше спряно. Консултирайте се с администратора на сървъра, преди да се доверите на новия."
             }
         },
-        "advancedMode": "Разширен режим"
+        "advancedMode": "Разширен режим",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Въведете домейн (WebSocket по подразбиране порт 5443) или пълен адрес wss://; типичните пътища (/ws, /xmpp, /xmpp-websocket) се изпробват автоматично",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Сървърът не е достъпен. Проверете адреса и порта, правилата за защитна стена/пренасочване на портове и дали домейнът се разрешава правилно от вашата мрежа.",
+            "ws-path-not-found": "Сървърът отговаря, но всички стандартни WebSocket пътища са отхвърлени (404). Настройте WebSocket обработчик на сървъра (ejabberd: request_handlers с /ws: ejabberd_http_ws) и рестартирайте ejabberd. При отваряне на адреса в браузър трябва да се появи информационната страница за WebSocket.",
+            "stream-error": "Сървърът отхвърли потока за регистрация (вижте диагностиката по-долу).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Налична актуализация",
@@ -135,7 +161,8 @@
         "changeStatus": "Промени статус",
         "localTime": "Местно време на контакта",
         "monthsAgo": "преди {{count}} мес",
-        "yearsAgo": "преди {{count}} г"
+        "yearsAgo": "преди {{count}} г",
+        "idle": "Неактивен"
     },
     "status": {
         "reconnecting": "Повторно свързване...",
@@ -873,32 +900,41 @@
         "showLinkImage": "Покажи изображение",
         "emojiSuggestions": "Предложения за емоджи",
         "saveMessage": "Запази съобщението",
-        "removeFromSaved": "Премахни от запазените"
+        "removeFromSaved": "Премахни от запазените",
+        "keyChangeBanner": {
+            "title": "Шифровъчният ключ на {{name}} се промени",
+            "body": "Изглежда, че този контакт е сменил ключа си за шифроване. Можете да потвърдите новия отпечатък, за да възстановите пълното доверие, или да го приемете без проверка, за да продължите с базово доверие.",
+            "reVerify": "Провери отново",
+            "encryptionBlocked": "Шифроването е спряно за този разговор, докато не разрешите промяната.",
+            "acceptWithoutVerifying": "Приемане без проверка",
+            "acceptedWithoutVerifying": "Новият ключ е приет. Контактът не е потвърден",
+            "acceptFailed": "Неуспешно приемане на новия ключ. Опитайте отново"
+        }
     },
     "dates": {
         "today": "Днес",
         "yesterday": "Вчера"
     },
     "settings": {
-    "nativeNotificationTone": "Звук на известията",
-    "nativeNotificationToneDescription": "Изберете звук за известията във фонов режим. Без звук запазва звуците в приложението.",
-    "nativeSoundDescription": "Възпроизвеждане на звуци в приложението и за известията във фонов режим.",
-    "notificationTone_default": "Системен звук",
-    "notificationTone_bell": "Камбанка",
-    "notificationTone_chime": "Камбанен звън",
-    "notificationTone_pulse": "Пулс",
-    "notificationTone_silent": "Без звук",
-    "oxNotificationPreview": "Преглед на шифровани съобщения",
-    "oxNotificationPreviewDescription": "Показване на съдържанието на съобщенията в известията. То може да се показва на заключения екран според настройките на iOS.",
-    "oxNotificationPreviewFailed": "Прегледите не могат да се включат. Проверете дали OpenPGP и запазената връзка са налични.",
-    "oxNotificationPreviewNeedsPassword": "Въведете паролата си, за да може разширението за известия да изтегля шифровани съобщения.",
-    "oxNotificationPreviewKeyUnavailable": "Вашият OpenPGP ключ не може да се използва за прегледи. Уверете се, че OpenPGP е отключен и ключът има подключ за шифроване с неизтекъл срок.",
-    "oxNotificationPreviewServerUnreachable": "Сървърът ви не може да бъде достигнат за настройка на прегледите. Проверете връзката си и опитайте отново.",
-    "oxNotificationPreviewPolicyRefused": "Вашият сървър не можа да изпълни минималното ниво на връзката, затова визуализациите не бяха настроени. Известията остават общи.",
-    "oxNotificationPreviewPolicyUnsupported": "Това устройство не може да осигури избраното от вас минимално ниво на връзка, затова визуализациите не бяха настроени. Известията остават общи.",
-    "oxNotificationPreviewCertificateUntrusted": "Сертификатът на сървъра беше отхвърлен, затова визуализациите не бяха настроени. Известията остават общи.",
-    "oxNotificationPreviewPasswordRefused": "Сървърът отхвърли тази парола.",
-    "oxNotificationPreviewPasswordSubmit": "Включване на прегледите",
+        "nativeNotificationTone": "Звук на известията",
+        "nativeNotificationToneDescription": "Изберете звук за известията във фонов режим. Без звук запазва звуците в приложението.",
+        "nativeSoundDescription": "Възпроизвеждане на звуци в приложението и за известията във фонов режим.",
+        "notificationTone_default": "Системен звук",
+        "notificationTone_bell": "Камбанка",
+        "notificationTone_chime": "Камбанен звън",
+        "notificationTone_pulse": "Пулс",
+        "notificationTone_silent": "Без звук",
+        "oxNotificationPreview": "Преглед на шифровани съобщения",
+        "oxNotificationPreviewDescription": "Показване на съдържанието на съобщенията в известията. То може да се показва на заключения екран според настройките на iOS.",
+        "oxNotificationPreviewFailed": "Прегледите не могат да се включат. Проверете дали OpenPGP и запазената връзка са налични.",
+        "oxNotificationPreviewNeedsPassword": "Въведете паролата си, за да може разширението за известия да изтегля шифровани съобщения.",
+        "oxNotificationPreviewKeyUnavailable": "Вашият OpenPGP ключ не може да се използва за прегледи. Уверете се, че OpenPGP е отключен и ключът има подключ за шифроване с неизтекъл срок.",
+        "oxNotificationPreviewServerUnreachable": "Сървърът ви не може да бъде достигнат за настройка на прегледите. Проверете връзката си и опитайте отново.",
+        "oxNotificationPreviewPolicyRefused": "Вашият сървър не можа да изпълни минималното ниво на връзката, затова визуализациите не бяха настроени. Известията остават общи.",
+        "oxNotificationPreviewPolicyUnsupported": "Това устройство не може да осигури избраното от вас минимално ниво на връзка, затова визуализациите не бяха настроени. Известията остават общи.",
+        "oxNotificationPreviewCertificateUntrusted": "Сертификатът на сървъра беше отхвърлен, затова визуализациите не бяха настроени. Известията остават общи.",
+        "oxNotificationPreviewPasswordRefused": "Сървърът отхвърли тази парола.",
+        "oxNotificationPreviewPasswordSubmit": "Включване на прегледите",
         "title": "Настройки",
         "categories": {
             "profile": "Профил",
@@ -912,7 +948,8 @@
             "encryption": "Шифроване",
             "privacy": "Поверителност",
             "mcp": "Интеграция с Claude",
-            "advanced": "Разширени"
+            "advanced": "Разширени",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Вашият профил, акаунт и свързани устройства.",
@@ -926,7 +963,8 @@
             "storage": "Медия в кеша на това устройство и мястото, което заема.",
             "updates": "Поддържайте Fluux актуален.",
             "mcp": "Настройки на локалния мост към Claude.",
-            "advanced": "Инструменти за разработчици и диагностика."
+            "advanced": "Инструменти за разработчици и диагностика.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "Общи",
@@ -1339,7 +1377,8 @@
             "unlockPassphraseMismatch": "Паролите не съвпадат",
             "unlockPassphraseTooShort": "Паролата трябва да е поне 8 символа",
             "lockedBannerBody": "Ключът ти е заключен. Въведи паролата, за да активираш шифроването за тази сесия.",
-            "rotateNotSupportedWeb": "Ротацията на ключ не е достъпна в уеб. Използвай настолното приложение."
+            "rotateNotSupportedWeb": "Ротацията на ключ не е достъпна в уеб. Използвай настолното приложение.",
+            "experimental": "Експериментално"
         },
         "mediaAutoDownload": "Автоматично изтегляне на медия",
         "mediaAutoDownloadDescription": "Изберете кога изображенията, видеоклиповете и файловете се зареждат автоматично.",
@@ -1408,6 +1447,18 @@
             "descriptionWindows": "Когато е включено, минимизирането или затварянето скрива Fluux в системната област.",
             "descriptionLinux": "Когато е включено, затварянето скрива Fluux в системната област, ако се поддържа. Минимизирането следва нормалното поведение на работния плот.",
             "unavailableLinux": "Няма съвместима системна област. Затварянето ще прекрати Fluux."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1843,7 +1894,11 @@
         "allow_subscription": "Разрешаване на потребителите да се абонират за съобщения в стаята без да присъстват. Абонатите получават съобщения без да влизат в стаята, полезно за мобилни клиенти или известия.",
         "muc#roomconfig_voicerequestmininterval": "Минимално време за изчакване (в секунди) между заявките за глас от един и същи посетител.",
         "enable_hats": "Включване на показване на значки до имената на участниците, показващи специални роли или принадлежности.",
-        "mam": "Включване на архив на съобщения (MAM), за да могат клиентите да извличат минали съобщения при присъединяване или повторно свързване. Това е историята, която участниците виждат в чат приложението си."
+        "mam": "Включване на архив на съобщения (MAM), за да могат клиентите да извличат минали съобщения при присъединяване или повторно свързване. Това е историята, която участниците виждат в чат приложението си.",
+        "allow_visitor_status": "Разрешаване на посетителите да включват съобщение за статус в присъствието си.",
+        "allow_visitor_nickchange": "Разрешаване на посетителите да променят псевдонима си в стаята.",
+        "allow_voice_requests": "Разрешаване на посетителите в модерирана стая да поискат разрешение да говорят.",
+        "voice_request_min_interval": "Минимално време за изчакване (в секунди) между заявките за глас от един и същи посетител."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux вече е отворен в друг раздел",

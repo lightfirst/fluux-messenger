@@ -46,14 +46,14 @@
             "notReviewable": "Aquest certificat ha caducat o s'ha emès per a un altre nom, de manera que no s'hi pot confiar.",
             "failed": "No s'ha pogut completar aquest pas: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Connecta't al teu servidor XMPP",
+        "title": "FluuxTier",
+        "subtitle": "Connecteu-vos a les sales de xat i munteu la vostra xarxa",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "usuari@exemple.com",
         "jidInvalid": "Introduïu un JID com ara nom@exemple.com",
         "passwordLabel": "Mot de pas",
         "serverLabel": "Servidor (Opcional)",
-        "serverPlaceholder": "wss://xat.exemple.com/ws",
+        "serverPlaceholder": "wss://xat.exemple.com:5443/ws",
         "serverPlaceholderDesktop": "exemple.com o tls://servidor:port",
         "serverHint": "Deixa-ho buit per fer servir el domini del JID",
         "serverHintDesktop": "Deixa-ho buit per autodetectar. Suporta domini, tls://servidor:port, tcp://servidor:port",
@@ -86,7 +86,33 @@
                 "changed": "El servidor ha enviat un certificat diferent del que vau confiar per a aquest compte, de manera que s'ha aturat l'inici de sessió. Consulteu l'administrador del servidor abans de confiar en el nou."
             }
         },
-        "advancedMode": "Mode avançat"
+        "advancedMode": "Mode avançat",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Introdueix un domini (WebSocket al port 5443 per defecte) o una adreça wss:// completa; els camins habituals (/ws, /xmpp, /xmpp-websocket) es proven automàticament",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "No es pot connectar amb el servidor. Comproveu l'adreça i el port, les regles de tallafoc/reenviament de ports i que el domini es resolgui correctament des de la vostra xarxa.",
+            "ws-path-not-found": "El servidor respon, però totes les rutes WebSocket estàndard han estat rebutjades (404). Configureu un gestor WebSocket al servidor (ejabberd: request_handlers amb /ws: ejabberd_http_ws) i reinicieu ejabberd. En obrir l'adreça en un navegador hauria d'aparèixer la pàgina informativa de WebSocket.",
+            "stream-error": "El servidor ha rebutjat el flux de registre (vegeu el diagnòstic a sota).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Actualització disponible",
@@ -137,7 +163,8 @@
         "monthsAgo": "fa {{count}} mesos",
         "yearsAgo": "fa {{count}} anys",
         "monthsAgo_one": "fa {{count}} mes",
-        "yearsAgo_one": "fa {{count}} any"
+        "yearsAgo_one": "fa {{count}} any",
+        "idle": "Inactiu"
     },
     "status": {
         "reconnecting": "Reconnectant...",
@@ -877,32 +904,41 @@
         "showLinkImage": "Mostra la imatge",
         "emojiSuggestions": "Suggeriments d'emoji",
         "saveMessage": "Desa el missatge",
-        "removeFromSaved": "Treu dels desats"
+        "removeFromSaved": "Treu dels desats",
+        "keyChangeBanner": {
+            "title": "La clau de xifratge de {{name}} ha canviat",
+            "body": "Sembla que aquest contacte ha rotat la seva clau de xifratge. Pots verificar la nova empremta per restaurar la confiança plena, o acceptar-la sense verificar per continuar amb confiança bàsica.",
+            "reVerify": "Tornar a verificar",
+            "encryptionBlocked": "El xifratge està en pausa per a aquesta conversa fins que resolguis el canvi.",
+            "acceptWithoutVerifying": "Acceptar sense verificar",
+            "acceptedWithoutVerifying": "Clau nova acceptada. El contacte no està verificat",
+            "acceptFailed": "No s'ha pogut acceptar la clau nova. Torna-ho a provar"
+        }
     },
     "dates": {
         "today": "Avui",
         "yesterday": "Ahir"
     },
     "settings": {
-    "nativeNotificationTone": "So de notificació",
-    "nativeNotificationToneDescription": "Tria el so de les notificacions en segon pla. Silenci manté els sons de l’aplicació.",
-    "nativeSoundDescription": "Reproduir sons a l’aplicació i a les notificacions en segon pla.",
-    "notificationTone_default": "Predeterminat del sistema",
-    "notificationTone_bell": "Campana",
-    "notificationTone_chime": "Carilló",
-    "notificationTone_pulse": "Pols",
-    "notificationTone_silent": "Silenci",
-    "oxNotificationPreview": "Previsualització de missatges xifrats",
-    "oxNotificationPreviewDescription": "Mostra el contingut dels missatges a les notificacions. Pot aparèixer a la pantalla bloquejada segons la configuració de l’iOS.",
-    "oxNotificationPreviewFailed": "No s’han pogut activar les previsualitzacions. Comprova que OpenPGP i la connexió desada estiguin disponibles.",
-    "oxNotificationPreviewNeedsPassword": "Introdueix la contrasenya perquè l'extensió de notificacions pugui obtenir els missatges xifrats.",
-    "oxNotificationPreviewKeyUnavailable": "La teva clau OpenPGP no es pot fer servir per a les previsualitzacions. Comprova que OpenPGP està desbloquejat i que la clau té una subclau de xifratge no caducada.",
-    "oxNotificationPreviewServerUnreachable": "No s'ha pogut contactar amb el servidor per configurar les previsualitzacions. Comprova la connexió i torna-ho a provar.",
-    "oxNotificationPreviewPolicyRefused": "El teu servidor no ha pogut complir el nivell mínim de connexió, de manera que no s'han configurat les previsualitzacions. Les notificacions continuen sent genèriques.",
-    "oxNotificationPreviewPolicyUnsupported": "Aquest dispositiu no pot oferir el nivell mínim de connexió que heu definit, així que les previsualitzacions no s'han configurat. Les notificacions es mantenen genèriques.",
-    "oxNotificationPreviewCertificateUntrusted": "S'ha rebutjat el certificat del servidor, així que les previsualitzacions no s'han configurat. Les notificacions es mantenen genèriques.",
-    "oxNotificationPreviewPasswordRefused": "El servidor ha rebutjat aquesta contrasenya.",
-    "oxNotificationPreviewPasswordSubmit": "Activa les previsualitzacions",
+        "nativeNotificationTone": "So de notificació",
+        "nativeNotificationToneDescription": "Tria el so de les notificacions en segon pla. Silenci manté els sons de l’aplicació.",
+        "nativeSoundDescription": "Reproduir sons a l’aplicació i a les notificacions en segon pla.",
+        "notificationTone_default": "Predeterminat del sistema",
+        "notificationTone_bell": "Campana",
+        "notificationTone_chime": "Carilló",
+        "notificationTone_pulse": "Pols",
+        "notificationTone_silent": "Silenci",
+        "oxNotificationPreview": "Previsualització de missatges xifrats",
+        "oxNotificationPreviewDescription": "Mostra el contingut dels missatges a les notificacions. Pot aparèixer a la pantalla bloquejada segons la configuració de l’iOS.",
+        "oxNotificationPreviewFailed": "No s’han pogut activar les previsualitzacions. Comprova que OpenPGP i la connexió desada estiguin disponibles.",
+        "oxNotificationPreviewNeedsPassword": "Introdueix la contrasenya perquè l'extensió de notificacions pugui obtenir els missatges xifrats.",
+        "oxNotificationPreviewKeyUnavailable": "La teva clau OpenPGP no es pot fer servir per a les previsualitzacions. Comprova que OpenPGP està desbloquejat i que la clau té una subclau de xifratge no caducada.",
+        "oxNotificationPreviewServerUnreachable": "No s'ha pogut contactar amb el servidor per configurar les previsualitzacions. Comprova la connexió i torna-ho a provar.",
+        "oxNotificationPreviewPolicyRefused": "El teu servidor no ha pogut complir el nivell mínim de connexió, de manera que no s'han configurat les previsualitzacions. Les notificacions continuen sent genèriques.",
+        "oxNotificationPreviewPolicyUnsupported": "Aquest dispositiu no pot oferir el nivell mínim de connexió que heu definit, així que les previsualitzacions no s'han configurat. Les notificacions es mantenen genèriques.",
+        "oxNotificationPreviewCertificateUntrusted": "S'ha rebutjat el certificat del servidor, així que les previsualitzacions no s'han configurat. Les notificacions es mantenen genèriques.",
+        "oxNotificationPreviewPasswordRefused": "El servidor ha rebutjat aquesta contrasenya.",
+        "oxNotificationPreviewPasswordSubmit": "Activa les previsualitzacions",
         "title": "Configuració",
         "categories": {
             "profile": "Perfil",
@@ -916,7 +952,8 @@
             "encryption": "Xifratge",
             "privacy": "Privadesa",
             "mcp": "Integració amb Claude",
-            "advanced": "Avançat"
+            "advanced": "Avançat",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "El teu perfil, el teu compte i els dispositius connectats.",
@@ -930,7 +967,8 @@
             "storage": "Multimèdia en memòria cau en aquest dispositiu i l'espai que ocupa.",
             "updates": "Mantén Fluux actualitzat.",
             "mcp": "Configuració del pont local de Claude.",
-            "advanced": "Eines de desenvolupament i diagnòstic."
+            "advanced": "Eines de desenvolupament i diagnòstic.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "General",
@@ -1343,7 +1381,8 @@
             "unlockPassphraseMismatch": "Les contrasenyes no coincideixen",
             "unlockPassphraseTooShort": "La contrasenya ha de tenir almenys 8 caràcters",
             "lockedBannerBody": "La teva clau de xifratge està bloquejada. Introdueix la contrasenya per activar el xifratge per a aquesta sessió.",
-            "rotateNotSupportedWeb": "La rotació de claus no està disponible al web. Utilitza l'aplicació d'escriptori."
+            "rotateNotSupportedWeb": "La rotació de claus no està disponible al web. Utilitza l'aplicació d'escriptori.",
+            "experimental": "Experimental"
         },
         "mediaAutoDownload": "Descàrrega automàtica de multimèdia",
         "mediaAutoDownloadDescription": "Trieu quan es carreguen automàticament les imatges, els vídeos i els fitxers.",
@@ -1412,6 +1451,18 @@
             "descriptionWindows": "Quan està activat, minimitzar o tancar Fluux l'amaga a la safata del sistema.",
             "descriptionLinux": "Quan està activat, tancar Fluux l'amaga a la safata del sistema si és compatible. Minimitzar manté el comportament normal de l'escriptori.",
             "unavailableLinux": "No hi ha cap safata del sistema compatible disponible. Tancar Fluux sortirà de l'aplicació."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1847,7 +1898,11 @@
         "allow_subscription": "Permet als usuaris subscriure's als missatges de la sala sense ser-hi presents. Els subscriptors reben missatges sense unir-se a la sala, útil per a clients mòbils o notificacions.",
         "muc#roomconfig_voicerequestmininterval": "Temps d'espera mínim (en segons) entre sol·licituds de veu del mateix visitant.",
         "enable_hats": "Activa la visualització d'insígnies al costat dels noms dels participants, mostrant rols o afiliacions especials.",
-        "mam": "Activa l'arxiu de missatges (MAM) perquè els clients puguin obtenir missatges anteriors en unir-se o reconnectar-se. Aquest és l'historial que els participants veuen a la seva aplicació de xat."
+        "mam": "Activa l'arxiu de missatges (MAM) perquè els clients puguin obtenir missatges anteriors en unir-se o reconnectar-se. Aquest és l'historial que els participants veuen a la seva aplicació de xat.",
+        "allow_visitor_status": "Permet als visitants incloure un missatge d'estat amb la seva presència.",
+        "allow_visitor_nickchange": "Permet als visitants canviar el seu sobrenom a la sala.",
+        "allow_voice_requests": "Permet als visitants d'una sala moderada sol·licitar permís per parlar.",
+        "voice_request_min_interval": "Temps d'espera mínim (en segons) entre sol·licituds de veu del mateix visitant."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux ja està obert en una altra pestanya",

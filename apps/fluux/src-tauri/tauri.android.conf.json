@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Fluux Messenger Android Dev",
+  "productName": "FluuxTier Android Dev",
   "identifier": "net.processone.fluux",
   "build": {
     "features": ["mobile-minimum-qualified"],
     "beforeDevCommand": "npm run dev -- --host 0.0.0.0"
   },
   "app": {
-    "windows": [{ "title": "Fluux Messenger Android Dev", "useHttpsScheme": false }],
+    "windows": [{ "title": "FluuxTier Android Dev", "useHttpsScheme": false }],
     "security": { "capabilities": ["android"] }
   },
   "bundle": {

@@ -1,75 +1,27 @@
-import { useCallback, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { useRoomActions, getLocalPart, type RoomFeatures } from '@fluux/sdk'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
-
-interface PendingWarning {
-  roomName: string
-  resolve: (confirmed: boolean) => void
-}
+import { useCallback } from 'react'
 
 /**
- * Guards joining a MUC room that would expose the user's real JID (issue #37).
+ * EasyTier 集成改动：非匿名房间的加入确认提醒已移除（原 issue #37 警告弹窗）。
  *
- * `confirmJoin(roomJid)` inspects the room via disco#info and, if it is
- * non-anonymous and not deliberately private (members-only/hidden), shows a
- * one-time warning before the caller joins. It resolves to `true` when the join
- * should proceed (room is safe, already acknowledged, or the user accepted the
- * warning) and `false` when the user declined. Accepting records the
- * acknowledgement so the room is not warned about again.
+ * `confirmJoin(roomJid)` 现在直接返回 `true`——点击房间立即进入，不再弹出
+ * 「该房间会向所有人显示你的真实 JID」的确认对话。原因：
+ * 1. EasyTier 宿主集成的 IP 广播映射依赖非匿名房间中成员的真实 JID；
+ * 2. 新建房间已默认非匿名（MUC.createRoom / configureQuickChat 强制提交
+ *    `muc#roomconfig_whois='anyone'`），匿名兜底纠正见 useEasyTierBridge；
+ * 3. 每次进房前的 disco#info 往返 + 确认弹窗打断流程。
  *
- * Render the returned `warningDialog` somewhere in the component so the prompt
- * can appear; it is `null` when no warning is pending.
+ * 保留原有 API 形状（confirmJoin / warningDialog），全部调用点无需修改。
  *
  * @example
  * const { confirmJoin, warningDialog } = useRoomJoinWarning()
- * // in a handler:
- * if (!(await confirmJoin(roomJid))) return
+ * if (!(await confirmJoin(roomJid))) return  // 恒为 true，直接 join
  * await joinRoom(roomJid, nickname)
- * // in JSX:
- * {warningDialog}
  */
 export function useRoomJoinWarning() {
-  const { t } = useTranslation()
-  const { getRoomInfo, acknowledgeNonAnonymousRoom, isNonAnonymousRoomAcknowledged } = useRoomActions()
-  const [pending, setPending] = useState<PendingWarning | null>(null)
+  const confirmJoin = useCallback(async (_roomJid: string): Promise<boolean> => true, [])
 
-  const confirmJoin = useCallback(
-    async (roomJid: string): Promise<boolean> => {
-      const features: RoomFeatures | null = await getRoomInfo(roomJid).catch(() => null)
-
-      // Real-JID exposure = non-anonymous AND not deliberately private. A missing
-      // public/access flag never silences the warning (fail-safe); only a positive
-      // private signal (members-only/hidden) suppresses it.
-      const exposesRealJid = features ? features.isNonAnonymous && !features.isPrivate : false
-      if (!exposesRealJid || isNonAnonymousRoomAcknowledged(roomJid)) {
-        return true
-      }
-
-      const roomName = features?.name || getLocalPart(roomJid)
-      const confirmed = await new Promise<boolean>((resolve) => {
-        setPending({ roomName, resolve })
-      })
-      setPending(null)
-
-      if (confirmed) {
-        acknowledgeNonAnonymousRoom(roomJid)
-      }
-      return confirmed
-    },
-    [getRoomInfo, acknowledgeNonAnonymousRoom, isNonAnonymousRoomAcknowledged]
-  )
-
-  const warningDialog = pending ? (
-    <ConfirmDialog
-      title={t('rooms.nonAnonWarningTitle')}
-      message={t('rooms.nonAnonWarningMessage', { room: pending.roomName })}
-      confirmLabel={t('rooms.nonAnonWarningConfirm')}
-      variant="warning"
-      onConfirm={() => pending.resolve(true)}
-      onCancel={() => pending.resolve(false)}
-    />
-  ) : null
+  // 原确认弹窗已移除：恒为 null，调用点的 JSX 渲染无副作用。
+  const warningDialog = null
 
   return { confirmJoin, warningDialog }
 }

@@ -1,0 +1,189 @@
+diff --git a/apps/fluux/src/i18n/locales/ko.json b/apps/fluux/src/i18n/locales/ko.json
+index 9309d95b7..4245de620 100644
+--- a/apps/fluux/src/i18n/locales/ko.json
++++ b/apps/fluux/src/i18n/locales/ko.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "이 인증서는 만료되었거나 다른 이름으로 발급되어 신뢰할 수 없습니다.",
+             "failed": "이 단계를 완료하지 못했습니다: {{error}}"
+         },
+-        "title": "Fluux 메신저",
+-        "subtitle": "XMPP 서버에 연결",
++        "title": "FluuxTier",
++        "subtitle": "채팅방에 연결하고 메시 네트워크를 구축하세요",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "user@example.com",
+         "jidInvalid": "name@example.com 형식으로 입력하세요",
+         "passwordLabel": "비밀번호",
+         "serverLabel": "서버 (선택사항)",
+-        "serverPlaceholder": "wss://chat.example.com/ws",
++        "serverPlaceholder": "wss://chat.example.com:5443/ws",
+         "serverPlaceholderDesktop": "example.com 또는 tls://host:port",
+         "serverHint": "JID의 도메인을 사용하려면 비워두세요",
+         "serverHintDesktop": "자동 감지하려면 비워두세요. domain, tls://host:port, tcp://host:port 지원",
+@@ -86,6 +86,32 @@
+                 "generic": "서버의 보안 인증서를 확인할 수 없습니다. 아래 서버 주소를 확인하거나 서버 관리자에게 문의하세요.",
+                 "changed": "서버가 이 계정에 대해 신뢰한 인증서와 다른 인증서를 보내 로그인이 중단되었습니다. 새 인증서를 신뢰하기 전에 서버 관리자에게 확인하세요."
+             }
++        },
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "도메인(WebSocket 기본 포트 5443) 또는 전체 wss:// 주소를 입력하세요. /ws, /xmpp, /xmpp-websocket 같은 일반 경로는 자동으로 시도합니다",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "서버에 연결할 수 없습니다. 주소와 포트, 방화벽/포트 포워딩 규칙, 그리고 도메인이 현재 네트워크에서 올바르게 확인되는지 확인하세요.",
++            "ws-path-not-found": "서버가 응답하지만 모든 표준 WebSocket 경로가 거부되었습니다(404). 서버에 WebSocket 핸들러를 설정하고(ejabberd: request_handlers에 /ws: ejabberd_http_ws 추가) ejabberd를 재시작하세요. 브라우저에서 해당 주소를 열면 WebSocket 안내 페이지가 표시되어야 합니다.",
++            "stream-error": "서버가 등록 스트림을 거부했습니다(아래 진단 정보 참조).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
+         }
+     },
+     "sidebar": {
+@@ -135,7 +161,8 @@
+         "changeStatus": "상태 변경",
+         "localTime": "연락처의 현지 시간",
+         "monthsAgo": "{{count}}개월 전",
+-        "yearsAgo": "{{count}}년 전"
++        "yearsAgo": "{{count}}년 전",
++        "idle": "유휴"
+     },
+     "status": {
+         "reconnecting": "재연결 중...",
+@@ -873,32 +900,41 @@
+         "showLinkImage": "이미지 표시",
+         "emojiSuggestions": "이모지 제안",
+         "saveMessage": "메시지 저장",
+-        "removeFromSaved": "저장 목록에서 제거"
++        "removeFromSaved": "저장 목록에서 제거",
++        "keyChangeBanner": {
++            "title": "{{name}}의 암호화 키가 변경되었습니다",
++            "body": "이 연락처가 암호화 키를 교체한 것으로 보입니다. 완전한 신뢰를 복원하기 위해 새 지문을 확인하거나 확인하지 않고 수락하여 기본 신뢰로 계속할 수 있습니다.",
++            "encryptionBlocked": "변경 사항을 해결할 때까지 이 대화에 대한 암호화가 일시 중지됩니다.",
++            "reVerify": "확인 후 수락",
++            "acceptWithoutVerifying": "확인하지 않고 수락",
++            "acceptedWithoutVerifying": "새 키가 수락되었습니다. 상대방은 미확인입니다",
++            "acceptFailed": "새 키를 수락할 수 없습니다. 다시 시도하세요"
++        }
+     },
+     "dates": {
+         "today": "오늘",
+         "yesterday": "어제"
+     },
+     "settings": {
+-    "nativeNotificationTone": "알림 소리",
+-    "nativeNotificationToneDescription": "백그라운드 알림 소리를 선택하세요. 무음은 앱 내 소리를 유지합니다.",
+-    "nativeSoundDescription": "앱 내 및 백그라운드 알림에서 소리를 재생합니다.",
+-    "notificationTone_default": "시스템 기본값",
+-    "notificationTone_bell": "종",
+-    "notificationTone_chime": "차임",
+-    "notificationTone_pulse": "펄스",
+-    "notificationTone_silent": "무음",
+-    "oxNotificationPreview": "암호화된 메시지 미리보기",
+-    "oxNotificationPreviewDescription": "알림에 메시지 내용을 표시합니다. iOS 설정에 따라 잠금 화면에도 표시될 수 있습니다.",
+-    "oxNotificationPreviewFailed": "미리보기를 활성화할 수 없습니다. OpenPGP와 저장된 연결을 사용할 수 있는지 확인하세요.",
+-    "oxNotificationPreviewNeedsPassword": "알림 확장 프로그램이 암호화된 메시지를 가져올 수 있도록 비밀번호를 입력하세요.",
+-    "oxNotificationPreviewKeyUnavailable": "OpenPGP 키를 미리보기에 사용할 수 없습니다. OpenPGP가 잠금 해제되어 있고 키에 만료되지 않은 암호화 하위 키가 있는지 확인하세요.",
+-    "oxNotificationPreviewServerUnreachable": "미리보기를 설정하기 위해 서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
+-    "oxNotificationPreviewPolicyRefused": "서버가 설정한 최소 연결 수준을 충족하지 못해 미리보기를 설정하지 못했습니다. 알림은 일반 알림으로 유지됩니다.",
+-    "oxNotificationPreviewPolicyUnsupported": "이 기기는 설정한 최소 연결 수준을 제공할 수 없어 미리보기가 설정되지 않았습니다. 알림은 일반 형태로 유지됩니다.",
+-    "oxNotificationPreviewCertificateUntrusted": "서버 인증서가 거부되어 미리보기가 설정되지 않았습니다. 알림은 일반 형태로 유지됩니다.",
+-    "oxNotificationPreviewPasswordRefused": "서버가 이 비밀번호를 거부했습니다.",
+-    "oxNotificationPreviewPasswordSubmit": "미리 보기 켜기",
++        "nativeNotificationTone": "알림 소리",
++        "nativeNotificationToneDescription": "백그라운드 알림 소리를 선택하세요. 무음은 앱 내 소리를 유지합니다.",
++        "nativeSoundDescription": "앱 내 및 백그라운드 알림에서 소리를 재생합니다.",
++        "notificationTone_default": "시스템 기본값",
++        "notificationTone_bell": "종",
++        "notificationTone_chime": "차임",
++        "notificationTone_pulse": "펄스",
++        "notificationTone_silent": "무음",
++        "oxNotificationPreview": "암호화된 메시지 미리보기",
++        "oxNotificationPreviewDescription": "알림에 메시지 내용을 표시합니다. iOS 설정에 따라 잠금 화면에도 표시될 수 있습니다.",
++        "oxNotificationPreviewFailed": "미리보기를 활성화할 수 없습니다. OpenPGP와 저장된 연결을 사용할 수 있는지 확인하세요.",
++        "oxNotificationPreviewNeedsPassword": "알림 확장 프로그램이 암호화된 메시지를 가져올 수 있도록 비밀번호를 입력하세요.",
++        "oxNotificationPreviewKeyUnavailable": "OpenPGP 키를 미리보기에 사용할 수 없습니다. OpenPGP가 잠금 해제되어 있고 키에 만료되지 않은 암호화 하위 키가 있는지 확인하세요.",
++        "oxNotificationPreviewServerUnreachable": "미리보기를 설정하기 위해 서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
++        "oxNotificationPreviewPolicyRefused": "서버가 설정한 최소 연결 수준을 충족하지 못해 미리보기를 설정하지 못했습니다. 알림은 일반 알림으로 유지됩니다.",
++        "oxNotificationPreviewPolicyUnsupported": "이 기기는 설정한 최소 연결 수준을 제공할 수 없어 미리보기가 설정되지 않았습니다. 알림은 일반 형태로 유지됩니다.",
++        "oxNotificationPreviewCertificateUntrusted": "서버 인증서가 거부되어 미리보기가 설정되지 않았습니다. 알림은 일반 형태로 유지됩니다.",
++        "oxNotificationPreviewPasswordRefused": "서버가 이 비밀번호를 거부했습니다.",
++        "oxNotificationPreviewPasswordSubmit": "미리 보기 켜기",
+         "title": "설정",
+         "categories": {
+             "profile": "프로필",
+@@ -912,7 +948,8 @@
+             "encryption": "암호화",
+             "privacy": "개인정보",
+             "mcp": "Claude 통합",
+-            "advanced": "고급"
++            "advanced": "고급",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "내 프로필, 계정 및 연결된 기기.",
+@@ -926,7 +963,8 @@
+             "storage": "이 기기에 캐시된 미디어와 사용 중인 공간.",
+             "updates": "Fluux를 최신 상태로 유지하세요.",
+             "mcp": "로컬 Claude 브리지 설정.",
+-            "advanced": "개발자 도구 및 진단."
++            "advanced": "개발자 도구 및 진단.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "일반",
+@@ -1204,7 +1242,8 @@
+             "unlockPassphraseMismatch": "암호문이 일치하지 않습니다",
+             "unlockPassphraseTooShort": "암호문은 8자 이상이어야 합니다",
+             "lockedBannerBody": "암호화 키가 잠겼습니다. 이 세션에 대한 암호화를 활성화하려면 암호문을 입력하세요.",
+-            "rotateNotSupportedWeb": "웹에서는 키 교체를 사용할 수 없습니다. 데스크톱 앱을 사용하세요."
++            "rotateNotSupportedWeb": "웹에서는 키 교체를 사용할 수 없습니다. 데스크톱 앱을 사용하세요.",
++            "experimental": "실험적"
+         },
+         "blocked": {
+             "title": "차단된 사용자",
+@@ -1408,6 +1447,18 @@
+             "descriptionWindows": "활성화하면 Fluux를 최소화하거나 닫으면 시스템 트레이에 숨겨집니다.",
+             "descriptionLinux": "활성화하면 Fluux를 닫으면 지원되는 경우 시스템 트레이에 숨겨집니다. 최소화하면 데스크톱의 일반적인 동작이 유지됩니다.",
+             "unavailableLinux": "호환 가능한 시스템 트레이를 사용할 수 없습니다. Fluux를 닫으면 앱이 종료됩니다."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1843,7 +1894,11 @@
+         "allow_subscription": "사용자가 참석하지 않고 대화방 메시지를 구독할 수 있도록 허용합니다. 구독자는 대화방에 참여하지 않고도 메시지를 받습니다. 모바일 클라이언트 또는 알림에 유용합니다.",
+         "muc#roomconfig_voicerequestmininterval": "같은 방문자의 발언권 요청 사이의 최소 대기 시간(초)입니다.",
+         "enable_hats": "참가자 이름 옆에 배지 표시를 활성화하여 특수 역할 또는 소속을 표시합니다.",
+-        "mam": "메시지 아카이브(MAM)를 활성화하여 클라이언트가 참여하거나 다시 연결할 때 과거 메시지를 가져올 수 있도록 합니다. 참가자가 채팅 앱에서 보는 기록입니다."
++        "mam": "메시지 아카이브(MAM)를 활성화하여 클라이언트가 참여하거나 다시 연결할 때 과거 메시지를 가져올 수 있도록 합니다. 참가자가 채팅 앱에서 보는 기록입니다.",
++        "allow_visitor_status": "방문자가 상태 메시지를 상태에 포함할 수 있도록 허용합니다.",
++        "allow_visitor_nickchange": "방문자가 대화방에서 닉네임을 변경할 수 있도록 허용합니다.",
++        "allow_voice_requests": "중재 대화방의 방문자가 말할 수 있는 권한을 요청할 수 있도록 허용합니다.",
++        "voice_request_min_interval": "같은 방문자의 발언권 요청 사이의 최소 대기 시간(초)입니다."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux가 이미 다른 탭에서 열려 있습니다",

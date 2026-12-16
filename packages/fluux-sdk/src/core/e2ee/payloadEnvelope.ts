@@ -70,7 +70,11 @@ export function parse(plaintext: string): Element[] | null {
   // Fast reject: anything that doesn't start with `<payload` is a legacy
   // bare body string. Keeps us from paying ltx.parse for every decrypt.
   if (!plaintext.startsWith(`<${PAYLOAD_ELEMENT}`)) return null
-  let root: ltx.Element
+  // ReturnType 而非 ltx.Element：本文件会被宿主 app 以深导入方式编入
+  // （pushNotificationCoalesce → previewQuotes），彼时 SDK 的 ambient
+  // ltx 声明不在编译集内，两处对 'ltx' 的解析可能不一致；跟随 parse
+  // 的实际返回类型在两种上下文都成立（FluuxTier 移植适配）。
+  let root: ReturnType<typeof ltx.parse>
   try {
     root = ltx.parse(plaintext)
   } catch {
@@ -210,7 +214,7 @@ export function wrapForSigncrypt(args: {
  * @throws {@link SigncryptEnvelopeError} on any shape violation.
  */
 export function unwrapSigncrypt(signcryptXml: string): SigncryptEnvelope {
-  let root: ltx.Element
+  let root: ReturnType<typeof ltx.parse>
   try {
     root = ltx.parse(signcryptXml)
   } catch (err) {
@@ -226,11 +230,11 @@ export function unwrapSigncrypt(signcryptXml: string): SigncryptEnvelope {
     )
   }
   const addressees: string[] = []
-  let timeEl: ltx.Element | undefined
-  let payloadEl: ltx.Element | undefined
+  let timeEl: ReturnType<typeof ltx.parse> | undefined
+  let payloadEl: ReturnType<typeof ltx.parse> | undefined
   for (const child of root.children) {
     if (typeof child === 'string') continue
-    const el = child as ltx.Element
+    const el = child as ReturnType<typeof ltx.parse>
     if (el.name === 'to') {
       const jid = el.attrs?.jid
       if (typeof jid === 'string' && jid.trim().length > 0) {

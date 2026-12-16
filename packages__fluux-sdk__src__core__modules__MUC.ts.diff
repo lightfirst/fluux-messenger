@@ -1,0 +1,23 @@
+diff --git a/packages/fluux-sdk/src/core/modules/MUC.ts b/packages/fluux-sdk/src/core/modules/MUC.ts
+index a441f5c0b..73d142b92 100644
+--- a/packages/fluux-sdk/src/core/modules/MUC.ts
++++ b/packages/fluux-sdk/src/core/modules/MUC.ts
+@@ -1972,6 +1972,9 @@ export class MUC extends BaseModule {
+       'muc#roomconfig_roomname': config.name,
+       'muc#roomconfig_persistentroom': '1',
+       'muc#roomconfig_publicroom': config.isPublic ? '1' : '0',
++      // EasyTier 宿主集成：新建房间默认非匿名（muc#roomconfig_whois='anyone'），
++      // 真实 JID 对所有成员可见 —— IP 广播映射依赖成员列表里的真实 JID。
++      'muc#roomconfig_whois': 'anyone',
+       ...(config.description ? { 'muc#roomconfig_roomdesc': config.description } : {}),
+       ...(config.membersOnly !== undefined ? { 'muc#roomconfig_membersonly': config.membersOnly ? '1' : '0' } : {}),
+       ...config.extraFields,
+@@ -2063,6 +2066,8 @@ export class MUC extends BaseModule {
+       'muc#roomconfig_persistentroom': '0',
+       'muc#roomconfig_roomname': roomName,
+       'muc#roomconfig_publicroom': '0',
++      // EasyTier 宿主集成：快速聊天同样默认非匿名，保证 IP 广播能映射到真实 JID。
++      'muc#roomconfig_whois': 'anyone',
+     }
+     if (description) {
+       values['muc#roomconfig_roomdesc'] = description

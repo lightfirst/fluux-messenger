@@ -1,0 +1,39 @@
+diff --git a/packages/fluux-sdk/src/types/ltx.d.ts b/packages/fluux-sdk/src/types/ltx.d.ts
+index 682453c85..e8b63f9c6 100644
+--- a/packages/fluux-sdk/src/types/ltx.d.ts
++++ b/packages/fluux-sdk/src/types/ltx.d.ts
+@@ -1,5 +1,8 @@
+-// Type declaration for ltx module (used in xml-parsing tests)
++// Type declaration for ltx module (used in xml-parsing tests and the
++// in-band registration utility)
+ declare module 'ltx' {
++  export type Node = string | Element
++
+   export function parse(xml: string): Element
+   /** Deep copy of an element and its children, detached from any parent. */
+   export function clone<T>(el: T): T
+@@ -7,12 +10,21 @@ declare module 'ltx' {
+   export class Element {
+     name: string
+     attrs: Record<string, string>
+-    children: (string | Element)[]
++    children: Node[]
++
++    constructor(name: string, attrs?: Record<string, string>, children?: Node[])
+ 
+-    constructor(name: string, attrs?: Record<string, string>)
++    /** Append a child element and return the child (for chaining). */
++    c(name: string, attrs?: Record<string, string>): Element
++    /** Append an existing element as a child and return it. */
++    cnode(node: Element): Element
++    /** Append a text node and return this element. */
++    t(text: string): Element
++    /** Return the parent element. */
++    up(): Element
+ 
+     getChild(name: string, xmlns?: string): Element | undefined
+-    getChildren(name: string): Element[]
++    getChildren(name: string, xmlns?: string): Element[]
+     getChildText(name: string): string | null
+     getText(): string
+     text(): string

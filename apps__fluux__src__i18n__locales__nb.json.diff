@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/nb.json b/apps/fluux/src/i18n/locales/nb.json
+index c19620635..8a7ba2a56 100644
+--- a/apps/fluux/src/i18n/locales/nb.json
++++ b/apps/fluux/src/i18n/locales/nb.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Dette sertifikatet er utløpt eller utstedt til et annet navn, så det kan ikke stoles på.",
+             "failed": "Dette trinnet kunne ikke fullføres: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Koble til XMPP-serveren din",
++        "title": "FluuxTier",
++        "subtitle": "Koble til chatrom og bygg mesh-nettverket ditt",
+         "jidLabel": "JID (Jabber-ID)",
+         "jidPlaceholder": "bruker@eksempel.no",
+         "jidInvalid": "Skriv inn en JID som navn@example.com",
+         "passwordLabel": "Passord",
+         "serverLabel": "Server (valgfritt)",
+-        "serverPlaceholder": "wss://chat.eksempel.no/ws",
++        "serverPlaceholder": "wss://chat.eksempel.no:5443/ws",
+         "serverPlaceholderDesktop": "eksempel.no eller tls://vert:port",
+         "serverHint": "La stå tom for å bruke domene fra JID",
+         "serverHintDesktop": "La stå tom for automatisk oppdagelse. Støtter domene, tls://vert:port, tcp://vert:port",
+@@ -86,7 +86,33 @@
+                 "changed": "Serveren sendte et annet sertifikat enn det du stolte på for denne kontoen, så påloggingen ble stoppet. Sjekk med serveradministratoren før du stoler på det nye."
+             }
+         },
+-        "advancedMode": "Avansert modus"
++        "advancedMode": "Avansert modus",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Skriv inn et domene (WebSocket standardport 5443) eller en fullstendig wss://-adresse; vanlige stier (/ws, /xmpp, /xmpp-websocket) prøves automatisk",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Serveren kan ikke nås. Kontroller adresse og port, brannvegg-/portvideresendingsregler og at domenet løses korrekt fra nettverket ditt.",
++            "ws-path-not-found": "Serveren svarer, men alle standard WebSocket-stier ble avvist (404). Konfigurer en WebSocket-behandler på serveren (ejabberd: request_handlers med /ws: ejabberd_http_ws) og start ejabberd på nytt. Når du åpner adressen i en nettleser, bør WebSocket-informasjonssiden vises.",
++            "stream-error": "Serveren avviste registreringsstrømmen (se diagnostikken nedenfor).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Oppdatering tilgjengelig",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Endre status",
+         "localTime": "Kontaktens lokale tid",
+         "monthsAgo": "{{count}} mnd siden",
+-        "yearsAgo": "{{count}} år siden"
++        "yearsAgo": "{{count}} år siden",
++        "idle": "Inaktiv"
+     },
+     "status": {
+         "reconnecting": "Kobler til på nytt...",
+@@ -873,32 +900,41 @@
+         "showLinkImage": "Vis bilde",
+         "emojiSuggestions": "Emoji-forslag",
+         "saveMessage": "Lagre melding",
+-        "removeFromSaved": "Fjern fra lagrede"
++        "removeFromSaved": "Fjern fra lagrede",
++        "keyChangeBanner": {
++            "title": "{{name}}s krypteringsnøkkel har endret seg",
++            "body": "Det ser ut til at denne kontakten har rotert krypteringsnøkkelen sin. Du kan verifisere det nye fingeravtrykket for å gjenopprette full tillit, eller godta det uten å verifisere for å fortsette med grunnleggende tillit.",
++            "reVerify": "Verifiser på nytt",
++            "encryptionBlocked": "Kryptering er satt på pause for denne samtalen til du løser endringen.",
++            "acceptWithoutVerifying": "Godta uten å verifisere",
++            "acceptedWithoutVerifying": "Ny nøkkel godtatt. Motparten er ikke verifisert",
++            "acceptFailed": "Kunne ikke godta den nye nøkkelen. Prøv igjen"
++        }
+     },
+     "dates": {
+         "today": "I dag",
+         "yesterday": "I går"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Varsellyd",
+-    "nativeNotificationToneDescription": "Velg lyden for varsler i bakgrunnen. Lydløs beholder lydene i appen.",
+-    "nativeSoundDescription": "Spill av lyder i appen og ved varsler i bakgrunnen.",
+-    "notificationTone_default": "Systemstandard",
+-    "notificationTone_bell": "Bjelle",
+-    "notificationTone_chime": "Klokkespill",
+-    "notificationTone_pulse": "Puls",
+-    "notificationTone_silent": "Lydløs",
+-    "oxNotificationPreview": "Forhåndsvisning av krypterte meldinger",
+-    "oxNotificationPreviewDescription": "Vis meldingsinnhold i varsler. Det kan vises på låseskjermen avhengig av iOS-innstillingene dine.",
+-    "oxNotificationPreviewFailed": "Kunne ikke aktivere forhåndsvisninger. Kontroller at OpenPGP og den lagrede tilkoblingen er tilgjengelige.",
+-    "oxNotificationPreviewNeedsPassword": "Skriv inn passordet ditt slik at varslingsutvidelsen kan hente krypterte meldinger.",
+-    "oxNotificationPreviewKeyUnavailable": "OpenPGP-nøkkelen din kan ikke brukes til forhåndsvisninger. Kontroller at OpenPGP er låst opp og at nøkkelen har en krypteringsundernøkkel som ikke er utløpt.",
+-    "oxNotificationPreviewServerUnreachable": "Kunne ikke nå serveren din for å sette opp forhåndsvisninger. Sjekk tilkoblingen og prøv igjen.",
+-    "oxNotificationPreviewPolicyRefused": "Serveren din kunne ikke oppfylle minstenivået du har valgt for tilkoblingen, så forhåndsvisninger ble ikke satt opp. Varslene forblir generelle.",
+-    "oxNotificationPreviewPolicyUnsupported": "Denne enheten kan ikke tilby ditt minste tilkoblingsnivå, så forhåndsvisninger ble ikke satt opp. Varsler forblir generiske.",
+-    "oxNotificationPreviewCertificateUntrusted": "Serverens sertifikat ble avvist, så forhåndsvisninger ble ikke satt opp. Varsler forblir generiske.",
+-    "oxNotificationPreviewPasswordRefused": "Serveren avviste dette passordet.",
+-    "oxNotificationPreviewPasswordSubmit": "Slå på forhåndsvisninger",
++        "nativeNotificationTone": "Varsellyd",
++        "nativeNotificationToneDescription": "Velg lyden for varsler i bakgrunnen. Lydløs beholder lydene i appen.",
++        "nativeSoundDescription": "Spill av lyder i appen og ved varsler i bakgrunnen.",
++        "notificationTone_default": "Systemstandard",
++        "notificationTone_bell": "Bjelle",
++        "notificationTone_chime": "Klokkespill",
++        "notificationTone_pulse": "Puls",
++        "notificationTone_silent": "Lydløs",
++        "oxNotificationPreview": "Forhåndsvisning av krypterte meldinger",
++        "oxNotificationPreviewDescription": "Vis meldingsinnhold i varsler. Det kan vises på låseskjermen avhengig av iOS-innstillingene dine.",
++        "oxNotificationPreviewFailed": "Kunne ikke aktivere forhåndsvisninger. Kontroller at OpenPGP og den lagrede tilkoblingen er tilgjengelige.",
++        "oxNotificationPreviewNeedsPassword": "Skriv inn passordet ditt slik at varslingsutvidelsen kan hente krypterte meldinger.",
++        "oxNotificationPreviewKeyUnavailable": "OpenPGP-nøkkelen din kan ikke brukes til forhåndsvisninger. Kontroller at OpenPGP er låst opp og at nøkkelen har en krypteringsundernøkkel som ikke er utløpt.",
++        "oxNotificationPreviewServerUnreachable": "Kunne ikke nå serveren din for å sette opp forhåndsvisninger. Sjekk tilkoblingen og prøv igjen.",
++        "oxNotificationPreviewPolicyRefused": "Serveren din kunne ikke oppfylle minstenivået du har valgt for tilkoblingen, så forhåndsvisninger ble ikke satt opp. Varslene forblir generelle.",
++        "oxNotificationPreviewPolicyUnsupported": "Denne enheten kan ikke tilby ditt minste tilkoblingsnivå, så forhåndsvisninger ble ikke satt opp. Varsler forblir generiske.",
++        "oxNotificationPreviewCertificateUntrusted": "Serverens sertifikat ble avvist, så forhåndsvisninger ble ikke satt opp. Varsler forblir generiske.",
++        "oxNotificationPreviewPasswordRefused": "Serveren avviste dette passordet.",
++        "oxNotificationPreviewPasswordSubmit": "Slå på forhåndsvisninger",
+         "title": "Innstillinger",
+         "categories": {
+             "profile": "Profil",
+@@ -912,7 +948,8 @@
+             "encryption": "Kryptering",
+             "privacy": "Personvern",
+             "mcp": "Claude-integrasjon",
+-            "advanced": "Avansert"
++            "advanced": "Avansert",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Profilen din, kontoen din og tilkoblede enheter.",
+@@ -926,7 +963,8 @@
+             "storage": "Medier bufret på denne enheten og plassen de bruker.",
+             "updates": "Hold Fluux oppdatert.",
+             "mcp": "Innstillinger for den lokale Claude-broen.",
+-            "advanced": "Utviklerverktøy og diagnostikk."
++            "advanced": "Utviklerverktøy og diagnostikk.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Generelt",
+@@ -1339,7 +1377,8 @@
+             "unlockPassphraseMismatch": "Passfrasene stemmer ikke overens",
+             "unlockPassphraseTooShort": "Passfrasen må være minst 8 tegn",
+             "lockedBannerBody": "Krypteringsnøkkelen din er låst. Oppgi passfrasen din for å aktivere kryptering for denne økt.",
+-            "rotateNotSupportedWeb": "Nøkkelrotering er ikke tilgjengelig på nettet. Bruk skrivebordsappen."
++            "rotateNotSupportedWeb": "Nøkkelrotering er ikke tilgjengelig på nettet. Bruk skrivebordsappen.",
++            "experimental": "Eksperimentell"
+         },
+         "mediaAutoDownload": "Automatisk nedlasting av medier",
+         "mediaAutoDownloadDescription": "Velg når bilder, videoer og filer lastes inn automatisk.",
+@@ -1408,6 +1447,18 @@
+             "descriptionWindows": "Når dette er aktivert, skjules Fluux i systemstatusfeltet ved minimering eller lukking.",
+             "descriptionLinux": "Når dette er aktivert, skjules Fluux i systemstatusfeltet ved lukking hvis det støttes. Minimering følger skrivebordets normale oppførsel.",
+             "unavailableLinux": "Et kompatibelt systemstatusfelt er ikke tilgjengelig. Fluux avsluttes når vinduet lukkes."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1843,7 +1894,11 @@
+         "allow_subscription": "Tillat brukere å abonnere på rommeldinger uten å være til stede. Abonnenter mottar meldinger uten å bli med i rommet, nyttig for mobilklienter eller varsler.",
+         "muc#roomconfig_voicerequestmininterval": "Minimum ventetid (i sekunder) mellom taleforespørsler fra samme besøkende.",
+         "enable_hats": "Aktiver visning av merker ved siden av deltakernavn som viser spesielle roller eller tilhørigheter.",
+-        "mam": "Aktiver meldingsarkiv (MAM) slik at klienter kan hente tidligere meldinger ved tilkobling eller gjenoppkobling. Dette er historikken deltakere ser i chat-appen sin."
++        "mam": "Aktiver meldingsarkiv (MAM) slik at klienter kan hente tidligere meldinger ved tilkobling eller gjenoppkobling. Dette er historikken deltakere ser i chat-appen sin.",
++        "allow_visitor_status": "Tillat besøkende å inkludere en statusmelding med sin tilstedeværelse.",
++        "allow_visitor_nickchange": "Tillat besøkende å endre kallenavnet sitt i rommet.",
++        "allow_voice_requests": "Tillat besøkende i et moderert rom å be om talerett.",
++        "voice_request_min_interval": "Minimum ventetid (i sekunder) mellom taleforespørsler fra samme besøkende."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux er allerede åpen i en annen fane",

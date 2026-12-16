@@ -86,6 +86,7 @@ import {
   NS_MUC_USER,
   NS_OCCUPANT_ID,
   NS_POLL,
+  NS_ETIP,
 } from '../namespaces'
 import { parsePollElement, parsePollClosedElement } from '../poll'
 import { buildPreferencesQuery, buildPreferencesUpdate, parsePreferences } from './mamPreferences'
@@ -158,6 +159,16 @@ function delayStamp(delayEl?: Element): Date | undefined {
   const stamp = delayEl?.attrs.stamp
   return stamp ? new Date(stamp) : undefined
 }
+
+/**
+ * EasyTier IP 广播消息的 body 前缀（如 `[ET-IP]10.0.0.2`），与
+ * core/modules/Chat.ts 的实时侧拦截使用同一标记。EasyTier 宿主集成
+ * （apps/fluux/src/easytier/）通过它交换组网 IP：这是机器信令消息，
+ * 绝不能从档案（MAM）回放进聊天记录、侧栏预览或搜索结果——实时侧在
+ * Chat.handleMessageInternal 已拦截，但档案走本模块独立的解析器，
+ * 必须在此同样拦截。
+ */
+const ET_IP_MESSAGE_PREFIX = '[ET-IP]'
 
 /**
  * Raw MAM result buffered by {@link MAM.createMessageCollector} and drained
@@ -3319,6 +3330,11 @@ export class MAM extends BaseModule {
     // These are handled separately by detectAndCollectModification()
     if (isMessageSignal(messageEl)) return null
 
+    // EasyTier IP 广播：机器标记消息不进聊天记录 / 侧栏预览 / 搜索结果（1:1 档案）。
+    // 新协议：无 body 的 <etip/> 载荷；旧协议：body 前缀 [ET-IP]。
+    if (messageEl.getChild('etip', NS_ETIP)) return null
+    if (body && body.startsWith(ET_IP_MESSAGE_PREFIX)) return null
+
     if (!from) return null
 
     // E2EE markers stashed by the preceding decrypt pass. An encrypted entry we
@@ -3488,6 +3504,12 @@ export class MAM extends BaseModule {
     // Skip modification messages (retractions, corrections, reactions)
     // These are handled separately by detectAndCollectModification()
     if (isMessageSignal(messageEl)) return null
+
+    // EasyTier IP 广播：机器标记消息不进聊天记录 / 侧栏预览 / 搜索结果（MUC 档案）。
+    // 进房时 MAM 补传的历史（含自己此前会话发出的广播）全部走本解析器。
+    // 新协议：无 body 的 <etip/> 载荷；旧协议：body 前缀 [ET-IP]。
+    if (messageEl.getChild('etip', NS_ETIP)) return null
+    if (body && body.startsWith(ET_IP_MESSAGE_PREFIX)) return null
 
     if (!from) return null
 

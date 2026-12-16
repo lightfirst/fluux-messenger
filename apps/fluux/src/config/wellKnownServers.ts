@@ -37,6 +37,12 @@ export const wellKnownServers: Record<string, ServerConfig> = {
     websocketUrl: 'wss://chat.process-one.net/xmpp',
     name: 'ProcessOne',
   },
+  // ejabberd deployment: WebSocket on the default 5443 listener, no
+  // .well-known/host-meta published (XEP-0156 discovery 404s behind nginx).
+  'supernode.kozow.com': {
+    websocketUrl: 'wss://supernode.kozow.com:5443/ws',
+    name: 'FluuxTier',
+  },
 }
 
 /**

@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/fi.json b/apps/fluux/src/i18n/locales/fi.json
+index 4b0a9b744..32050fb07 100644
+--- a/apps/fluux/src/i18n/locales/fi.json
++++ b/apps/fluux/src/i18n/locales/fi.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Tämä sertifikaatti on vanhentunut tai myönnetty toiselle nimelle, joten siihen ei voi luottaa.",
+             "failed": "Tätä vaihetta ei voitu suorittaa: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Yhdistä XMPP-palvelimeen",
++        "title": "FluuxTier",
++        "subtitle": "Yhdistä chat-huoneisiin ja luo mesh-verkkosi",
+         "jidLabel": "JID (Jabber-tunnus)",
+         "jidPlaceholder": "käyttäjä@esimerkki.fi",
+         "jidInvalid": "Anna JID muodossa nimi@example.com",
+         "passwordLabel": "Salasana",
+         "serverLabel": "Palvelin (valinnainen)",
+-        "serverPlaceholder": "wss://chat.esimerkki.fi/ws",
++        "serverPlaceholder": "wss://chat.esimerkki.fi:5443/ws",
+         "serverPlaceholderDesktop": "esimerkki.fi tai tls://isäntä:portti",
+         "serverHint": "Jätä tyhjäksi käyttääksesi JID:n verkkotunnusta",
+         "serverHintDesktop": "Jätä tyhjäksi automaattista tunnistusta varten. Tukee verkkotunnusta, tls://isäntä:portti, tcp://isäntä:portti",
+@@ -86,7 +86,33 @@
+                 "changed": "Palvelin lähetti eri sertifikaatin kuin se, johon luotit tälle tilille, joten kirjautuminen keskeytettiin. Tarkista palvelimen ylläpitäjältä, ennen kuin luotat uuteen."
+             }
+         },
+-        "advancedMode": "Edistynyt tila"
++        "advancedMode": "Edistynyt tila",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Syötä verkkotunnus (WebSocket oletusportti 5443) tai täydellinen wss://-osoite; yleiset polut (/ws, /xmpp, /xmpp-websocket) kokeillaan automaattisesti",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Palvelimeen ei saada yhteyttä. Tarkista osoite ja portti, palomuurin/porttiohjauksen säännöt sekä että verkkotunnus ratkeaa oikein verkostasi.",
++            "ws-path-not-found": "Palvelin vastaa, mutta kaikki vakioliset WebSocket-polut hylättiin (404). Määritä palvelimelle WebSocket-käsittelijä (ejabberd: request_handlers ja /ws: ejabberd_http_ws) ja käynnistä ejabberd uudelleen. Osoitteen avaamisen selaimessa pitäisi näyttää WebSocket-tietosivu.",
++            "stream-error": "Palvelin hylkäsi rekisteröintivirran (katso diagnostiikka alla).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Päivitys saatavilla",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Vaihda tila",
+         "localTime": "Yhteystiedon paikallinen aika",
+         "monthsAgo": "{{count}} kk sitten",
+-        "yearsAgo": "{{count}} v sitten"
++        "yearsAgo": "{{count}} v sitten",
++        "idle": "Toimeton"
+     },
+     "status": {
+         "reconnecting": "Yhdistetään uudelleen...",
+@@ -873,32 +900,41 @@
+         "showLinkImage": "Näytä kuva",
+         "emojiSuggestions": "Emoji-ehdotukset",
+         "saveMessage": "Tallenna viesti",
+-        "removeFromSaved": "Poista tallennetuista"
++        "removeFromSaved": "Poista tallennetuista",
++        "keyChangeBanner": {
++            "title": "Käyttäjän {{name}} salausavain on vaihtunut",
++            "body": "Tämä yhteystieto näyttää vaihtaneen salausavaimensa. Voit vahvistaa uuden sormenjäljen palauttaaksesi täyden luottamuksen tai hyväksyä sen vahvistamatta jatkaaksesi perusluottamuksella.",
++            "reVerify": "Vahvista uudelleen",
++            "encryptionBlocked": "Salaus on keskeytetty tässä keskustelussa, kunnes ratkaiset muutoksen.",
++            "acceptWithoutVerifying": "Hyväksy vahvistamatta",
++            "acceptedWithoutVerifying": "Uusi avain hyväksytty. Vertaista ei ole vahvistettu",
++            "acceptFailed": "Uuden avaimen hyväksyminen epäonnistui. Yritä uudelleen"
++        }
+     },
+     "dates": {
+         "today": "Tänään",
+         "yesterday": "Eilen"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Ilmoitusääni",
+-    "nativeNotificationToneDescription": "Valitse taustailmoitusten ääni. Äänetön säilyttää sovelluksen sisäiset äänet.",
+-    "nativeSoundDescription": "Toista ääniä sovelluksessa ja taustailmoituksissa.",
+-    "notificationTone_default": "Järjestelmän oletus",
+-    "notificationTone_bell": "Kello",
+-    "notificationTone_chime": "Kellopeli",
+-    "notificationTone_pulse": "Pulssi",
+-    "notificationTone_silent": "Äänetön",
+-    "oxNotificationPreview": "Salattujen viestien esikatselu",
+-    "oxNotificationPreviewDescription": "Näytä viestien sisältö ilmoituksissa. Sisältö voi näkyä lukitusnäytöllä iOS-asetustesi mukaan.",
+-    "oxNotificationPreviewFailed": "Esikatseluja ei voitu ottaa käyttöön. Tarkista, että OpenPGP ja tallennettu yhteys ovat käytettävissä.",
+-    "oxNotificationPreviewNeedsPassword": "Anna salasanasi, jotta ilmoituslaajennus voi hakea salatut viestit.",
+-    "oxNotificationPreviewKeyUnavailable": "OpenPGP-avaintasi ei voi käyttää esikatseluihin. Varmista, että OpenPGP on avattu ja avaimellasi on voimassa oleva salauksen aliavain.",
+-    "oxNotificationPreviewServerUnreachable": "Palvelimeesi ei saatu yhteyttä esikatselujen määrittämiseksi. Tarkista yhteys ja yritä uudelleen.",
+-    "oxNotificationPreviewPolicyRefused": "Palvelimesi ei pystynyt täyttämään valitsemaasi yhteyden vähimmäistasoa, joten esikatseluja ei otettu käyttöön. Ilmoitukset pysyvät yleisinä.",
+-    "oxNotificationPreviewPolicyUnsupported": "Tämä laite ei voi tarjota asettamaasi vähimmäisyhteystasoa, joten esikatseluja ei otettu käyttöön. Ilmoitukset pysyvät yleisinä.",
+-    "oxNotificationPreviewCertificateUntrusted": "Palvelimen varmenne hylättiin, joten esikatseluja ei otettu käyttöön. Ilmoitukset pysyvät yleisinä.",
+-    "oxNotificationPreviewPasswordRefused": "Palvelin hylkäsi tämän salasanan.",
+-    "oxNotificationPreviewPasswordSubmit": "Ota esikatselut käyttöön",
++        "nativeNotificationTone": "Ilmoitusääni",
++        "nativeNotificationToneDescription": "Valitse taustailmoitusten ääni. Äänetön säilyttää sovelluksen sisäiset äänet.",
++        "nativeSoundDescription": "Toista ääniä sovelluksessa ja taustailmoituksissa.",
++        "notificationTone_default": "Järjestelmän oletus",
++        "notificationTone_bell": "Kello",
++        "notificationTone_chime": "Kellopeli",
++        "notificationTone_pulse": "Pulssi",
++        "notificationTone_silent": "Äänetön",
++        "oxNotificationPreview": "Salattujen viestien esikatselu",
++        "oxNotificationPreviewDescription": "Näytä viestien sisältö ilmoituksissa. Sisältö voi näkyä lukitusnäytöllä iOS-asetustesi mukaan.",
++        "oxNotificationPreviewFailed": "Esikatseluja ei voitu ottaa käyttöön. Tarkista, että OpenPGP ja tallennettu yhteys ovat käytettävissä.",
++        "oxNotificationPreviewNeedsPassword": "Anna salasanasi, jotta ilmoituslaajennus voi hakea salatut viestit.",
++        "oxNotificationPreviewKeyUnavailable": "OpenPGP-avaintasi ei voi käyttää esikatseluihin. Varmista, että OpenPGP on avattu ja avaimellasi on voimassa oleva salauksen aliavain.",
++        "oxNotificationPreviewServerUnreachable": "Palvelimeesi ei saatu yhteyttä esikatselujen määrittämiseksi. Tarkista yhteys ja yritä uudelleen.",
++        "oxNotificationPreviewPolicyRefused": "Palvelimesi ei pystynyt täyttämään valitsemaasi yhteyden vähimmäistasoa, joten esikatseluja ei otettu käyttöön. Ilmoitukset pysyvät yleisinä.",
++        "oxNotificationPreviewPolicyUnsupported": "Tämä laite ei voi tarjota asettamaasi vähimmäisyhteystasoa, joten esikatseluja ei otettu käyttöön. Ilmoitukset pysyvät yleisinä.",
++        "oxNotificationPreviewCertificateUntrusted": "Palvelimen varmenne hylättiin, joten esikatseluja ei otettu käyttöön. Ilmoitukset pysyvät yleisinä.",
++        "oxNotificationPreviewPasswordRefused": "Palvelin hylkäsi tämän salasanan.",
++        "oxNotificationPreviewPasswordSubmit": "Ota esikatselut käyttöön",
+         "title": "Asetukset",
+         "categories": {
+             "profile": "Profiili",
+@@ -912,7 +948,8 @@
+             "encryption": "Salaus",
+             "privacy": "Yksityisyys",
+             "mcp": "Claude-integraatio",
+-            "advanced": "Lisäasetukset"
++            "advanced": "Lisäasetukset",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Profiilisi, tilisi ja yhdistetyt laitteet.",
+@@ -926,7 +963,8 @@
+             "storage": "Tähän laitteeseen välimuistiin tallennettu media ja sen viemä tila.",
+             "updates": "Pidä Fluux ajan tasalla.",
+             "mcp": "Paikallisen Claude-sillan asetukset.",
+-            "advanced": "Kehittäjätyökalut ja vianmääritys."
++            "advanced": "Kehittäjätyökalut ja vianmääritys.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Yleiset",
+@@ -1339,7 +1377,8 @@
+             "unlockPassphraseMismatch": "Salasanat eivät täsmää",
+             "unlockPassphraseTooShort": "Salasanassa on oltava vähintään 8 merkkiä",
+             "lockedBannerBody": "Salausavaimesi on lukittu. Syötä salasana ottaaksesi salauksen käyttöön tässä istunnossa.",
+-            "rotateNotSupportedWeb": "Avaimen kierto ei ole käytettävissä verkossa. Käytä työpöytäsovellusta."
++            "rotateNotSupportedWeb": "Avaimen kierto ei ole käytettävissä verkossa. Käytä työpöytäsovellusta.",
++            "experimental": "Kokeellinen"
+         },
+         "mediaAutoDownload": "Median automaattinen lataus",
+         "mediaAutoDownloadDescription": "Valitse, milloin kuvat, videot ja tiedostot ladataan automaattisesti.",
+@@ -1408,6 +1447,18 @@
+             "descriptionWindows": "Kun käytössä, Fluux piilotetaan ilmaisinalueelle pienennettäessä tai suljettaessa.",
+             "descriptionLinux": "Kun käytössä, Fluux piilotetaan suljettaessa ilmaisinalueelle, jos sitä tuetaan. Pienentäminen noudattaa työpöydän normaalia toimintaa.",
+             "unavailableLinux": "Yhteensopivaa ilmaisinalueen tukea ei ole saatavilla. Fluux lopetetaan suljettaessa."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1843,7 +1894,11 @@
+         "allow_subscription": "Salli käyttäjien tilata huoneen viestejä olematta läsnä. Tilaajat saavat viestejä liittymättä huoneeseen, hyödyllinen mobiilisovelluksille tai ilmoituksille.",
+         "muc#roomconfig_voicerequestmininterval": "Vähimmäisodotusaika (sekunteina) saman vierailijan puheoikeuspyyntöjen välillä.",
+         "enable_hats": "Ota käyttöön merkkien näyttö osallistujien nimien vieressä, jotka osoittavat erityisrooleja tai jäsenyyksiä.",
+-        "mam": "Ota käyttöön viestiarkisto (MAM), jotta sovellukset voivat hakea aiempia viestejä liittyessään tai yhdistäessään uudelleen. Tämä on historia, jonka osallistujat näkevät chat-sovelluksessaan."
++        "mam": "Ota käyttöön viestiarkisto (MAM), jotta sovellukset voivat hakea aiempia viestejä liittyessään tai yhdistäessään uudelleen. Tämä on historia, jonka osallistujat näkevät chat-sovelluksessaan.",
++        "allow_visitor_status": "Salli vierailijoiden sisällyttää tilaviesti läsnäoloonsa.",
++        "allow_visitor_nickchange": "Salli vierailijoiden vaihtaa nimimerkkiään huoneessa.",
++        "allow_voice_requests": "Salli vierailijoiden moderoidussa huoneessa pyytää puheoikeutta.",
++        "voice_request_min_interval": "Vähimmäisodotusaika (sekunteina) saman vierailijan puheoikeuspyyntöjen välillä."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux on jo auki toisessa välilehdessä",

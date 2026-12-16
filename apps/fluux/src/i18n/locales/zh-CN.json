@@ -46,14 +46,14 @@
             "notReviewable": "此证书已过期或是为其他名称颁发的，因此无法信任。",
             "failed": "无法完成此步骤：{{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "连接到您的 XMPP 服务器",
+        "title": "FluuxTier",
+        "subtitle": "连接到聊天室并组网",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "user@example.com",
         "jidInvalid": "请输入 JID，格式如 name@example.com",
         "passwordLabel": "密码",
         "serverLabel": "服务器（可选）",
-        "serverPlaceholder": "wss://chat.example.com/ws",
+        "serverPlaceholder": "wss://chat.example.com:5443/ws",
         "serverPlaceholderDesktop": "example.com 或 tls://host:port",
         "serverHint": "留空则使用 JID 中的域",
         "serverHintDesktop": "留空则自动检测。支持域名、tls://host:port、tcp://host:port",
@@ -86,7 +86,33 @@
                 "changed": "服务器发送的证书与您为此账户信任的证书不同，因此登录已停止。在信任新证书之前，请先咨询服务器管理员。"
             }
         },
-        "advancedMode": "高级模式"
+        "advancedMode": "高级模式",
+        "noAccount": "没有账号？注册新账号",
+        "backToLogin": "返回登录",
+        "registerHint": "在服务器上创建新账号（带内注册，走独立连接，不影响已登录会话）。",
+        "usernameLabel": "用户名",
+        "usernamePlaceholder": "字母 / 数字 / . _ -",
+        "passwordConfirmLabel": "确认密码",
+        "registerServerLabel": "服务器",
+        "registerServerHint": "填域名（WebSocket 默认 5443 端口）或完整 wss:// 地址；/ws、/xmpp 等常见路径自动探测，填错会自动重试其他路径",
+        "registerAction": "注册",
+        "registering": "注册中…",
+        "registerSuccess": "注册成功！账号密码已填好，点「连接」直接登录。",
+        "registerErrors": {
+            "mismatch": "两次输入的密码不一致",
+            "conflict": "用户名已被注册，换一个试试",
+            "not-acceptable": "用户名或密码不符合服务器要求（密码可能太简单）",
+            "not-allowed": "服务器不允许注册新账号",
+            "unavailable": "服务器未开启注册功能",
+            "constraint": "注册过于频繁或被服务器限流，请稍后再试",
+            "timeout": "注册超时，请检查服务器地址后重试",
+            "network": "网络错误：无法建立注册连接",
+            "server-unreachable": "无法连接到服务器。请检查地址与端口、防火墙/端口转发规则，以及域名在当前网络下能否正确解析。",
+            "ws-path-not-found": "服务器有响应，但所有标准 WebSocket 路径都被拒绝（404）。请在服务端配置 WebSocket 处理器（ejabberd：request_handlers 中加入 /ws: ejabberd_http_ws）并重启 ejabberd 生效；也可在浏览器中直接打开该地址验证，正常会显示 WebSocket 说明页。",
+            "stream-error": "服务器拒绝了注册流。请查看下方各地址的诊断信息。",
+            "malformed": "输入不合法：用户名只能含字母/数字/._-，服务器须为域名",
+            "unknown": "注册失败，请稍后再试"
+        }
     },
     "sidebar": {
         "updateAvailable": "有可用更新",
@@ -135,7 +161,8 @@
         "changeStatus": "更改状态",
         "localTime": "联系人的本地时间",
         "monthsAgo": "{{count}} 个月前",
-        "yearsAgo": "{{count}} 年前"
+        "yearsAgo": "{{count}} 年前",
+        "idle": "空闲"
     },
     "status": {
         "reconnecting": "正在重新连接…",
@@ -873,32 +900,41 @@
         "showLinkImage": "显示图片",
         "emojiSuggestions": "表情符号建议",
         "saveMessage": "保存消息",
-        "removeFromSaved": "从已保存中移除"
+        "removeFromSaved": "从已保存中移除",
+        "keyChangeBanner": {
+            "title": "{{name}} 的加密密钥已更改",
+            "body": "此联系人似乎已轮换其加密密钥。您可以验证新的指纹以恢复完全信任，或者不验证直接接受以维持基本信任。",
+            "reVerify": "验证并接受",
+            "encryptionBlocked": "在您解决更改之前，此对话的加密将暂停。",
+            "acceptWithoutVerifying": "不验证直接接受",
+            "acceptedWithoutVerifying": "新密钥已接受。对方未经验证",
+            "acceptFailed": "无法接受新密钥。请重试"
+        }
     },
     "dates": {
         "today": "今天",
         "yesterday": "昨天"
     },
     "settings": {
-    "nativeNotificationTone": "通知提示音",
-    "nativeNotificationToneDescription": "选择后台通知的声音。静音选项会保留应用内声音。",
-    "nativeSoundDescription": "播放应用内和后台通知的声音。",
-    "notificationTone_default": "系统默认",
-    "notificationTone_bell": "铃声",
-    "notificationTone_chime": "风铃",
-    "notificationTone_pulse": "脉冲",
-    "notificationTone_silent": "静音",
-    "oxNotificationPreview": "加密消息预览",
-    "oxNotificationPreviewDescription": "在通知中显示消息内容。根据你的 iOS 设置，内容也可能显示在锁定屏幕上。",
-    "oxNotificationPreviewFailed": "无法启用预览。请检查 OpenPGP 和已保存的连接是否可用。",
-    "oxNotificationPreviewNeedsPassword": "输入密码，以便通知扩展能够获取加密消息。",
-    "oxNotificationPreviewKeyUnavailable": "你的 OpenPGP 密钥无法用于预览。请确认 OpenPGP 已解锁，并且密钥包含未过期的加密子密钥。",
-    "oxNotificationPreviewServerUnreachable": "无法连接到你的服务器以设置预览。请检查网络连接后重试。",
-    "oxNotificationPreviewPolicyRefused": "你的服务器无法满足所设的最低连接级别，因此未设置预览。通知将保持通用。",
-    "oxNotificationPreviewPolicyUnsupported": "此设备无法提供你设定的最低连接级别，因此未设置预览。通知保持通用。",
-    "oxNotificationPreviewCertificateUntrusted": "服务器证书被拒绝，因此未设置预览。通知保持通用。",
-    "oxNotificationPreviewPasswordRefused": "服务器拒绝了此密码。",
-    "oxNotificationPreviewPasswordSubmit": "开启预览",
+        "nativeNotificationTone": "通知提示音",
+        "nativeNotificationToneDescription": "选择后台通知的声音。静音选项会保留应用内声音。",
+        "nativeSoundDescription": "播放应用内和后台通知的声音。",
+        "notificationTone_default": "系统默认",
+        "notificationTone_bell": "铃声",
+        "notificationTone_chime": "风铃",
+        "notificationTone_pulse": "脉冲",
+        "notificationTone_silent": "静音",
+        "oxNotificationPreview": "加密消息预览",
+        "oxNotificationPreviewDescription": "在通知中显示消息内容。根据你的 iOS 设置，内容也可能显示在锁定屏幕上。",
+        "oxNotificationPreviewFailed": "无法启用预览。请检查 OpenPGP 和已保存的连接是否可用。",
+        "oxNotificationPreviewNeedsPassword": "输入密码，以便通知扩展能够获取加密消息。",
+        "oxNotificationPreviewKeyUnavailable": "你的 OpenPGP 密钥无法用于预览。请确认 OpenPGP 已解锁，并且密钥包含未过期的加密子密钥。",
+        "oxNotificationPreviewServerUnreachable": "无法连接到你的服务器以设置预览。请检查网络连接后重试。",
+        "oxNotificationPreviewPolicyRefused": "你的服务器无法满足所设的最低连接级别，因此未设置预览。通知将保持通用。",
+        "oxNotificationPreviewPolicyUnsupported": "此设备无法提供你设定的最低连接级别，因此未设置预览。通知保持通用。",
+        "oxNotificationPreviewCertificateUntrusted": "服务器证书被拒绝，因此未设置预览。通知保持通用。",
+        "oxNotificationPreviewPasswordRefused": "服务器拒绝了此密码。",
+        "oxNotificationPreviewPasswordSubmit": "开启预览",
         "title": "设置",
         "categories": {
             "profile": "个人资料",
@@ -912,7 +948,8 @@
             "encryption": "加密",
             "privacy": "隐私",
             "mcp": "Claude 集成",
-            "advanced": "高级"
+            "advanced": "高级",
+            "firewall": "防火墙"
         },
         "categoryDescriptions": {
             "profile": "您的个人资料、账户和已连接的设备。",
@@ -926,7 +963,8 @@
             "storage": "此设备上缓存的媒体及其占用的空间。",
             "updates": "让 Fluux 保持最新。",
             "mcp": "本地 Claude 桥接的设置。",
-            "advanced": "开发者工具和诊断。"
+            "advanced": "开发者工具和诊断。",
+            "firewall": "为特定 IP 网段保留 EasyTier 隧道直连路径"
         },
         "groups": {
             "general": "通用",
@@ -1339,7 +1377,8 @@
             "unlockPassphraseMismatch": "密码短语不匹配",
             "unlockPassphraseTooShort": "密码短语必须至少包含 8 个字符",
             "lockedBannerBody": "您的加密密钥已被锁定。请输入您的密码短语以启用此会话的加密。",
-            "rotateNotSupportedWeb": "网页端不支持密钥轮换。请使用桌面应用。"
+            "rotateNotSupportedWeb": "网页端不支持密钥轮换。请使用桌面应用。",
+            "experimental": "实验性"
         },
         "mediaAutoDownload": "自动下载媒体",
         "mediaAutoDownloadDescription": "选择图片、视频和文件何时自动加载。",
@@ -1408,6 +1447,18 @@
             "descriptionWindows": "启用后，最小化或关闭 Fluux 会将其隐藏到系统托盘。",
             "descriptionLinux": "启用后，如果桌面支持，关闭 Fluux 会将其隐藏到系统托盘。最小化仍遵循桌面的正常行为。",
             "unavailableLinux": "没有可用的兼容系统托盘。关闭 Fluux 将退出应用。"
+        },
+        "firewall": {
+            "description": "手动添加需要丢弃的 IP 或端口。改动会立即热更运行中的 ACL（组网不中断），保存在本机并随应用重启自动恢复。",
+            "placeholder": "输入 IPv4 地址或端口（1-65535）",
+            "add": "添加",
+            "hint": "合法 IPv4 → 丢弃该 IP 的全部流量；1-65535 数字 → 丢弃发往该端口（目的端口）的流量。",
+            "invalidEntry": "输入不合法：请输入合法的 IPv4 地址或 1-65535 之间的端口",
+            "duplicate": "条目已存在",
+            "empty": "还没有手动丢弃条目",
+            "ipBadge": "IP",
+            "portBadge": "端口",
+            "remove": "移除"
         }
     },
     "update": {
@@ -1843,7 +1894,11 @@
         "allow_subscription": "允许用户在未加入房间的情况下订阅房间消息。订阅者无需加入房间即可接收消息，这对移动客户端或通知功能非常有用。",
         "muc#roomconfig_voicerequestmininterval": "来自同一参观者两次发言权请求之间的最短等待时间（秒）。",
         "enable_hats": "在参与者名称旁边启用头衔显示，以显示特殊角色或从属关系。",
-        "mam": "启用消息归档（MAM），以便客户端在加入或重新连接时获取过往消息。这是参与者在聊天应用中看到的历史记录。"
+        "mam": "启用消息归档（MAM），以便客户端在加入或重新连接时获取过往消息。这是参与者在聊天应用中看到的历史记录。",
+        "allow_visitor_status": "允许参观者在其在线状态中包含状态消息。",
+        "allow_visitor_nickchange": "允许参观者在房间中更改昵称。",
+        "allow_voice_requests": "允许参观者在有发言审核的房间中请求发言权限。",
+        "voice_request_min_interval": "来自同一参观者两次发言权请求之间的最短等待时间（秒）。"
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux 已在另一个标签页中打开",

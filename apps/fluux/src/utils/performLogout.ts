@@ -6,6 +6,7 @@ import { endPushSession, type PushRegistrar } from '@/hooks/useNativePush'
 import { markLoggedOut } from '@/utils/reconnectIntent'
 import { clearQueuedDeepLinks } from '@/utils/deepLinkRouter'
 import { clearCachedPassphrase } from '@fluux/openpgp-plugin'
+import { announceLogout } from '@/easytier/bridge'
 import { platform } from '@/platform'
 
 const LOGOUT_DISCONNECT_TIMEOUT_MS = 2500
@@ -39,6 +40,8 @@ export interface PerformLogoutDeps {
 export async function performLogout({ disconnect, push, jid, shouldCleanLocalData }: PerformLogoutDeps): Promise<void> {
   // 1. Record logout intent FIRST — see module docstring. Must precede any await.
   markLoggedOut()
+  // EasyTier 宿主：用户主动退出 → 停止 EasyTier 组网（同步于登出动作）。
+  announceLogout()
   // Navigation links still waiting for this account must not replay for the next one.
   clearQueuedDeepLinks()
   await endPushSession(push)

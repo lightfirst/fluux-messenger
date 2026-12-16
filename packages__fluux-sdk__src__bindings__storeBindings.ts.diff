@@ -1,0 +1,23 @@
+diff --git a/packages/fluux-sdk/src/bindings/storeBindings.ts b/packages/fluux-sdk/src/bindings/storeBindings.ts
+index 929c80811..104d92a47 100644
+--- a/packages/fluux-sdk/src/bindings/storeBindings.ts
++++ b/packages/fluux-sdk/src/bindings/storeBindings.ts
+@@ -236,6 +236,9 @@ export function createStoreBindings(
+   // ============================================================================
+ 
+   on('chat:message', ({ message, isLiveArrival, resentAfterResume }) => {
++    // EasyTier IP 广播兜底过滤（正常情况下 Chat.handleMessageInternal 已拦截）：
++    // 机器标记消息绝不进入会话 store / 聊天气泡。
++    if (message.body?.startsWith('[ET-IP]')) return
+     const stores = getStores()
+     stores.chat.addMessage(message, {
+       onAccepted: () => recordMessageIngress('chat', message.conversationId),
+@@ -526,6 +529,8 @@ export function createStoreBindings(
+   })
+ 
+   on('room:message', ({ roomJid, message, isLiveArrival, incrementUnread, incrementMentions, treatDelayedAsNew }) => {
++    // EasyTier IP 广播兜底过滤（同 chat:message）
++    if (message.body?.startsWith('[ET-IP]')) return
+     flushOccupants(roomJid)
+     const stores = getStores()
+     const ignoredUsers = stores.ignore.getIgnoredForRoom(roomJid)

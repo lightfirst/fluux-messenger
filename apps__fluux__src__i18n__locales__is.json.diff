@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/is.json b/apps/fluux/src/i18n/locales/is.json
+index 89594700a..f0b5fa39f 100644
+--- a/apps/fluux/src/i18n/locales/is.json
++++ b/apps/fluux/src/i18n/locales/is.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Þetta skírteini er útrunnið eða gefið út fyrir annað nafn, því er ekki hægt að treysta því.",
+             "failed": "Ekki tókst að ljúka þessu skrefi: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Tengstu við XMPP þjóninn þinn",
++        "title": "FluuxTier",
++        "subtitle": "Tengstu spjallherbergjum og byggðu netið þitt",
+         "jidLabel": "JID (Jabber auðkenni)",
+         "jidPlaceholder": "notandi@dæmi.is",
+         "jidInvalid": "Sláðu inn JID á borð við nafn@example.com",
+         "passwordLabel": "Lykilorð",
+         "serverLabel": "Þjónn (valfrjálst)",
+-        "serverPlaceholder": "wss://chat.dæmi.is/ws",
++        "serverPlaceholder": "wss://chat.dæmi.is:5443/ws",
+         "serverPlaceholderDesktop": "dæmi.is eða tls://hýsill:tengi",
+         "serverHint": "Skildu eftir autt til að nota lén úr JID",
+         "serverHintDesktop": "Skildu eftir autt fyrir sjálfvirka greiningu. Styður lén, tls://hýsill:tengi, tcp://hýsill:tengi",
+@@ -86,7 +86,33 @@
+                 "changed": "Þjónninn sendi annað skírteini en það sem þú treystir fyrir þennan reikning, því var innskráningu hætt. Athugaðu hjá kerfisstjóra þjónsins áður en þú treystir nýja skírteininu."
+             }
+         },
+-        "advancedMode": "Ítarlegur hamur"
++        "advancedMode": "Ítarlegur hamur",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Sláðu inn lén (WebSocket sjálfgefin gátt 5443) eða fullt wss://-vistfang; algengar slóðir (/ws, /xmpp, /xmpp-websocket) eru reynd sjálfkrafa",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Ekki er hægt að ná sambandi við þjóninn. Athugaðu netfang og gátt, eldveggsreglur/gáttarsendingar og að lénið leystist rétt úr netinu þínu.",
++            "ws-path-not-found": "Þjónninn svarar, en allar staðlaðar WebSocket-slóðir voru hafnað (404). Settu upp WebSocket-meðhöndlun á þjóninum (ejabberd: request_handlers með /ws: ejabberd_http_ws) og endurræstu ejabberd. Þegar opnað er slóðina í vafra ætti upplýsingasíða WebSocket að birtast.",
++            "stream-error": "Þjónninn hafnaði skráningarsstraumnum (sjá greiningu hér að neðan).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Uppfærsla í boði",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Breyta stöðu",
+         "localTime": "Staðartími tengiliðs",
+         "monthsAgo": "{{count}} mán síðan",
+-        "yearsAgo": "{{count}} ár síðan"
++        "yearsAgo": "{{count}} ár síðan",
++        "idle": "Óvirkur"
+     },
+     "status": {
+         "reconnecting": "Endurtengist...",
+@@ -873,32 +900,41 @@
+         "showLinkImage": "Sýna mynd",
+         "emojiSuggestions": "Emoji-tillögur",
+         "saveMessage": "Vista skilaboð",
+-        "removeFromSaved": "Fjarlægja úr vistuðum"
++        "removeFromSaved": "Fjarlægja úr vistuðum",
++        "keyChangeBanner": {
++            "title": "Dulritunarlykill {{name}} hefur breyst",
++            "body": "Þessi tengiliður virðist hafa skipt um dulkóðunarlykil sinn. Þú getur staðfest nýja fingrafarið til að endurheimta fullt traust, eða samþykkt það án staðfestingar til að halda áfram með grunntraust.",
++            "reVerify": "Staðfesta aftur",
++            "encryptionBlocked": "Dulkóðun er í bið fyrir þessa samræðu þar til þú leysir breytinguna.",
++            "acceptWithoutVerifying": "Samþykkja án staðfestingar",
++            "acceptedWithoutVerifying": "Nýr lykill samþykktur. Jafningi er óstaðfestur",
++            "acceptFailed": "Ekki tókst að samþykkja nýja lykilinn. Reyndu aftur"
++        }
+     },
+     "dates": {
+         "today": "Í dag",
+         "yesterday": "Í gær"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Tilkynningahljóð",
+-    "nativeNotificationToneDescription": "Veldu hljóð fyrir tilkynningar í bakgrunni. Hljóðlaust breytir ekki hljóðum í forritinu.",
+-    "nativeSoundDescription": "Spila hljóð í forritinu og fyrir tilkynningar í bakgrunni.",
+-    "notificationTone_default": "Sjálfgefið kerfishljóð",
+-    "notificationTone_bell": "Bjalla",
+-    "notificationTone_chime": "Klukknaspil",
+-    "notificationTone_pulse": "Púls",
+-    "notificationTone_silent": "Hljóðlaust",
+-    "oxNotificationPreview": "Forskoðun dulkóðaðra skilaboða",
+-    "oxNotificationPreviewDescription": "Sýna efni skilaboða í tilkynningum. Það getur birst á lásskjánum eftir iOS-stillingunum þínum.",
+-    "oxNotificationPreviewFailed": "Ekki tókst að virkja forskoðun. Athugaðu að OpenPGP og vistuð tenging séu tiltæk.",
+-    "oxNotificationPreviewNeedsPassword": "Sláðu inn lykilorðið þitt svo tilkynningaviðbótin geti sótt dulkóðuð skilaboð.",
+-    "oxNotificationPreviewKeyUnavailable": "Ekki er hægt að nota OpenPGP-lykilinn þinn fyrir forskoðanir. Gakktu úr skugga um að OpenPGP sé ólæst og að lykillinn hafi dulkóðunarundirlykil sem er ekki útrunninn.",
+-    "oxNotificationPreviewServerUnreachable": "Ekki náðist í netþjóninn þinn til að setja upp forskoðanir. Athugaðu tenginguna og reyndu aftur.",
+-    "oxNotificationPreviewPolicyRefused": "Þjónninn þinn gat ekki uppfyllt lágmarksstig tengingar sem þú valdir, því forskoðun var ekki sett upp. Tilkynningar haldast almennar.",
+-    "oxNotificationPreviewPolicyUnsupported": "Þetta tæki getur ekki boðið lágmarkstengingarstig þitt, því forskoðun var ekki sett upp. Tilkynningar haldast almennar.",
+-    "oxNotificationPreviewCertificateUntrusted": "Vottorði þjónsins var hafnað, því forskoðun var ekki sett upp. Tilkynningar haldast almennar.",
+-    "oxNotificationPreviewPasswordRefused": "Þjónninn hafnaði þessu lykilorði.",
+-    "oxNotificationPreviewPasswordSubmit": "Kveikja á forskoðunum",
++        "nativeNotificationTone": "Tilkynningahljóð",
++        "nativeNotificationToneDescription": "Veldu hljóð fyrir tilkynningar í bakgrunni. Hljóðlaust breytir ekki hljóðum í forritinu.",
++        "nativeSoundDescription": "Spila hljóð í forritinu og fyrir tilkynningar í bakgrunni.",
++        "notificationTone_default": "Sjálfgefið kerfishljóð",
++        "notificationTone_bell": "Bjalla",
++        "notificationTone_chime": "Klukknaspil",
++        "notificationTone_pulse": "Púls",
++        "notificationTone_silent": "Hljóðlaust",
++        "oxNotificationPreview": "Forskoðun dulkóðaðra skilaboða",
++        "oxNotificationPreviewDescription": "Sýna efni skilaboða í tilkynningum. Það getur birst á lásskjánum eftir iOS-stillingunum þínum.",
++        "oxNotificationPreviewFailed": "Ekki tókst að virkja forskoðun. Athugaðu að OpenPGP og vistuð tenging séu tiltæk.",
++        "oxNotificationPreviewNeedsPassword": "Sláðu inn lykilorðið þitt svo tilkynningaviðbótin geti sótt dulkóðuð skilaboð.",
++        "oxNotificationPreviewKeyUnavailable": "Ekki er hægt að nota OpenPGP-lykilinn þinn fyrir forskoðanir. Gakktu úr skugga um að OpenPGP sé ólæst og að lykillinn hafi dulkóðunarundirlykil sem er ekki útrunninn.",
++        "oxNotificationPreviewServerUnreachable": "Ekki náðist í netþjóninn þinn til að setja upp forskoðanir. Athugaðu tenginguna og reyndu aftur.",
++        "oxNotificationPreviewPolicyRefused": "Þjónninn þinn gat ekki uppfyllt lágmarksstig tengingar sem þú valdir, því forskoðun var ekki sett upp. Tilkynningar haldast almennar.",
++        "oxNotificationPreviewPolicyUnsupported": "Þetta tæki getur ekki boðið lágmarkstengingarstig þitt, því forskoðun var ekki sett upp. Tilkynningar haldast almennar.",
++        "oxNotificationPreviewCertificateUntrusted": "Vottorði þjónsins var hafnað, því forskoðun var ekki sett upp. Tilkynningar haldast almennar.",
++        "oxNotificationPreviewPasswordRefused": "Þjónninn hafnaði þessu lykilorði.",
++        "oxNotificationPreviewPasswordSubmit": "Kveikja á forskoðunum",
+         "title": "Stillingar",
+         "categories": {
+             "profile": "Prófíll",
+@@ -912,7 +948,8 @@
+             "encryption": "Dulkóðun",
+             "privacy": "Friðhelgi",
+             "mcp": "Claude-samþætting",
+-            "advanced": "Ítarlegt"
++            "advanced": "Ítarlegt",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Prófíllinn þinn, aðgangurinn og tengd tæki.",
+@@ -926,7 +963,8 @@
+             "storage": "Margmiðlunarefni í skyndiminni á þessu tæki og plássið sem það tekur.",
+             "updates": "Haltu Fluux uppfærðu.",
+             "mcp": "Stillingar fyrir staðbundnu Claude-brúna.",
+-            "advanced": "Forritaraverkfæri og greining."
++            "advanced": "Forritaraverkfæri og greining.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Almennt",
+@@ -1339,7 +1377,8 @@
+             "unlockPassphraseMismatch": "Aðgangsorðin stemma ekki",
+             "unlockPassphraseTooShort": "Aðgangsorðið verður að vera að minnsta kosti 8 stafir",
+             "lockedBannerBody": "Dulkóðunarlykillinn þinn er læstur. Sláðu inn aðgangsorð til að virkja dulkóðun fyrir þessa lotu.",
+-            "rotateNotSupportedWeb": "Lyklaskipti eru ekki tiltæk á vefnum. Notaðu skjáborðsforritið."
++            "rotateNotSupportedWeb": "Lyklaskipti eru ekki tiltæk á vefnum. Notaðu skjáborðsforritið.",
++            "experimental": "Tilrauna"
+         },
+         "mediaAutoDownload": "Sjálfvirk niðurhal miðla",
+         "mediaAutoDownloadDescription": "Veldu hvenær myndir, myndbönd og skrár hlaðast inn sjálfvirkt.",
+@@ -1408,6 +1447,18 @@
+             "descriptionWindows": "Þegar þetta er virkt felst Fluux á kerfisbakkanum við lágmörkun eða lokun.",
+             "descriptionLinux": "Þegar þetta er virkt felst Fluux á kerfisbakkanum við lokun ef stuðningur er fyrir hendi. Lágmörkun fylgir venjulegri hegðun skjáborðsins.",
+             "unavailableLinux": "Samhæfur kerfisbakki er ekki tiltækur. Fluux hættir þegar glugganum er lokað."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1843,7 +1894,11 @@
+         "allow_subscription": "Leyfa notendum að gerast áskrifendur að skilaboðum herbergis án þess að vera viðstaddir. Áskrifendur fá skilaboð án þess að taka þátt í herberginu, gagnlegt fyrir farsímabiðlara eða tilkynningar.",
+         "muc#roomconfig_voicerequestmininterval": "Lágmarks biðtími (í sekúndum) milli talabeiðna frá sama gesti.",
+         "enable_hats": "Virkja birtingu merkja við hlið þátttakendanafna sem sýna sérstök hlutverk eða tengsl.",
+-        "mam": "Virkja skilaboðageymslu (MAM) svo biðlarar geti sótt eldri skilaboð þegar þeir taka þátt eða endurtengjast. Þetta er sagan sem þátttakendur sjá í spjallforritinu sínu."
++        "mam": "Virkja skilaboðageymslu (MAM) svo biðlarar geti sótt eldri skilaboð þegar þeir taka þátt eða endurtengjast. Þetta er sagan sem þátttakendur sjá í spjallforritinu sínu.",
++        "allow_visitor_status": "Leyfa gestum að hafa stöðuskilaboð með viðveru sinni.",
++        "allow_visitor_nickchange": "Leyfa gestum að breyta stuttnefni sínu í herberginu.",
++        "allow_voice_requests": "Leyfa gestum í stýrðu herbergi að biðja um talarétt.",
++        "voice_request_min_interval": "Lágmarks biðtími (í sekúndum) milli talabeiðna frá sama gesti."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux er þegar opið í öðrum flipa",

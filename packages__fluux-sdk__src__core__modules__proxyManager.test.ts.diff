@@ -1,0 +1,22 @@
+diff --git a/packages/fluux-sdk/src/core/modules/proxyManager.test.ts b/packages/fluux-sdk/src/core/modules/proxyManager.test.ts
+index ecdb884ea..20a8143de 100644
+--- a/packages/fluux-sdk/src/core/modules/proxyManager.test.ts
++++ b/packages/fluux-sdk/src/core/modules/proxyManager.test.ts
+@@ -102,7 +102,7 @@ describe('ProxyManager', () => {
+       const result = await pm.ensureProxy('example.com', 'example.com', true)
+ 
+       expect(result).toEqual({
+-        server: 'wss://example.com/ws',
++        server: 'wss://example.com:5443/ws',
+         connectionMethod: 'websocket',
+       })
+     })
+@@ -155,7 +155,7 @@ describe('ProxyManager', () => {
+       await vi.advanceTimersByTimeAsync(PROXY_START_TIMEOUT_MS + 1)
+ 
+       await expect(resultPromise).resolves.toEqual({
+-        server: 'wss://example.com/ws',
++        server: 'wss://example.com:5443/ws',
+         connectionMethod: 'websocket',
+       })
+       expect(pm.getLifecycleState()).toBe('stopped')

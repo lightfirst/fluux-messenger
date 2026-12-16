@@ -46,14 +46,14 @@
             "notReviewable": "Срок действия этого сертификата истёк, либо он выдан для другого имени, поэтому ему нельзя доверять.",
             "failed": "Не удалось завершить этот шаг: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Подключитесь к вашему XMPP-серверу",
+        "title": "FluuxTier",
+        "subtitle": "Подключайтесь к чат-комнатам и создавайте свою сеть",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "user@domain.tld",
         "jidInvalid": "Введите JID в формате имя@example.com",
         "passwordLabel": "Пароль",
         "serverLabel": "Сервер (Опционально)",
-        "serverPlaceholder": "wss://domain.tld/ws",
+        "serverPlaceholder": "wss://domain.tld:5443/ws",
         "serverPlaceholderDesktop": "domain.tld или tls://host:port",
         "serverHint": "Оставьте пустым, чтобы использовать домен из JID",
         "serverHintDesktop": "Оставьте поле пустым для авто-определения. Поддерживаются домены, tls://host:port, tcp://host:port",
@@ -86,7 +86,33 @@
                 "changed": "Сервер прислал другой сертификат, чем тот, которому вы доверяли для этой учётной записи, поэтому вход остановлен. Прежде чем доверять новому, свяжитесь с администратором сервера."
             }
         },
-        "advancedMode": "Расширенный режим"
+        "advancedMode": "Расширенный режим",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Введите домен (WebSocket по умолчанию на порту 5443) или полный адрес wss://; типичные пути (/ws, /xmpp, /xmpp-websocket) проверяются автоматически",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Не удалось подключиться к серверу. Проверьте адрес и порт, правила файрвола/проброса портов и то, что домен корректно разрешается из вашей сети.",
+            "ws-path-not-found": "Сервер отвечает, но все стандартные WebSocket-пути отклонены (404). Настройте на сервере обработчик WebSocket (ejabberd: request_handlers с /ws: ejabberd_http_ws) и перезапустите ejabberd. При открытии адреса в браузере должна появиться информационная страница WebSocket.",
+            "stream-error": "Сервер отклонил поток регистрации (см. диагностику ниже).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Доступно обновление",
@@ -135,7 +161,8 @@
         "changeStatus": "Изменить статус",
         "localTime": "Местное время контакта",
         "monthsAgo": "{{count}} мес. назад",
-        "yearsAgo": "{{count}} г. назад"
+        "yearsAgo": "{{count}} г. назад",
+        "idle": "Отошел"
     },
     "status": {
         "reconnecting": "Переподключение...",
@@ -877,32 +904,41 @@
         "showLinkImage": "Показать изображение",
         "emojiSuggestions": "Предложения эмодзи",
         "saveMessage": "Сохранить сообщение",
-        "removeFromSaved": "Убрать из сохранённых"
+        "removeFromSaved": "Убрать из сохранённых",
+        "keyChangeBanner": {
+            "title": "Ключ шифрования {{name}} изменился",
+            "body": "Похоже, этот контакт сменил свой ключ шифрования. Вы можете проверить новый отпечаток для восстановления полного доверия или принять его без проверки, чтобы продолжить с базовым доверием.",
+            "reVerify": "Проверить заново",
+            "encryptionBlocked": "Шифрование приостановлено для этой беседы, пока вы не разрешите изменение.",
+            "acceptWithoutVerifying": "Принять без проверки",
+            "acceptedWithoutVerifying": "Новый ключ принят. Собеседник не проверен",
+            "acceptFailed": "Не удалось принять новый ключ. Попробуйте снова"
+        }
     },
     "dates": {
         "today": "Сегодня",
         "yesterday": "Вчера"
     },
     "settings": {
-    "nativeNotificationTone": "Звук уведомлений",
-    "nativeNotificationToneDescription": "Выберите звук фоновых уведомлений. Без звука сохраняет звуки в приложении.",
-    "nativeSoundDescription": "Воспроизводить звуки в приложении и для фоновых уведомлений.",
-    "notificationTone_default": "Системный звук",
-    "notificationTone_bell": "Колокольчик",
-    "notificationTone_chime": "Перезвон",
-    "notificationTone_pulse": "Пульс",
-    "notificationTone_silent": "Без звука",
-    "oxNotificationPreview": "Предпросмотр зашифрованных сообщений",
-    "oxNotificationPreviewDescription": "Показывать содержимое сообщений в уведомлениях. Оно может отображаться на экране блокировки в зависимости от настроек iOS.",
-    "oxNotificationPreviewFailed": "Не удалось включить предпросмотр. Убедитесь, что OpenPGP и сохранённое подключение доступны.",
-    "oxNotificationPreviewNeedsPassword": "Введите пароль, чтобы расширение уведомлений могло получать зашифрованные сообщения.",
-    "oxNotificationPreviewKeyUnavailable": "Ваш ключ OpenPGP нельзя использовать для предпросмотра. Убедитесь, что OpenPGP разблокирован и у ключа есть подключ шифрования с неистёкшим сроком действия.",
-    "oxNotificationPreviewServerUnreachable": "Не удалось связаться с сервером для настройки предпросмотра. Проверьте подключение и повторите попытку.",
-    "oxNotificationPreviewPolicyRefused": "Ваш сервер не смог обеспечить выбранный минимальный уровень соединения, поэтому предпросмотр не настроен. Уведомления остаются общими.",
-    "oxNotificationPreviewPolicyUnsupported": "Это устройство не может обеспечить ваш минимальный уровень соединения, поэтому предпросмотр не настроен. Уведомления остаются общими.",
-    "oxNotificationPreviewCertificateUntrusted": "Сертификат сервера отклонён, поэтому предпросмотр не настроен. Уведомления остаются общими.",
-    "oxNotificationPreviewPasswordRefused": "Сервер отклонил этот пароль.",
-    "oxNotificationPreviewPasswordSubmit": "Включить предпросмотр",
+        "nativeNotificationTone": "Звук уведомлений",
+        "nativeNotificationToneDescription": "Выберите звук фоновых уведомлений. Без звука сохраняет звуки в приложении.",
+        "nativeSoundDescription": "Воспроизводить звуки в приложении и для фоновых уведомлений.",
+        "notificationTone_default": "Системный звук",
+        "notificationTone_bell": "Колокольчик",
+        "notificationTone_chime": "Перезвон",
+        "notificationTone_pulse": "Пульс",
+        "notificationTone_silent": "Без звука",
+        "oxNotificationPreview": "Предпросмотр зашифрованных сообщений",
+        "oxNotificationPreviewDescription": "Показывать содержимое сообщений в уведомлениях. Оно может отображаться на экране блокировки в зависимости от настроек iOS.",
+        "oxNotificationPreviewFailed": "Не удалось включить предпросмотр. Убедитесь, что OpenPGP и сохранённое подключение доступны.",
+        "oxNotificationPreviewNeedsPassword": "Введите пароль, чтобы расширение уведомлений могло получать зашифрованные сообщения.",
+        "oxNotificationPreviewKeyUnavailable": "Ваш ключ OpenPGP нельзя использовать для предпросмотра. Убедитесь, что OpenPGP разблокирован и у ключа есть подключ шифрования с неистёкшим сроком действия.",
+        "oxNotificationPreviewServerUnreachable": "Не удалось связаться с сервером для настройки предпросмотра. Проверьте подключение и повторите попытку.",
+        "oxNotificationPreviewPolicyRefused": "Ваш сервер не смог обеспечить выбранный минимальный уровень соединения, поэтому предпросмотр не настроен. Уведомления остаются общими.",
+        "oxNotificationPreviewPolicyUnsupported": "Это устройство не может обеспечить ваш минимальный уровень соединения, поэтому предпросмотр не настроен. Уведомления остаются общими.",
+        "oxNotificationPreviewCertificateUntrusted": "Сертификат сервера отклонён, поэтому предпросмотр не настроен. Уведомления остаются общими.",
+        "oxNotificationPreviewPasswordRefused": "Сервер отклонил этот пароль.",
+        "oxNotificationPreviewPasswordSubmit": "Включить предпросмотр",
         "title": "Настройки",
         "categories": {
             "profile": "Профиль",
@@ -916,7 +952,8 @@
             "encryption": "Шифрование",
             "privacy": "Конфиденциальность",
             "mcp": "Интеграция с Claude",
-            "advanced": "Расширенные"
+            "advanced": "Расширенные",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Ваш профиль, учётная запись и подключённые устройства.",
@@ -930,7 +967,8 @@
             "storage": "Медиафайлы в кэше этого устройства и занимаемое ими место.",
             "updates": "Поддерживайте Fluux в актуальном состоянии.",
             "mcp": "Настройки локального моста Claude.",
-            "advanced": "Инструменты разработчика и диагностика."
+            "advanced": "Инструменты разработчика и диагностика.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "Общие",
@@ -1343,7 +1381,8 @@
             "unlockPassphraseMismatch": "Пароли не совпадают",
             "unlockPassphraseTooShort": "Пароль должен содержать не менее 8 символов",
             "lockedBannerBody": "Ключ шифрования заблокирован. Введите пароль, чтобы активировать шифрование на этот сеанс.",
-            "rotateNotSupportedWeb": "Ротация ключей недоступна в браузере. Используйте приложение для рабочего стола."
+            "rotateNotSupportedWeb": "Ротация ключей недоступна в браузере. Используйте приложение для рабочего стола.",
+            "experimental": "Экспериментально"
         },
         "mediaAutoDownload": "Автоматическая загрузка медиа",
         "mediaAutoDownloadDescription": "Выберите, когда изображения, видео и файлы загружаются автоматически.",
@@ -1412,6 +1451,18 @@
             "descriptionWindows": "Если включено, при сворачивании или закрытии Fluux скрывается в области уведомлений.",
             "descriptionLinux": "Если включено, при закрытии Fluux скрывается в области уведомлений, когда это поддерживается. Сворачивание работает как обычно в вашей среде.",
             "unavailableLinux": "Совместимая область уведомлений недоступна. При закрытии Fluux завершит работу."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1847,7 +1898,11 @@
         "allow_subscription": "Разрешить пользователям подписываться на сообщения комнаты без присутствия. Подписчики получают сообщения без входа в комнату, полезно для мобильных клиентов или уведомлений.",
         "muc#roomconfig_voicerequestmininterval": "Минимальное время ожидания (в секундах) между запросами голоса от одного посетителя.",
         "enable_hats": "Включить отображение значков рядом с именами участников, показывающих особые роли или принадлежности.",
-        "mam": "Включить архив сообщений (MAM), чтобы клиенты могли получать прошлые сообщения при входе или переподключении. Это история, которую участники видят в своем чат-приложении."
+        "mam": "Включить архив сообщений (MAM), чтобы клиенты могли получать прошлые сообщения при входе или переподключении. Это история, которую участники видят в своем чат-приложении.",
+        "allow_visitor_status": "Разрешить посетителям включать сообщение о статусе в свое присутствие.",
+        "allow_visitor_nickchange": "Разрешить посетителям менять псевдоним в комнате.",
+        "allow_voice_requests": "Разрешить посетителям в модерируемой комнате запрашивать право голоса.",
+        "voice_request_min_interval": "Минимальное время ожидания (в секундах) между запросами голоса от одного посетителя."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux уже открыт в другой вкладке",

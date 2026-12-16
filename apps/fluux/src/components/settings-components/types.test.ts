@@ -43,10 +43,10 @@ describe('getGroupedVisibleCategories', () => {
     expect(account.items.map((c) => c.id)).toEqual(['profile'])
   })
 
-  it('orders the privacy group encryption, privacy, blocked with a header label', () => {
+  it('orders the privacy group encryption, firewall, privacy, blocked with a header label', () => {
     const privacy = getGroupedVisibleCategories().find((g) => g.group === 'privacy')!
     expect(privacy.labelKey).toBe('settings.groups.privacy')
-    expect(privacy.items.map((c) => c.id)).toEqual(['encryption', 'privacy', 'blocked'])
+    expect(privacy.items.map((c) => c.id)).toEqual(['encryption', 'firewall', 'privacy', 'blocked'])
   })
 
   it('orders the general group appearance, accessibility, language, notifications', () => {

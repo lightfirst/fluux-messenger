@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/be.json b/apps/fluux/src/i18n/locales/be.json
+index 6c0083a6b..6bac04b4c 100644
+--- a/apps/fluux/src/i18n/locales/be.json
++++ b/apps/fluux/src/i18n/locales/be.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Гэты сертыфікат пратэрмінаваны або выдадзены для іншай назвы, таму яму нельга давяраць.",
+             "failed": "Не ўдалося завяршыць гэты крок: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Падключэнне да вашага XMPP сервера",
++        "title": "FluuxTier",
++        "subtitle": "Далучайцеся да чат-пакояў і пабудуйце сваю сетку",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "user@domain.tld",
+         "jidInvalid": "Увядзіце JID у фармаце імя@example.com",
+         "passwordLabel": "Пароль",
+         "serverLabel": "Сервер (неабавязкова)",
+-        "serverPlaceholder": "wss://domain.tld/ws",
++        "serverPlaceholder": "wss://domain.tld:5443/ws",
+         "serverPlaceholderDesktop": "example.com альбо tls://host:port",
+         "serverHint": "Пакіньце пустым, каб выкарыстоўваць дамен з JID",
+         "serverHintDesktop": "Пакіньце поле пустым для аўтаматычнага вызначэння. Падтрымліваецца дамен, tls://host:port, tcp://host:port",
+@@ -86,7 +86,33 @@
+                 "changed": "Сервер даслаў іншы сертыфікат, чым той, якому вы давяралі для гэтага ўліковага запісу, таму ўваход спынены. Звяжыцеся з адміністратарам сервера, перш чым давяраць новаму."
+             }
+         },
+-        "advancedMode": "Пашыраны рэжым"
++        "advancedMode": "Пашыраны рэжым",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Увядзіце домен (WebSocket стандартны порт 5443) або поўны адрас wss://; тыповыя шляхі (/ws, /xmpp, /xmpp-websocket) правяраюцца аўтаматычна",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Не ўдалося злучыцца з серверам. Праверце адрас і порт, правілы файрвола/пракідвання партоў і тое, што домен карэктна разглядаецца з вашай сеткі.",
++            "ws-path-not-found": "Сервер адказвае, але ўсе стандартныя WebSocket-шляхі адхілены (404). Наладзьце на серверы апрацоўшчык WebSocket (ejabberd: request_handlers з /ws: ejabberd_http_ws) і перазапусціце ejabberd. Пры адкрыцці адрасу ў браўзеры павінна з'явіцца інфармацыйная старонка WebSocket.",
++            "stream-error": "Сервер адхіліў паток рэгістрацыі (гл. дыягностыку ніжэй).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Даступнае абнаўленне",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Змяніць статус",
+         "localTime": "Мясцовы час кантакту",
+         "monthsAgo": "{{count}} мес таму",
+-        "yearsAgo": "{{count}} г таму"
++        "yearsAgo": "{{count}} г таму",
++        "idle": "Неактыўны"
+     },
+     "status": {
+         "reconnecting": "Перападключэнне...",
+@@ -877,32 +904,41 @@
+         "showLinkImage": "Паказаць выяву",
+         "emojiSuggestions": "Прапановы эмодзі",
+         "saveMessage": "Захаваць паведамленне",
+-        "removeFromSaved": "Выдаліць са захаваных"
++        "removeFromSaved": "Выдаліць са захаваных",
++        "keyChangeBanner": {
++            "title": "Шыфравальны ключ карыстальніка {{name}} змяніўся",
++            "body": "Падобна, што гэты кантакт абнавіў свой ключ шыфравання. Вы можаце праверыць новы адбітак, каб аднавіць поўны давер, або прыняць яго без праверкі, каб працягнуць з базавым даверам.",
++            "reVerify": "Праверыць зноў",
++            "encryptionBlocked": "Шыфраванне прыпынена для гэтай размовы, пакуль вы не вырашыце праблему са зменай ключа.",
++            "acceptWithoutVerifying": "Прыняць без праверкі",
++            "acceptedWithoutVerifying": "Новы ключ прыняты. Кантакт не правераны",
++            "acceptFailed": "Не ўдалося прыняць новы ключ. Паспрабуйце зноў"
++        }
+     },
+     "dates": {
+         "today": "Сёння",
+         "yesterday": "Учора"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Гук апавяшчэнняў",
+-    "nativeNotificationToneDescription": "Выберыце гук фонавых апавяшчэнняў. Без гуку захоўвае гукі ў праграме.",
+-    "nativeSoundDescription": "Прайграваць гукі ў праграме і для фонавых апавяшчэнняў.",
+-    "notificationTone_default": "Сістэмны гук",
+-    "notificationTone_bell": "Званочак",
+-    "notificationTone_chime": "Перазвон",
+-    "notificationTone_pulse": "Пульс",
+-    "notificationTone_silent": "Без гуку",
+-    "oxNotificationPreview": "Папярэдні прагляд зашыфраваных паведамленняў",
+-    "oxNotificationPreviewDescription": "Паказваць змесціва паведамленняў у апавяшчэннях. Яно можа з’яўляцца на экране блакіроўкі ў залежнасці ад налад iOS.",
+-    "oxNotificationPreviewFailed": "Не ўдалося ўключыць перадпрагляд. Праверце даступнасць OpenPGP і захаванага злучэння.",
+-    "oxNotificationPreviewNeedsPassword": "Увядзіце пароль, каб пашырэнне апавяшчэнняў магло атрымліваць зашыфраваныя паведамленні.",
+-    "oxNotificationPreviewKeyUnavailable": "Ваш ключ OpenPGP нельга выкарыстаць для папярэдняга прагляду. Пераканайцеся, што OpenPGP разблакаваны і ў ключа ёсць падключ шыфравання, тэрмін якога не скончыўся.",
+-    "oxNotificationPreviewServerUnreachable": "Не ўдалося звязацца з серверам, каб наладзіць папярэдні прагляд. Праверце злучэнне і паспрабуйце зноў.",
+-    "oxNotificationPreviewPolicyRefused": "Ваш сервер не змог выканаць мінімальны ўзровень злучэння, таму папярэдні прагляд не наладжаны. Апавяшчэнні застаюцца агульнымі.",
+-    "oxNotificationPreviewPolicyUnsupported": "Гэта прылада не можа забяспечыць ваш мінімальны ўзровень злучэння, таму праглядзі не наладжаны. Апавяшчэнні застаюцца агульнымі.",
+-    "oxNotificationPreviewCertificateUntrusted": "Сертыфікат сервера адхілены, таму праглядзі не наладжаны. Апавяшчэнні застаюцца агульнымі.",
+-    "oxNotificationPreviewPasswordRefused": "Сервер адхіліў гэты пароль.",
+-    "oxNotificationPreviewPasswordSubmit": "Уключыць папярэдні прагляд",
++        "nativeNotificationTone": "Гук апавяшчэнняў",
++        "nativeNotificationToneDescription": "Выберыце гук фонавых апавяшчэнняў. Без гуку захоўвае гукі ў праграме.",
++        "nativeSoundDescription": "Прайграваць гукі ў праграме і для фонавых апавяшчэнняў.",
++        "notificationTone_default": "Сістэмны гук",
++        "notificationTone_bell": "Званочак",
++        "notificationTone_chime": "Перазвон",
++        "notificationTone_pulse": "Пульс",
++        "notificationTone_silent": "Без гуку",
++        "oxNotificationPreview": "Папярэдні прагляд зашыфраваных паведамленняў",
++        "oxNotificationPreviewDescription": "Паказваць змесціва паведамленняў у апавяшчэннях. Яно можа з’яўляцца на экране блакіроўкі ў залежнасці ад налад iOS.",
++        "oxNotificationPreviewFailed": "Не ўдалося ўключыць перадпрагляд. Праверце даступнасць OpenPGP і захаванага злучэння.",
++        "oxNotificationPreviewNeedsPassword": "Увядзіце пароль, каб пашырэнне апавяшчэнняў магло атрымліваць зашыфраваныя паведамленні.",
++        "oxNotificationPreviewKeyUnavailable": "Ваш ключ OpenPGP нельга выкарыстаць для папярэдняга прагляду. Пераканайцеся, што OpenPGP разблакаваны і ў ключа ёсць падключ шыфравання, тэрмін якога не скончыўся.",
++        "oxNotificationPreviewServerUnreachable": "Не ўдалося звязацца з серверам, каб наладзіць папярэдні прагляд. Праверце злучэнне і паспрабуйце зноў.",
++        "oxNotificationPreviewPolicyRefused": "Ваш сервер не змог выканаць мінімальны ўзровень злучэння, таму папярэдні прагляд не наладжаны. Апавяшчэнні застаюцца агульнымі.",
++        "oxNotificationPreviewPolicyUnsupported": "Гэта прылада не можа забяспечыць ваш мінімальны ўзровень злучэння, таму праглядзі не наладжаны. Апавяшчэнні застаюцца агульнымі.",
++        "oxNotificationPreviewCertificateUntrusted": "Сертыфікат сервера адхілены, таму праглядзі не наладжаны. Апавяшчэнні застаюцца агульнымі.",
++        "oxNotificationPreviewPasswordRefused": "Сервер адхіліў гэты пароль.",
++        "oxNotificationPreviewPasswordSubmit": "Уключыць папярэдні прагляд",
+         "title": "Налады",
+         "categories": {
+             "profile": "Профіль",
+@@ -916,7 +952,8 @@
+             "encryption": "Шыфраванне",
+             "privacy": "Прыватнасць",
+             "mcp": "Інтэграцыя Claude",
+-            "advanced": "Пашыраныя"
++            "advanced": "Пашыраныя",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Ваш профіль, уліковы запіс і падключаныя прылады.",
+@@ -930,7 +967,8 @@
+             "storage": "Медыяфайлы ў кэшы гэтай прылады і месца, якое яны займаюць.",
+             "updates": "Падтрымлівайце Fluux у актуальным стане.",
+             "mcp": "Налады лакальнага моста Claude.",
+-            "advanced": "Інструменты распрацоўшчыка і дыягностыка."
++            "advanced": "Інструменты распрацоўшчыка і дыягностыка.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Агульныя",
+@@ -1343,7 +1381,8 @@
+             "unlockPassphraseMismatch": "Паролі не супадаюць",
+             "unlockPassphraseTooShort": "Пароль мусіць мець не менш за 8 сімвалаў",
+             "lockedBannerBody": "Ваш ключ шыфравання заблакаваны. Увядзіце пароль, каб уключыць шыфраванне для гэтага сеансу.",
+-            "rotateNotSupportedWeb": "Ратацыя ключа недаступная ў вэб. Выкарыстоўвайце дэсктопнае прыкладанне."
++            "rotateNotSupportedWeb": "Ратацыя ключа недаступная ў вэб. Выкарыстоўвайце дэсктопнае прыкладанне.",
++            "experimental": "Эксперыментальна"
+         },
+         "mediaAutoDownload": "Аўтаматычная загрузка медыя",
+         "mediaAutoDownloadDescription": "Выберыце, калі выявы, відэа і файлы загружаюцца аўтаматычна.",
+@@ -1412,6 +1451,18 @@
+             "descriptionWindows": "Калі ўключана, згортванне або закрыццё хавае Fluux у сістэмны трэй.",
+             "descriptionLinux": "Калі ўключана, закрыццё хавае Fluux у сістэмны трэй, калі ён падтрымліваецца. Згортванне захоўвае звычайныя паводзіны працоўнага стала.",
+             "unavailableLinux": "Сумяшчальны сістэмны трэй недаступны. Закрыццё завершыць Fluux."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1847,7 +1898,11 @@
+         "allow_subscription": "Дазволіць карыстальнікам падпісвацца на паведамленні пакоя без прысутнасці. Падпісчыкі атрымліваюць паведамленні без далучэння да пакоя, карысна для мабільных кліентаў або апавяшчэнняў.",
+         "muc#roomconfig_voicerequestmininterval": "Мінімальны час чакання (у секундах) паміж запытамі голасу ад аднаго наведвальніка.",
+         "enable_hats": "Уключыць адлюстраванне значкоў побач з імёнамі ўдзельнікаў, якія паказваюць асаблівыя ролі або прыналежнасці.",
+-        "mam": "Уключыць архіў паведамленняў (MAM), каб кліенты маглі атрымліваць мінулыя паведамленні пры далучэнні або пераподключэнні. Гэта гісторыя, якую ўдзельнікі бачаць у сваім чат-дадатку."
++        "mam": "Уключыць архіў паведамленняў (MAM), каб кліенты маглі атрымліваць мінулыя паведамленні пры далучэнні або пераподключэнні. Гэта гісторыя, якую ўдзельнікі бачаць у сваім чат-дадатку.",
++        "allow_visitor_status": "Дазволіць наведвальнікам уключаць паведамленне аб статусе ў сваю прысутнасць.",
++        "allow_visitor_nickchange": "Дазволіць наведвальнікам змяняць мянушку ў пакоі.",
++        "allow_voice_requests": "Дазволіць наведвальнікам у мадэраваным пакоі запытваць дазвол на выступленне.",
++        "voice_request_min_interval": "Мінімальны час чакання (у секундах) паміж запытамі голасу ад аднаго наведвальніка."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux ужо адкрыты ў іншай укладцы",

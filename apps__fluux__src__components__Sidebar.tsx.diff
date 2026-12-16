@@ -1,0 +1,14 @@
+diff --git a/apps/fluux/src/components/Sidebar.tsx b/apps/fluux/src/components/Sidebar.tsx
+index 3b223df5b..4ff242f87 100644
+--- a/apps/fluux/src/components/Sidebar.tsx
++++ b/apps/fluux/src/components/Sidebar.tsx
+@@ -475,8 +475,7 @@ export function Sidebar({ savedOpener, mobileRailOnly = false, slideOver, onSele
+           <AccountMenu
+             zoneRef={accountRef}
+             onOpenProfile={() => navigateToSettings('profile')}
+-            onLogout={(shouldCleanLocalData) =>
+-              performLogout({ disconnect, push: client.push, jid, shouldCleanLocalData })
++            onLogout={(shouldCleanLocalData) =>              performLogout({ disconnect, push: client.push, jid, shouldCleanLocalData })
+             }
+           />
+         </div>

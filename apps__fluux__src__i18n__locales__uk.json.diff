@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/uk.json b/apps/fluux/src/i18n/locales/uk.json
+index a92c3e0e6..8e0543d8d 100644
+--- a/apps/fluux/src/i18n/locales/uk.json
++++ b/apps/fluux/src/i18n/locales/uk.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Термін дії цього сертифіката минув або його видано для іншого імені, тому йому не можна довіряти.",
+             "failed": "Не вдалося завершити цей крок: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Підключення до вашого XMPP сервера",
++        "title": "FluuxTier",
++        "subtitle": "Підключайтеся до чат-кімнат і будуйте свою мережу",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "user@domain.tld",
+         "jidInvalid": "Введіть JID у форматі імʼя@example.com",
+         "passwordLabel": "Пароль",
+         "serverLabel": "Сервер (необов'язково)",
+-        "serverPlaceholder": "wss://domain.tld/ws",
++        "serverPlaceholder": "wss://domain.tld:5443/ws",
+         "serverPlaceholderDesktop": "domain.tld або tls://host:port",
+         "serverHint": "Залиште порожнім, щоб використовувати домен з JID",
+         "serverHintDesktop": "Залиште поле порожнім для автоматичного визначення. Підтримує домен, tls://host:port, tcp://host:port",
+@@ -86,7 +86,33 @@
+                 "changed": "Сервер надіслав інший сертифікат, ніж той, якому ви довіряли для цього облікового запису, тому вхід зупинено. Перш ніж довіряти новому, зверніться до адміністратора сервера."
+             }
+         },
+-        "advancedMode": "Розширений режим"
++        "advancedMode": "Розширений режим",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Введіть домен (WebSocket типовий порт 5443) або повну адресу wss://; типові шляхи (/ws, /xmpp, /xmpp-websocket) перевіряються автоматично",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Не вдалося з'єднатися із сервером. Перевірте адресу та порт, правила файрвола/пробросу портів і те, що домен коректно розв'язується з вашої мережі.",
++            "ws-path-not-found": "Сервер відповідає, але всі стандартні WebSocket-шляхи відхилено (404). Налаштуйте на сервері обробник WebSocket (ejabberd: request_handlers із /ws: ejabberd_http_ws) і перезапустіть ejabberd. Якщо відкрити адресу у браузері, має з'явитися інформаційна сторінка WebSocket.",
++            "stream-error": "Сервер відхилив потік реєстрації (див. діагностику нижче).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Доступне оновлення",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Змінити статус",
+         "localTime": "Місцевий час контакту",
+         "monthsAgo": "{{count}} міс тому",
+-        "yearsAgo": "{{count}} р тому"
++        "yearsAgo": "{{count}} р тому",
++        "idle": "Неактивний"
+     },
+     "status": {
+         "reconnecting": "Перепідключення...",
+@@ -877,32 +904,41 @@
+         "showLinkImage": "Показати зображення",
+         "emojiSuggestions": "Пропозиції емодзі",
+         "saveMessage": "Зберегти повідомлення",
+-        "removeFromSaved": "Прибрати зі збережених"
++        "removeFromSaved": "Прибрати зі збережених",
++        "keyChangeBanner": {
++            "title": "Ключ шифрування {{name}} змінився",
++            "body": "Схоже, цей контакт змінив свій ключ шифрування. Ви можете перевірити новий відбиток для відновлення повної довіри або прийняти його без перевірки, щоб продовжити з базовою довірою.",
++            "reVerify": "Перевірити знову",
++            "encryptionBlocked": "Шифрування призупинено для цієї розмови, доки ви не вирішите зміну.",
++            "acceptWithoutVerifying": "Прийняти без перевірки",
++            "acceptedWithoutVerifying": "Новий ключ прийнято. Співрозмовник не перевірений",
++            "acceptFailed": "Не вдалося прийняти новий ключ. Спробуйте знову"
++        }
+     },
+     "dates": {
+         "today": "Сьогодні",
+         "yesterday": "Вчора"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Звук сповіщень",
+-    "nativeNotificationToneDescription": "Виберіть звук фонових сповіщень. Без звуку зберігає звуки в застосунку.",
+-    "nativeSoundDescription": "Відтворювати звуки в застосунку та для фонових сповіщень.",
+-    "notificationTone_default": "Системний звук",
+-    "notificationTone_bell": "Дзвіночок",
+-    "notificationTone_chime": "Передзвін",
+-    "notificationTone_pulse": "Пульс",
+-    "notificationTone_silent": "Без звуку",
+-    "oxNotificationPreview": "Попередній перегляд зашифрованих повідомлень",
+-    "oxNotificationPreviewDescription": "Показувати вміст повідомлень у сповіщеннях. Він може відображатися на замкненому екрані залежно від налаштувань iOS.",
+-    "oxNotificationPreviewFailed": "Не вдалося ввімкнути перегляд. Перевірте доступність OpenPGP і збереженого з’єднання.",
+-    "oxNotificationPreviewNeedsPassword": "Введіть пароль, щоб розширення сповіщень могло отримувати зашифровані повідомлення.",
+-    "oxNotificationPreviewKeyUnavailable": "Ваш ключ OpenPGP не можна використати для попереднього перегляду. Переконайтеся, що OpenPGP розблоковано і ключ має підключ шифрування, термін дії якого не минув.",
+-    "oxNotificationPreviewServerUnreachable": "Не вдалося зв’язатися з сервером для налаштування попереднього перегляду. Перевірте з’єднання та спробуйте ще раз.",
+-    "oxNotificationPreviewPolicyRefused": "Ваш сервер не зміг забезпечити обраний мінімальний рівень з'єднання, тому попередній перегляд не налаштовано. Сповіщення залишаються загальними.",
+-    "oxNotificationPreviewPolicyUnsupported": "Цей пристрій не може забезпечити ваш мінімальний рівень з'єднання, тому попередній перегляд не налаштовано. Сповіщення залишаються загальними.",
+-    "oxNotificationPreviewCertificateUntrusted": "Сертифікат сервера відхилено, тому попередній перегляд не налаштовано. Сповіщення залишаються загальними.",
+-    "oxNotificationPreviewPasswordRefused": "Сервер відхилив цей пароль.",
+-    "oxNotificationPreviewPasswordSubmit": "Увімкнути попередній перегляд",
++        "nativeNotificationTone": "Звук сповіщень",
++        "nativeNotificationToneDescription": "Виберіть звук фонових сповіщень. Без звуку зберігає звуки в застосунку.",
++        "nativeSoundDescription": "Відтворювати звуки в застосунку та для фонових сповіщень.",
++        "notificationTone_default": "Системний звук",
++        "notificationTone_bell": "Дзвіночок",
++        "notificationTone_chime": "Передзвін",
++        "notificationTone_pulse": "Пульс",
++        "notificationTone_silent": "Без звуку",
++        "oxNotificationPreview": "Попередній перегляд зашифрованих повідомлень",
++        "oxNotificationPreviewDescription": "Показувати вміст повідомлень у сповіщеннях. Він може відображатися на замкненому екрані залежно від налаштувань iOS.",
++        "oxNotificationPreviewFailed": "Не вдалося ввімкнути перегляд. Перевірте доступність OpenPGP і збереженого з’єднання.",
++        "oxNotificationPreviewNeedsPassword": "Введіть пароль, щоб розширення сповіщень могло отримувати зашифровані повідомлення.",
++        "oxNotificationPreviewKeyUnavailable": "Ваш ключ OpenPGP не можна використати для попереднього перегляду. Переконайтеся, що OpenPGP розблоковано і ключ має підключ шифрування, термін дії якого не минув.",
++        "oxNotificationPreviewServerUnreachable": "Не вдалося зв’язатися з сервером для налаштування попереднього перегляду. Перевірте з’єднання та спробуйте ще раз.",
++        "oxNotificationPreviewPolicyRefused": "Ваш сервер не зміг забезпечити обраний мінімальний рівень з'єднання, тому попередній перегляд не налаштовано. Сповіщення залишаються загальними.",
++        "oxNotificationPreviewPolicyUnsupported": "Цей пристрій не може забезпечити ваш мінімальний рівень з'єднання, тому попередній перегляд не налаштовано. Сповіщення залишаються загальними.",
++        "oxNotificationPreviewCertificateUntrusted": "Сертифікат сервера відхилено, тому попередній перегляд не налаштовано. Сповіщення залишаються загальними.",
++        "oxNotificationPreviewPasswordRefused": "Сервер відхилив цей пароль.",
++        "oxNotificationPreviewPasswordSubmit": "Увімкнути попередній перегляд",
+         "title": "Налаштування",
+         "categories": {
+             "profile": "Профіль",
+@@ -916,7 +952,8 @@
+             "encryption": "Шифрування",
+             "privacy": "Конфіденційність",
+             "mcp": "Інтеграція з Claude",
+-            "advanced": "Розширені"
++            "advanced": "Розширені",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Ваш профіль, обліковий запис і підключені пристрої.",
+@@ -930,7 +967,8 @@
+             "storage": "Медіафайли в кеші цього пристрою та місце, яке вони займають.",
+             "updates": "Підтримуйте Fluux в актуальному стані.",
+             "mcp": "Налаштування локального мосту Claude.",
+-            "advanced": "Інструменти розробника та діагностика."
++            "advanced": "Інструменти розробника та діагностика.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Загальні",
+@@ -1343,7 +1381,8 @@
+             "unlockPassphraseMismatch": "Паролі не збігаються",
+             "unlockPassphraseTooShort": "Пароль повинен містити щонайменше 8 символів",
+             "lockedBannerBody": "Ваш ключ шифрування заблоковано. Введіть пароль для активації шифрування на цей сеанс.",
+-            "rotateNotSupportedWeb": "Ротація ключів недоступна у браузері. Використовуйте десктопний додаток."
++            "rotateNotSupportedWeb": "Ротація ключів недоступна у браузері. Використовуйте десктопний додаток.",
++            "experimental": "Експериментально"
+         },
+         "mediaAutoDownload": "Автоматичне завантаження медіа",
+         "mediaAutoDownloadDescription": "Виберіть, коли зображення, відео та файли завантажуються автоматично.",
+@@ -1412,6 +1451,18 @@
+             "descriptionWindows": "Якщо ввімкнено, під час згортання або закриття Fluux ховається в області сповіщень.",
+             "descriptionLinux": "Якщо ввімкнено, під час закриття Fluux ховається в області сповіщень, коли це підтримується. Згортання працює як зазвичай у вашому середовищі.",
+             "unavailableLinux": "Сумісна область сповіщень недоступна. Після закриття Fluux завершить роботу."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1847,7 +1898,11 @@
+         "allow_subscription": "Дозволити користувачам підписуватися на повідомлення кімнати без присутності. Підписники отримують повідомлення без приєднання до кімнати, корисно для мобільних клієнтів або сповіщень.",
+         "muc#roomconfig_voicerequestmininterval": "Мінімальний час очікування (у секундах) між запитами голосу від одного відвідувача.",
+         "enable_hats": "Увімкнути відображення значків поруч з іменами учасників, що показують особливі ролі або приналежності.",
+-        "mam": "Увімкнути архів повідомлень (MAM), щоб клієнти могли отримувати минулі повідомлення при приєднанні або перепідключенні. Це історія, яку учасники бачать у своєму чат-додатку."
++        "mam": "Увімкнути архів повідомлень (MAM), щоб клієнти могли отримувати минулі повідомлення при приєднанні або перепідключенні. Це історія, яку учасники бачать у своєму чат-додатку.",
++        "allow_visitor_status": "Дозволити відвідувачам включати повідомлення про статус у свою присутність.",
++        "allow_visitor_nickchange": "Дозволити відвідувачам змінювати псевдонім у кімнаті.",
++        "allow_voice_requests": "Дозволити відвідувачам у модерованій кімнаті запитувати дозвіл на виступ.",
++        "voice_request_min_interval": "Мінімальний час очікування (у секундах) між запитами голосу від одного відвідувача."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux вже відкритий в іншій вкладці",

@@ -46,14 +46,14 @@
             "notReviewable": "Platnosť tohto certifikátu vypršala alebo bol vydaný pre iné meno, preto mu nemožno dôverovať.",
             "failed": "Tento krok sa nepodarilo dokončiť: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Pripojte sa k vášmu XMPP serveru",
+        "title": "FluuxTier",
+        "subtitle": "Pripojte sa k chatovacím miestnostiam a vytvorte si sieť",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "používateľ@príklad.sk",
         "jidInvalid": "Zadajte JID v tvare meno@example.com",
         "passwordLabel": "Heslo",
         "serverLabel": "Server (voliteľné)",
-        "serverPlaceholder": "wss://chat.príklad.sk/ws",
+        "serverPlaceholder": "wss://chat.príklad.sk:5443/ws",
         "serverPlaceholderDesktop": "príklad.sk alebo tls://hostiteľ:port",
         "serverHint": "Nechajte prázdne pre použitie domény z JID",
         "serverHintDesktop": "Nechajte prázdne pre automatickú detekciu. Podporuje doménu, tls://hostiteľ:port, tcp://hostiteľ:port",
@@ -86,7 +86,33 @@
                 "changed": "Server poslal iný certifikát, než ktorému ste pre tento účet dôverovali, preto bolo prihlásenie zastavené. Predtým, než dôverujete novému, poraďte sa so správcom servera."
             }
         },
-        "advancedMode": "Pokročilý režim"
+        "advancedMode": "Pokročilý režim",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Zadajte doménu (WebSocket predvolený port 5443) alebo úplnú adresu wss://; bežné cesty (/ws, /xmpp, /xmpp-websocket) sa skúšajú automaticky",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Server je nedostupný. Skontrolujte adresu a port, pravidlá firewallu/presmerovania portov a to, či sa doména z vašej siete správne prekladá.",
+            "ws-path-not-found": "Server odpovedá, ale všetky štandardné cesty WebSocket boli odmietnuté (404). Na serveri nastavte obsluhu WebSocket (ejabberd: request_handlers s /ws: ejabberd_http_ws) a reštartujte ejabberd. Po otvorení adresy v prehliadači sa má zobraziť informačná stránka WebSocket.",
+            "stream-error": "Server odmietol registračný prúd (pozri diagnostiku nižšie).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Aktualizácia k dispozícii",
@@ -136,7 +162,8 @@
         "localTime": "Miestny čas kontaktu",
         "monthsAgo": "pred {{count}} mes",
         "yearsAgo": "pred {{count}} rokmi",
-        "yearsAgo_one": "pred {{count}} rokom"
+        "yearsAgo_one": "pred {{count}} rokom",
+        "idle": "Nečinný"
     },
     "status": {
         "reconnecting": "Znovu sa pripája...",
@@ -878,32 +905,41 @@
         "showLinkImage": "Zobraziť obrázok",
         "emojiSuggestions": "Návrhy emoji",
         "saveMessage": "Uložiť správu",
-        "removeFromSaved": "Odstrániť z uložených"
+        "removeFromSaved": "Odstrániť z uložených",
+        "keyChangeBanner": {
+            "title": "Šifrovací kľúč používateľa {{name}} sa zmenil",
+            "body": "Zdá sa, že tento kontakt vymenil svoj šifrovací kľúč. Môžete overiť nový odtlačok na obnovenie plnej dôvery alebo ho prijať bez overenia a pokračovať so základnou dôverou.",
+            "reVerify": "Znovu overiť",
+            "encryptionBlocked": "Šifrovanie je pozastavené pre túto konverzáciu, kým nevyriešite zmenu.",
+            "acceptWithoutVerifying": "Prijať bez overenia",
+            "acceptedWithoutVerifying": "Nový kľúč prijatý. Kontakt nie je overený",
+            "acceptFailed": "Nepodarilo sa prijať nový kľúč. Skúste znova"
+        }
     },
     "dates": {
         "today": "Dnes",
         "yesterday": "Včera"
     },
     "settings": {
-    "nativeNotificationTone": "Zvuk upozornení",
-    "nativeNotificationToneDescription": "Vyberte zvuk upozornení na pozadí. Tichý režim zachová zvuky v aplikácii.",
-    "nativeSoundDescription": "Prehrávať zvuky v aplikácii a pri upozorneniach na pozadí.",
-    "notificationTone_default": "Predvolený systémový zvuk",
-    "notificationTone_bell": "Zvonček",
-    "notificationTone_chime": "Zvonkohra",
-    "notificationTone_pulse": "Pulz",
-    "notificationTone_silent": "Tichý režim",
-    "oxNotificationPreview": "Náhľady šifrovaných správ",
-    "oxNotificationPreviewDescription": "Zobrazovať obsah správ v hláseniach. Podľa nastavení iOS sa môže zobraziť aj na zamknutej obrazovke.",
-    "oxNotificationPreviewFailed": "Náhľady sa nepodarilo zapnúť. Overte, či sú dostupné OpenPGP a uložené pripojenie.",
-    "oxNotificationPreviewNeedsPassword": "Zadajte heslo, aby rozšírenie upozornení mohlo načítavať šifrované správy.",
-    "oxNotificationPreviewKeyUnavailable": "Váš kľúč OpenPGP nemožno použiť na náhľady. Overte, že je OpenPGP odomknuté a kľúč má šifrovací podkľúč, ktorého platnosť nevypršala.",
-    "oxNotificationPreviewServerUnreachable": "Server sa nepodarilo kontaktovať kvôli nastaveniu náhľadov. Skontrolujte pripojenie a skúste to znova.",
-    "oxNotificationPreviewPolicyRefused": "Váš server nesplnil minimálnu úroveň pripojenia, ktorú ste zvolili, preto sa náhľady nenastavili. Oznámenia zostávajú všeobecné.",
-    "oxNotificationPreviewPolicyUnsupported": "Toto zariadenie nemôže ponúknuť vami nastavenú minimálnu úroveň pripojenia, preto sa náhľady nenastavili. Upozornenia zostávajú všeobecné.",
-    "oxNotificationPreviewCertificateUntrusted": "Certifikát servera bol odmietnutý, preto sa náhľady nenastavili. Upozornenia zostávajú všeobecné.",
-    "oxNotificationPreviewPasswordRefused": "Server toto heslo odmietol.",
-    "oxNotificationPreviewPasswordSubmit": "Zapnúť náhľady",
+        "nativeNotificationTone": "Zvuk upozornení",
+        "nativeNotificationToneDescription": "Vyberte zvuk upozornení na pozadí. Tichý režim zachová zvuky v aplikácii.",
+        "nativeSoundDescription": "Prehrávať zvuky v aplikácii a pri upozorneniach na pozadí.",
+        "notificationTone_default": "Predvolený systémový zvuk",
+        "notificationTone_bell": "Zvonček",
+        "notificationTone_chime": "Zvonkohra",
+        "notificationTone_pulse": "Pulz",
+        "notificationTone_silent": "Tichý režim",
+        "oxNotificationPreview": "Náhľady šifrovaných správ",
+        "oxNotificationPreviewDescription": "Zobrazovať obsah správ v hláseniach. Podľa nastavení iOS sa môže zobraziť aj na zamknutej obrazovke.",
+        "oxNotificationPreviewFailed": "Náhľady sa nepodarilo zapnúť. Overte, či sú dostupné OpenPGP a uložené pripojenie.",
+        "oxNotificationPreviewNeedsPassword": "Zadajte heslo, aby rozšírenie upozornení mohlo načítavať šifrované správy.",
+        "oxNotificationPreviewKeyUnavailable": "Váš kľúč OpenPGP nemožno použiť na náhľady. Overte, že je OpenPGP odomknuté a kľúč má šifrovací podkľúč, ktorého platnosť nevypršala.",
+        "oxNotificationPreviewServerUnreachable": "Server sa nepodarilo kontaktovať kvôli nastaveniu náhľadov. Skontrolujte pripojenie a skúste to znova.",
+        "oxNotificationPreviewPolicyRefused": "Váš server nesplnil minimálnu úroveň pripojenia, ktorú ste zvolili, preto sa náhľady nenastavili. Oznámenia zostávajú všeobecné.",
+        "oxNotificationPreviewPolicyUnsupported": "Toto zariadenie nemôže ponúknuť vami nastavenú minimálnu úroveň pripojenia, preto sa náhľady nenastavili. Upozornenia zostávajú všeobecné.",
+        "oxNotificationPreviewCertificateUntrusted": "Certifikát servera bol odmietnutý, preto sa náhľady nenastavili. Upozornenia zostávajú všeobecné.",
+        "oxNotificationPreviewPasswordRefused": "Server toto heslo odmietol.",
+        "oxNotificationPreviewPasswordSubmit": "Zapnúť náhľady",
         "title": "Nastavenia",
         "categories": {
             "profile": "Profil",
@@ -917,7 +953,8 @@
             "encryption": "Šifrovanie",
             "privacy": "Súkromie",
             "mcp": "Integrácia Claude",
-            "advanced": "Pokročilé"
+            "advanced": "Pokročilé",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Váš profil, účet a pripojené zariadenia.",
@@ -931,7 +968,8 @@
             "storage": "Médiá uložené vo vyrovnávacej pamäti tohto zariadenia a miesto, ktoré zaberajú.",
             "updates": "Udržujte Fluux aktuálny.",
             "mcp": "Nastavenia miestneho mosta Claude.",
-            "advanced": "Vývojárske nástroje a diagnostika."
+            "advanced": "Vývojárske nástroje a diagnostika.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "Všeobecné",
@@ -1344,7 +1382,8 @@
             "unlockPassphraseMismatch": "Heslá sa nezhodujú",
             "unlockPassphraseTooShort": "Heslo musí mať aspoň 8 znakov",
             "lockedBannerBody": "Šifrovací kľúč je uzamknutý. Zadaj heslo na aktiváciu šifrovania pre toto sedenie.",
-            "rotateNotSupportedWeb": "Rotácia kľúča nie je na webe k dispozícii. Použi desktopovú aplikáciu."
+            "rotateNotSupportedWeb": "Rotácia kľúča nie je na webe k dispozícii. Použi desktopovú aplikáciu.",
+            "experimental": "Experimentálne"
         },
         "mediaAutoDownload": "Automatické sťahovanie médií",
         "mediaAutoDownloadDescription": "Vyberte, kedy sa obrázky, videá a súbory načítavajú automaticky.",
@@ -1413,6 +1452,18 @@
             "descriptionWindows": "Ak je zapnuté, minimalizovanie alebo zatvorenie skryje Fluux do oznamovacej oblasti.",
             "descriptionLinux": "Ak je zapnuté, zatvorenie skryje Fluux do oznamovacej oblasti, ak je podporovaná. Minimalizovanie zachová bežné správanie pracovnej plochy.",
             "unavailableLinux": "Kompatibilná oznamovacia oblasť nie je dostupná. Zatvorením sa Fluux ukončí."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1848,7 +1899,11 @@
         "allow_subscription": "Umožniť používateľom odoberať správy z miestnosti bez prítomnosti. Odberatelia dostávajú správy bez pripojenia k miestnosti, užitočné pre mobilných klientov alebo upozornenia.",
         "muc#roomconfig_voicerequestmininterval": "Minimálna čakacia doba (v sekundách) medzi žiadosťami o hlas od toho istého návštevníka.",
         "enable_hats": "Povoliť zobrazenie odznakov vedľa mien účastníkov, zobrazujúcich špeciálne roly alebo príslušnosti.",
-        "mam": "Povoliť archív správ (MAM), aby klienti mohli načítať predchádzajúce správy pri pripojení alebo opätovnom pripojení. Toto je história, ktorú účastníci vidia vo svojej chatovacej aplikácii."
+        "mam": "Povoliť archív správ (MAM), aby klienti mohli načítať predchádzajúce správy pri pripojení alebo opätovnom pripojení. Toto je história, ktorú účastníci vidia vo svojej chatovacej aplikácii.",
+        "allow_visitor_status": "Umožniť návštevníkom priložiť stavovú správu k ich prítomnosti.",
+        "allow_visitor_nickchange": "Umožniť návštevníkom meniť prezývku v miestnosti.",
+        "allow_voice_requests": "Umožniť návštevníkom v moderovanej miestnosti požiadať o právo hovoriť.",
+        "voice_request_min_interval": "Minimálna čakacia doba (v sekundách) medzi žiadosťami o hlas od toho istého návštevníka."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux je už otvorený v inej karte",

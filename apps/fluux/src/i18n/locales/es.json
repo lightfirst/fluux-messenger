@@ -46,14 +46,14 @@
             "notReviewable": "Este certificado ha caducado o se emitió para otro nombre, por lo que no se puede confiar en él.",
             "failed": "No se pudo completar este paso: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Conectar a tu servidor XMPP",
+        "title": "FluuxTier",
+        "subtitle": "Conéctate a las salas de chat y crea tu red mesh",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "usuario@ejemplo.com",
         "jidInvalid": "Introduce un JID como nombre@ejemplo.com",
         "passwordLabel": "Contraseña",
         "serverLabel": "Servidor (Opcional)",
-        "serverPlaceholder": "wss://chat.ejemplo.com/ws",
+        "serverPlaceholder": "wss://chat.ejemplo.com:5443/ws",
         "serverPlaceholderDesktop": "ejemplo.com o tls://host:puerto",
         "serverHint": "Dejar vacío para usar el dominio del JID",
         "serverHintDesktop": "Dejar vacío para detectar automáticamente. Soporta dominio, tls://host:puerto, tcp://host:puerto",
@@ -86,7 +86,33 @@
                 "changed": "El servidor envió un certificado distinto del que habías aceptado para esta cuenta, así que se detuvo el inicio de sesión. Consulta con el administrador del servidor antes de confiar en el nuevo."
             }
         },
-        "advancedMode": "Modo avanzado"
+        "advancedMode": "Modo avanzado",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Introduce un dominio (WebSocket en el puerto 5443 por defecto) o una dirección wss:// completa; las rutas habituales (/ws, /xmpp, /xmpp-websocket) se prueban automáticamente",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "No se puede conectar con el servidor. Comprueba la dirección y el puerto, las reglas de firewall/redirección de puertos y que el dominio se resuelva correctamente desde tu red.",
+            "ws-path-not-found": "El servidor responde, pero todas las rutas WebSocket estándar fueron rechazadas (404). Configura un manejador WebSocket en el servidor (ejabberd: request_handlers con /ws: ejabberd_http_ws) y reinicia ejabberd. Al abrir la dirección en un navegador debería verse la página informativa de WebSocket.",
+            "stream-error": "El servidor rechazó el flujo de registro (ver diagnóstico abajo).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Actualización disponible",
@@ -137,7 +163,8 @@
         "monthsAgo": "hace {{count}} meses",
         "yearsAgo": "hace {{count}} años",
         "monthsAgo_one": "hace {{count}} mes",
-        "yearsAgo_one": "hace {{count}} año"
+        "yearsAgo_one": "hace {{count}} año",
+        "idle": "Inactivo"
     },
     "status": {
         "reconnecting": "Reconectando...",
@@ -877,32 +904,41 @@
         "showLinkImage": "Mostrar imagen",
         "emojiSuggestions": "Sugerencias de emojis",
         "saveMessage": "Guardar mensaje",
-        "removeFromSaved": "Quitar de guardados"
+        "removeFromSaved": "Quitar de guardados",
+        "keyChangeBanner": {
+            "title": "La clave de cifrado de {{name}} ha cambiado",
+            "body": "Parece que este contacto ha rotado su clave de cifrado. Puedes verificar la nueva huella para restaurar la confianza plena, o aceptarla sin verificar para continuar con confianza básica.",
+            "reVerify": "Volver a verificar",
+            "encryptionBlocked": "El cifrado está en pausa para esta conversación hasta que resuelvas el cambio.",
+            "acceptWithoutVerifying": "Aceptar sin verificar",
+            "acceptedWithoutVerifying": "Clave nueva aceptada. El contacto no está verificado",
+            "acceptFailed": "No se pudo aceptar la clave nueva. Inténtalo de nuevo"
+        }
     },
     "dates": {
         "today": "Hoy",
         "yesterday": "Ayer"
     },
     "settings": {
-    "nativeNotificationTone": "Tono de notificación",
-    "nativeNotificationToneDescription": "Elige el sonido de las notificaciones en segundo plano. Silencio mantiene los sonidos de la aplicación.",
-    "nativeSoundDescription": "Reproducir sonidos en la aplicación y en las notificaciones en segundo plano.",
-    "notificationTone_default": "Predeterminado del sistema",
-    "notificationTone_bell": "Campana",
-    "notificationTone_chime": "Campanilla",
-    "notificationTone_pulse": "Pulso",
-    "notificationTone_silent": "Silencio",
-    "oxNotificationPreview": "Vista previa de mensajes cifrados",
-    "oxNotificationPreviewDescription": "Mostrar el contenido de los mensajes en las notificaciones. Puede aparecer en la pantalla bloqueada según los ajustes de iOS.",
-    "oxNotificationPreviewFailed": "No se pudieron activar las vistas previas. Comprueba que OpenPGP y tu conexión guardada estén disponibles.",
-    "oxNotificationPreviewNeedsPassword": "Introduce tu contraseña para que la extensión de notificaciones pueda obtener los mensajes cifrados.",
-    "oxNotificationPreviewKeyUnavailable": "Tu clave OpenPGP no se puede usar para las vistas previas. Comprueba que OpenPGP está desbloqueado y que tu clave tiene una subclave de cifrado sin caducar.",
-    "oxNotificationPreviewServerUnreachable": "No se pudo contactar con tu servidor para configurar las vistas previas. Comprueba tu conexión e inténtalo de nuevo.",
-    "oxNotificationPreviewPolicyRefused": "Tu servidor no pudo cumplir el nivel mínimo de conexión que elegiste, así que no se configuraron las vistas previas. Las notificaciones seguirán siendo genéricas.",
-    "oxNotificationPreviewPolicyUnsupported": "Este dispositivo no puede ofrecer su nivel mínimo de conexión, por lo que no se configuraron las vistas previas. Las notificaciones siguen siendo genéricas.",
-    "oxNotificationPreviewCertificateUntrusted": "Se rechazó el certificado del servidor, por lo que no se configuraron las vistas previas. Las notificaciones siguen siendo genéricas.",
-    "oxNotificationPreviewPasswordRefused": "El servidor ha rechazado esta contraseña.",
-    "oxNotificationPreviewPasswordSubmit": "Activar vistas previas",
+        "nativeNotificationTone": "Tono de notificación",
+        "nativeNotificationToneDescription": "Elige el sonido de las notificaciones en segundo plano. Silencio mantiene los sonidos de la aplicación.",
+        "nativeSoundDescription": "Reproducir sonidos en la aplicación y en las notificaciones en segundo plano.",
+        "notificationTone_default": "Predeterminado del sistema",
+        "notificationTone_bell": "Campana",
+        "notificationTone_chime": "Campanilla",
+        "notificationTone_pulse": "Pulso",
+        "notificationTone_silent": "Silencio",
+        "oxNotificationPreview": "Vista previa de mensajes cifrados",
+        "oxNotificationPreviewDescription": "Mostrar el contenido de los mensajes en las notificaciones. Puede aparecer en la pantalla bloqueada según los ajustes de iOS.",
+        "oxNotificationPreviewFailed": "No se pudieron activar las vistas previas. Comprueba que OpenPGP y tu conexión guardada estén disponibles.",
+        "oxNotificationPreviewNeedsPassword": "Introduce tu contraseña para que la extensión de notificaciones pueda obtener los mensajes cifrados.",
+        "oxNotificationPreviewKeyUnavailable": "Tu clave OpenPGP no se puede usar para las vistas previas. Comprueba que OpenPGP está desbloqueado y que tu clave tiene una subclave de cifrado sin caducar.",
+        "oxNotificationPreviewServerUnreachable": "No se pudo contactar con tu servidor para configurar las vistas previas. Comprueba tu conexión e inténtalo de nuevo.",
+        "oxNotificationPreviewPolicyRefused": "Tu servidor no pudo cumplir el nivel mínimo de conexión que elegiste, así que no se configuraron las vistas previas. Las notificaciones seguirán siendo genéricas.",
+        "oxNotificationPreviewPolicyUnsupported": "Este dispositivo no puede ofrecer su nivel mínimo de conexión, por lo que no se configuraron las vistas previas. Las notificaciones siguen siendo genéricas.",
+        "oxNotificationPreviewCertificateUntrusted": "Se rechazó el certificado del servidor, por lo que no se configuraron las vistas previas. Las notificaciones siguen siendo genéricas.",
+        "oxNotificationPreviewPasswordRefused": "El servidor ha rechazado esta contraseña.",
+        "oxNotificationPreviewPasswordSubmit": "Activar vistas previas",
         "title": "Ajustes",
         "categories": {
             "profile": "Perfil",
@@ -916,7 +952,8 @@
             "encryption": "Cifrado",
             "privacy": "Privacidad",
             "mcp": "Integración con Claude",
-            "advanced": "Avanzado"
+            "advanced": "Avanzado",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Tu perfil, tu cuenta y tus dispositivos conectados.",
@@ -930,7 +967,8 @@
             "storage": "Multimedia almacenada en caché en este dispositivo y el espacio que ocupa.",
             "updates": "Mantén Fluux actualizado.",
             "mcp": "Ajustes del puente local de Claude.",
-            "advanced": "Herramientas de desarrollo y diagnóstico."
+            "advanced": "Herramientas de desarrollo y diagnóstico.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "General",
@@ -1343,7 +1381,8 @@
             "unlockPassphraseMismatch": "Las contraseñas no coinciden",
             "unlockPassphraseTooShort": "La contraseña debe tener al menos 8 caracteres",
             "lockedBannerBody": "Tu clave de cifrado está bloqueada. Introduce tu contraseña para activar el cifrado en esta sesión.",
-            "rotateNotSupportedWeb": "La rotación de claves no está disponible en la web. Usa la aplicación de escritorio."
+            "rotateNotSupportedWeb": "La rotación de claves no está disponible en la web. Usa la aplicación de escritorio.",
+            "experimental": "Experimental"
         },
         "mediaAutoDownload": "Descarga automática de multimedia",
         "mediaAutoDownloadDescription": "Elige cuándo se cargan automáticamente las imágenes, vídeos y archivos.",
@@ -1412,6 +1451,18 @@
             "descriptionWindows": "Al activarlo, minimizar o cerrar Fluux lo oculta en la bandeja del sistema.",
             "descriptionLinux": "Al activarlo, cerrar Fluux lo oculta en la bandeja del sistema cuando sea compatible. Minimizar mantiene el comportamiento normal del escritorio.",
             "unavailableLinux": "No hay una bandeja del sistema compatible. Cerrar Fluux saldrá de la aplicación."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1847,7 +1898,11 @@
         "allow_subscription": "Permitir a los usuarios suscribirse a los mensajes de la sala sin estar presentes. Los suscriptores reciben mensajes sin unirse a la sala, útil para clientes móviles o notificaciones.",
         "muc#roomconfig_voicerequestmininterval": "Tiempo mínimo de espera (en segundos) entre solicitudes de voz del mismo visitante.",
         "enable_hats": "Activar la visualización de insignias junto a los nombres de los participantes, mostrando roles o afiliaciones especiales.",
-        "mam": "Activar el archivo de mensajes (MAM) para que los clientes puedan obtener mensajes anteriores al unirse o reconectarse. Este es el historial que los participantes ven en su aplicación de chat."
+        "mam": "Activar el archivo de mensajes (MAM) para que los clientes puedan obtener mensajes anteriores al unirse o reconectarse. Este es el historial que los participantes ven en su aplicación de chat.",
+        "allow_visitor_status": "Permitir a los visitantes incluir un mensaje de estado con su presencia.",
+        "allow_visitor_nickchange": "Permitir a los visitantes cambiar su apodo en la sala.",
+        "allow_voice_requests": "Permitir a los visitantes en una sala moderada solicitar permiso para hablar.",
+        "voice_request_min_interval": "Tiempo mínimo de espera (en segundos) entre solicitudes de voz del mismo visitante."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux ya está abierto en otra pestaña",

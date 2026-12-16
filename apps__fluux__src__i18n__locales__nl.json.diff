@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/nl.json b/apps/fluux/src/i18n/locales/nl.json
+index 6b3f7e90e..1c53fd7f8 100644
+--- a/apps/fluux/src/i18n/locales/nl.json
++++ b/apps/fluux/src/i18n/locales/nl.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Dit certificaat is verlopen of uitgegeven voor een andere naam, dus het kan niet worden vertrouwd.",
+             "failed": "Deze stap kon niet worden voltooid: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Verbind met je XMPP-server",
++        "title": "FluuxTier",
++        "subtitle": "Verbind met chatruimtes en bouw je mesh-netwerk",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "gebruiker@voorbeeld.nl",
+         "jidInvalid": "Voer een JID in zoals naam@example.com",
+         "passwordLabel": "Wachtwoord",
+         "serverLabel": "Server (Optioneel)",
+-        "serverPlaceholder": "wss://chat.voorbeeld.nl/ws",
++        "serverPlaceholder": "wss://chat.voorbeeld.nl:5443/ws",
+         "serverPlaceholderDesktop": "voorbeeld.nl of tls://host:poort",
+         "serverHint": "Laat leeg om domein van JID te gebruiken",
+         "serverHintDesktop": "Laat leeg voor automatische detectie. Ondersteunt domein, tls://host:poort, tcp://host:poort",
+@@ -86,7 +86,33 @@
+                 "changed": "De server heeft een ander certificaat gestuurd dan het certificaat dat je voor dit account vertrouwde, dus het inloggen is gestopt. Overleg met de serverbeheerder voordat je het nieuwe vertrouwt."
+             }
+         },
+-        "advancedMode": "Geavanceerde modus"
++        "advancedMode": "Geavanceerde modus",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Voer een domein in (WebSocket standaard op poort 5443) of een volledig wss://-adres; veelgebruikte paden zoals /ws, /xmpp en /xmpp-websocket worden automatisch geprobeerd",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Kan de server niet bereiken. Controleer adres en poort, firewall-/portforwardingregels en of het domein vanuit jouw netwerk correct wordt omgezet.",
++            "ws-path-not-found": "De server antwoordt, maar alle standaard WebSocket-paden zijn geweigerd (404). Configureer een WebSocket-handler op de server (ejabberd: request_handlers met /ws: ejabberd_http_ws) en herstart ejabberd. Als je het adres in een browser opent, zou de WebSocket-informatiepagina moeten verschijnen.",
++            "stream-error": "De server heeft de registratiestream geweigerd (zie diagnose hieronder).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Update beschikbaar",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Status wijzigen",
+         "localTime": "Lokale tijd van contact",
+         "monthsAgo": "{{count}} mnd geleden",
+-        "yearsAgo": "{{count}} jaar geleden"
++        "yearsAgo": "{{count}} jaar geleden",
++        "idle": "Inactief"
+     },
+     "status": {
+         "reconnecting": "Opnieuw verbinden...",
+@@ -873,32 +900,41 @@
+         "showLinkImage": "Afbeelding tonen",
+         "emojiSuggestions": "Emoji-suggesties",
+         "saveMessage": "Bericht bewaren",
+-        "removeFromSaved": "Verwijderen uit bewaard"
++        "removeFromSaved": "Verwijderen uit bewaard",
++        "keyChangeBanner": {
++            "title": "De versleutelingssleutel van {{name}} is veranderd",
++            "body": "Het lijkt erop dat dit contact zijn versleutelingssleutel heeft geroteerd. Je kunt de nieuwe vingerafdruk verifiëren om het volledige vertrouwen te herstellen, of accepteren zonder te verifiëren om door te gaan met basisvertrouwen.",
++            "reVerify": "Opnieuw verifiëren",
++            "encryptionBlocked": "Versleuteling is gepauzeerd voor dit gesprek totdat je de wijziging oplost.",
++            "acceptWithoutVerifying": "Accepteren zonder te verifiëren",
++            "acceptedWithoutVerifying": "Nieuwe sleutel geaccepteerd. Contact is niet geverifieerd",
++            "acceptFailed": "Kon de nieuwe sleutel niet accepteren. Probeer opnieuw"
++        }
+     },
+     "dates": {
+         "today": "Vandaag",
+         "yesterday": "Gisteren"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Meldingstoon",
+-    "nativeNotificationToneDescription": "Kies het geluid voor meldingen op de achtergrond. Stil behoudt de geluiden in de app.",
+-    "nativeSoundDescription": "Geluiden afspelen in de app en bij meldingen op de achtergrond.",
+-    "notificationTone_default": "Systeemstandaard",
+-    "notificationTone_bell": "Bel",
+-    "notificationTone_chime": "Klokkenspel",
+-    "notificationTone_pulse": "Puls",
+-    "notificationTone_silent": "Stil",
+-    "oxNotificationPreview": "Voorvertoningen van versleutelde berichten",
+-    "oxNotificationPreviewDescription": "Toon de inhoud van berichten in meldingen. Afhankelijk van je iOS-instellingen kan deze op het toegangsscherm verschijnen.",
+-    "oxNotificationPreviewFailed": "Voorbeelden konden niet worden ingeschakeld. Controleer of OpenPGP en je opgeslagen verbinding beschikbaar zijn.",
+-    "oxNotificationPreviewNeedsPassword": "Voer je wachtwoord in zodat de meldingsextensie versleutelde berichten kan ophalen.",
+-    "oxNotificationPreviewKeyUnavailable": "Je OpenPGP-sleutel kan niet worden gebruikt voor voorbeelden. Controleer of OpenPGP ontgrendeld is en je sleutel een niet-verlopen versleutelingssubsleutel heeft.",
+-    "oxNotificationPreviewServerUnreachable": "Je server kon niet worden bereikt om voorbeelden in te stellen. Controleer je verbinding en probeer het opnieuw.",
+-    "oxNotificationPreviewPolicyRefused": "Je server kon niet voldoen aan het minimale verbindingsniveau dat je hebt gekozen, dus voorbeelden zijn niet ingesteld. Meldingen blijven algemeen.",
+-    "oxNotificationPreviewPolicyUnsupported": "Dit apparaat kan uw minimale verbindingsniveau niet bieden, dus voorbeelden zijn niet ingesteld. Meldingen blijven algemeen.",
+-    "oxNotificationPreviewCertificateUntrusted": "Het certificaat van uw server is geweigerd, dus voorbeelden zijn niet ingesteld. Meldingen blijven algemeen.",
+-    "oxNotificationPreviewPasswordRefused": "De server heeft dit wachtwoord geweigerd.",
+-    "oxNotificationPreviewPasswordSubmit": "Voorbeelden inschakelen",
++        "nativeNotificationTone": "Meldingstoon",
++        "nativeNotificationToneDescription": "Kies het geluid voor meldingen op de achtergrond. Stil behoudt de geluiden in de app.",
++        "nativeSoundDescription": "Geluiden afspelen in de app en bij meldingen op de achtergrond.",
++        "notificationTone_default": "Systeemstandaard",
++        "notificationTone_bell": "Bel",
++        "notificationTone_chime": "Klokkenspel",
++        "notificationTone_pulse": "Puls",
++        "notificationTone_silent": "Stil",
++        "oxNotificationPreview": "Voorvertoningen van versleutelde berichten",
++        "oxNotificationPreviewDescription": "Toon de inhoud van berichten in meldingen. Afhankelijk van je iOS-instellingen kan deze op het toegangsscherm verschijnen.",
++        "oxNotificationPreviewFailed": "Voorbeelden konden niet worden ingeschakeld. Controleer of OpenPGP en je opgeslagen verbinding beschikbaar zijn.",
++        "oxNotificationPreviewNeedsPassword": "Voer je wachtwoord in zodat de meldingsextensie versleutelde berichten kan ophalen.",
++        "oxNotificationPreviewKeyUnavailable": "Je OpenPGP-sleutel kan niet worden gebruikt voor voorbeelden. Controleer of OpenPGP ontgrendeld is en je sleutel een niet-verlopen versleutelingssubsleutel heeft.",
++        "oxNotificationPreviewServerUnreachable": "Je server kon niet worden bereikt om voorbeelden in te stellen. Controleer je verbinding en probeer het opnieuw.",
++        "oxNotificationPreviewPolicyRefused": "Je server kon niet voldoen aan het minimale verbindingsniveau dat je hebt gekozen, dus voorbeelden zijn niet ingesteld. Meldingen blijven algemeen.",
++        "oxNotificationPreviewPolicyUnsupported": "Dit apparaat kan uw minimale verbindingsniveau niet bieden, dus voorbeelden zijn niet ingesteld. Meldingen blijven algemeen.",
++        "oxNotificationPreviewCertificateUntrusted": "Het certificaat van uw server is geweigerd, dus voorbeelden zijn niet ingesteld. Meldingen blijven algemeen.",
++        "oxNotificationPreviewPasswordRefused": "De server heeft dit wachtwoord geweigerd.",
++        "oxNotificationPreviewPasswordSubmit": "Voorbeelden inschakelen",
+         "title": "Instellingen",
+         "categories": {
+             "profile": "Profiel",
+@@ -912,7 +948,8 @@
+             "encryption": "Versleuteling",
+             "privacy": "Privacy",
+             "mcp": "Claude-integratie",
+-            "advanced": "Geavanceerd"
++            "advanced": "Geavanceerd",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Je profiel, account en verbonden apparaten.",
+@@ -926,7 +963,8 @@
+             "storage": "Media in de cache op dit apparaat en de ruimte die ze innemen.",
+             "updates": "Houd Fluux up-to-date.",
+             "mcp": "Instellingen voor de lokale Claude-brug.",
+-            "advanced": "Ontwikkelaarstools en diagnose."
++            "advanced": "Ontwikkelaarstools en diagnose.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Algemeen",
+@@ -1339,7 +1377,8 @@
+             "unlockPassphraseMismatch": "Wachtwoordzinnen komen niet overeen",
+             "unlockPassphraseTooShort": "De wachtwoordzin moet minimaal 8 tekens bevatten",
+             "lockedBannerBody": "Je versleutelingssleutel is vergrendeld. Voer je wachtwoordzin in om versleuteling voor deze sessie te activeren.",
+-            "rotateNotSupportedWeb": "Sleutelrotatie is niet beschikbaar op het web. Gebruik de desktopapp."
++            "rotateNotSupportedWeb": "Sleutelrotatie is niet beschikbaar op het web. Gebruik de desktopapp.",
++            "experimental": "Experimenteel"
+         },
+         "mediaAutoDownload": "Media automatisch downloaden",
+         "mediaAutoDownloadDescription": "Kies wanneer afbeeldingen, video's en bestanden automatisch worden geladen.",
+@@ -1408,6 +1447,18 @@
+             "descriptionWindows": "Indien ingeschakeld wordt Fluux bij minimaliseren of sluiten verborgen in het systeemvak.",
+             "descriptionLinux": "Indien ingeschakeld wordt Fluux bij sluiten verborgen in het systeemvak wanneer dit wordt ondersteund. Minimaliseren blijft het normale bureaubladgedrag volgen.",
+             "unavailableLinux": "Er is geen compatibel systeemvak beschikbaar. Fluux wordt afgesloten wanneer u het venster sluit."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1843,7 +1894,11 @@
+         "allow_subscription": "Gebruikers toestaan om zich te abonneren op kamerberichten zonder aanwezig te zijn. Abonnees ontvangen berichten zonder deel te nemen aan de kamer, handig voor mobiele clients of meldingen.",
+         "muc#roomconfig_voicerequestmininterval": "Minimale wachttijd (in seconden) tussen spreekverzoeken van dezelfde bezoeker.",
+         "enable_hats": "Weergave van badges naast deelnemersnamen inschakelen, die speciale rollen of affiliaties tonen.",
+-        "mam": "Berichtenarchief (MAM) inschakelen zodat clients eerdere berichten kunnen ophalen bij het deelnemen of opnieuw verbinden. Dit is de geschiedenis die deelnemers zien in hun chat-app."
++        "mam": "Berichtenarchief (MAM) inschakelen zodat clients eerdere berichten kunnen ophalen bij het deelnemen of opnieuw verbinden. Dit is de geschiedenis die deelnemers zien in hun chat-app.",
++        "allow_visitor_status": "Bezoekers toestaan om een statusbericht op te nemen bij hun aanwezigheid.",
++        "allow_visitor_nickchange": "Bezoekers toestaan om hun bijnaam in de kamer te wijzigen.",
++        "allow_voice_requests": "Bezoekers in een gemodereerde kamer toestaan om spreekrecht aan te vragen.",
++        "voice_request_min_interval": "Minimale wachttijd (in seconden) tussen spreekverzoeken van dezelfde bezoeker."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux is al geopend in een ander tabblad",

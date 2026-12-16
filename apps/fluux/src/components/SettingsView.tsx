@@ -13,6 +13,7 @@ import {
   StorageSettings,
   EncryptionSettings,
   PrivacySettings,
+  FirewallSettings,
   AdvancedSettings,
   McpSettings,
   SETTINGS_CATEGORIES,
@@ -71,6 +72,8 @@ export function SettingsView({ onBack, onSubPageBack, showOverview = false }: Se
         return <NotificationsSettings />
       case 'privacy':
         return <PrivacySettings />
+      case 'firewall':
+        return <FirewallSettings />
       case 'updates':
         // Platform availability is handled by resolveSettingsCategory above
         // (updaterOnly config), so this case only renders where it applies.

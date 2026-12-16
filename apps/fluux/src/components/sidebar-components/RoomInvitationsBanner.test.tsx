@@ -49,14 +49,11 @@ describe('RoomInvitationsBanner', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('warns (issue #37) before joining a non-anonymous public room; joins only on confirm', async () => {
+  it('joins a non-anonymous public room directly (issue #37 gate removed for EasyTier)', async () => {
     mucInvitations = [{ id: 'i1', roomJid: 'room@conf.example.com', from: 'friend@example.com' }]
     getRoomInfo.mockResolvedValue({ isNonAnonymous: true, isPrivate: false })
     render(<RoomInvitationsBanner />)
     fireEvent.click(screen.getByText('events.join'))
-    await waitFor(() => expect(screen.getByText('rooms.nonAnonWarningConfirm')).toBeInTheDocument())
-    expect(acceptInvitation).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText('rooms.nonAnonWarningConfirm'))
     await waitFor(() => expect(acceptInvitation).toHaveBeenCalledWith('room@conf.example.com', undefined))
     expect(setActiveRoom).toHaveBeenCalledWith('room@conf.example.com')
   })

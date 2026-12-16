@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/de.json b/apps/fluux/src/i18n/locales/de.json
+index d8e1f59ce..fde58b7cd 100644
+--- a/apps/fluux/src/i18n/locales/de.json
++++ b/apps/fluux/src/i18n/locales/de.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Dieses Zertifikat ist abgelaufen oder für einen anderen Namen ausgestellt, daher kann ihm nicht vertraut werden.",
+             "failed": "Dieser Schritt konnte nicht abgeschlossen werden: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Mit Ihrem XMPP-Server verbinden",
++        "title": "FluuxTier",
++        "subtitle": "Mit Chaträumen verbinden und Ihr Mesh-Netzwerk aufbauen",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "benutzer@beispiel.de",
+         "jidInvalid": "Gib eine JID wie name@example.com ein",
+         "passwordLabel": "Passwort",
+         "serverLabel": "Server (optional)",
+-        "serverPlaceholder": "wss://chat.beispiel.de/ws",
++        "serverPlaceholder": "wss://chat.beispiel.de:5443/ws",
+         "serverPlaceholderDesktop": "beispiel.de oder tls://host:port",
+         "serverHint": "Leer lassen, um Domain aus JID zu verwenden",
+         "serverHintDesktop": "Leer lassen für automatische Erkennung. Unterstützt Domain, tls://host:port, tcp://host:port",
+@@ -86,7 +86,33 @@
+                 "changed": "Der Server hat ein anderes Zertifikat gesendet als das, dem du für dieses Konto vertraut hast, daher wurde die Anmeldung gestoppt. Frage den Serveradministrator, bevor du dem neuen vertraust."
+             }
+         },
+-        "advancedMode": "Erweiterter Modus"
++        "advancedMode": "Erweiterter Modus",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Domain eingeben (WebSocket standardmäßig Port 5443) oder vollständige wss://-Adresse; gängige Pfade wie /ws, /xmpp und /xmpp-websocket werden automatisch erprobt",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Der Server ist nicht erreichbar. Prüfe Adresse und Port, Firewall-/Portweiterleitungsregeln und ob die Domain aus deinem Netz korrekt aufgelöst wird.",
++            "ws-path-not-found": "Der Server antwortet, aber alle üblichen WebSocket-Pfade wurden abgelehnt (404). Richte auf dem Server einen WebSocket-Handler ein (ejabberd: request_handlers mit /ws: ejabberd_http_ws) und starte ejabberd neu. Beim Öffnen der Adresse im Browser sollte die WebSocket-Infoseite erscheinen.",
++            "stream-error": "Der Server hat den Registrierungs-Stream abgelehnt (siehe Diagnose unten).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Update verfügbar",
+@@ -138,7 +164,8 @@
+         "monthsAgo": "vor {{count}} Monaten",
+         "yearsAgo": "vor {{count}} Jahren",
+         "monthsAgo_one": "vor {{count}} Monat",
+-        "yearsAgo_one": "vor {{count}} Jahr"
++        "yearsAgo_one": "vor {{count}} Jahr",
++        "idle": "Inaktiv"
+     },
+     "status": {
+         "reconnecting": "Verbindung wird wiederhergestellt...",
+@@ -876,32 +903,41 @@
+         "showLinkImage": "Bild anzeigen",
+         "emojiSuggestions": "Emoji-Vorschläge",
+         "saveMessage": "Nachricht speichern",
+-        "removeFromSaved": "Aus Gespeicherten entfernen"
++        "removeFromSaved": "Aus Gespeicherten entfernen",
++        "keyChangeBanner": {
++            "title": "Der Verschlüsselungsschlüssel von {{name}} hat sich geändert",
++            "body": "Dieser Kontakt scheint seinen Verschlüsselungsschlüssel gewechselt zu haben. Du kannst den neuen Fingerabdruck verifizieren, um das volle Vertrauen wiederherzustellen, oder ihn ohne Verifizierung akzeptieren, um mit grundlegendem Vertrauen fortzufahren.",
++            "reVerify": "Erneut verifizieren",
++            "encryptionBlocked": "Die Verschlüsselung ist für diese Unterhaltung pausiert, bis du die Änderung geklärt hast.",
++            "acceptWithoutVerifying": "Ohne Verifizierung akzeptieren",
++            "acceptedWithoutVerifying": "Neuer Schlüssel akzeptiert. Kontakt ist nicht verifiziert",
++            "acceptFailed": "Der neue Schlüssel konnte nicht akzeptiert werden. Versuche es erneut"
++        }
+     },
+     "dates": {
+         "today": "Heute",
+         "yesterday": "Gestern"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Benachrichtigungston",
+-    "nativeNotificationToneDescription": "Wähle den Ton für Hintergrundbenachrichtigungen. Lautlos behält die Töne in der App bei.",
+-    "nativeSoundDescription": "Töne in der App und bei Hintergrundbenachrichtigungen abspielen.",
+-    "notificationTone_default": "Systemstandard",
+-    "notificationTone_bell": "Glocke",
+-    "notificationTone_chime": "Glockenspiel",
+-    "notificationTone_pulse": "Impuls",
+-    "notificationTone_silent": "Lautlos",
+-    "oxNotificationPreview": "Vorschau verschlüsselter Nachrichten",
+-    "oxNotificationPreviewDescription": "Nachrichteninhalte in Mitteilungen anzeigen. Je nach deinen iOS-Einstellungen können sie auf dem Sperrbildschirm erscheinen.",
+-    "oxNotificationPreviewFailed": "Vorschauen konnten nicht aktiviert werden. Prüfe, ob OpenPGP und deine gespeicherte Verbindung verfügbar sind.",
+-    "oxNotificationPreviewNeedsPassword": "Geben Sie Ihr Passwort ein, damit die Mitteilungserweiterung verschlüsselte Nachrichten abrufen kann.",
+-    "oxNotificationPreviewKeyUnavailable": "Dein OpenPGP-Schlüssel kann nicht für Vorschauen verwendet werden. Prüfe, ob OpenPGP entsperrt ist und dein Schlüssel einen nicht abgelaufenen Verschlüsselungs-Unterschlüssel hat.",
+-    "oxNotificationPreviewServerUnreachable": "Dein Server konnte nicht erreicht werden, um Vorschauen einzurichten. Prüfe deine Verbindung und versuche es erneut.",
+-    "oxNotificationPreviewPolicyRefused": "Dein Server konnte die von dir festgelegte Mindeststufe der Verbindung nicht erfüllen, daher wurden Vorschauen nicht eingerichtet. Benachrichtigungen bleiben allgemein.",
+-    "oxNotificationPreviewPolicyUnsupported": "Dieses Gerät kann die von dir festgelegte Mindeststufe der Verbindung nicht anbieten, daher wurden Vorschauen nicht eingerichtet. Benachrichtigungen bleiben allgemein.",
+-    "oxNotificationPreviewCertificateUntrusted": "Das Zertifikat des Servers wurde abgelehnt, daher wurden Vorschauen nicht eingerichtet. Benachrichtigungen bleiben allgemein.",
+-    "oxNotificationPreviewPasswordRefused": "Der Server hat dieses Passwort abgelehnt.",
+-    "oxNotificationPreviewPasswordSubmit": "Vorschauen aktivieren",
++        "nativeNotificationTone": "Benachrichtigungston",
++        "nativeNotificationToneDescription": "Wähle den Ton für Hintergrundbenachrichtigungen. Lautlos behält die Töne in der App bei.",
++        "nativeSoundDescription": "Töne in der App und bei Hintergrundbenachrichtigungen abspielen.",
++        "notificationTone_default": "Systemstandard",
++        "notificationTone_bell": "Glocke",
++        "notificationTone_chime": "Glockenspiel",
++        "notificationTone_pulse": "Impuls",
++        "notificationTone_silent": "Lautlos",
++        "oxNotificationPreview": "Vorschau verschlüsselter Nachrichten",
++        "oxNotificationPreviewDescription": "Nachrichteninhalte in Mitteilungen anzeigen. Je nach deinen iOS-Einstellungen können sie auf dem Sperrbildschirm erscheinen.",
++        "oxNotificationPreviewFailed": "Vorschauen konnten nicht aktiviert werden. Prüfe, ob OpenPGP und deine gespeicherte Verbindung verfügbar sind.",
++        "oxNotificationPreviewNeedsPassword": "Geben Sie Ihr Passwort ein, damit die Mitteilungserweiterung verschlüsselte Nachrichten abrufen kann.",
++        "oxNotificationPreviewKeyUnavailable": "Dein OpenPGP-Schlüssel kann nicht für Vorschauen verwendet werden. Prüfe, ob OpenPGP entsperrt ist und dein Schlüssel einen nicht abgelaufenen Verschlüsselungs-Unterschlüssel hat.",
++        "oxNotificationPreviewServerUnreachable": "Dein Server konnte nicht erreicht werden, um Vorschauen einzurichten. Prüfe deine Verbindung und versuche es erneut.",
++        "oxNotificationPreviewPolicyRefused": "Dein Server konnte die von dir festgelegte Mindeststufe der Verbindung nicht erfüllen, daher wurden Vorschauen nicht eingerichtet. Benachrichtigungen bleiben allgemein.",
++        "oxNotificationPreviewPolicyUnsupported": "Dieses Gerät kann die von dir festgelegte Mindeststufe der Verbindung nicht anbieten, daher wurden Vorschauen nicht eingerichtet. Benachrichtigungen bleiben allgemein.",
++        "oxNotificationPreviewCertificateUntrusted": "Das Zertifikat des Servers wurde abgelehnt, daher wurden Vorschauen nicht eingerichtet. Benachrichtigungen bleiben allgemein.",
++        "oxNotificationPreviewPasswordRefused": "Der Server hat dieses Passwort abgelehnt.",
++        "oxNotificationPreviewPasswordSubmit": "Vorschauen aktivieren",
+         "title": "Einstellungen",
+         "categories": {
+             "profile": "Profil",
+@@ -915,7 +951,8 @@
+             "encryption": "Verschlüsselung",
+             "privacy": "Datenschutz",
+             "mcp": "Claude-Integration",
+-            "advanced": "Erweitert"
++            "advanced": "Erweitert",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Ihr Profil, Ihr Konto und verbundene Geräte.",
+@@ -929,7 +966,8 @@
+             "storage": "Auf diesem Gerät zwischengespeicherte Medien und ihr Speicherbedarf.",
+             "updates": "Halten Sie Fluux auf dem neuesten Stand.",
+             "mcp": "Einstellungen für die lokale Claude-Brücke.",
+-            "advanced": "Entwicklerwerkzeuge und Diagnose."
++            "advanced": "Entwicklerwerkzeuge und Diagnose.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Allgemein",
+@@ -1342,7 +1380,8 @@
+             "unlockPassphraseMismatch": "Passphrasen stimmen nicht überein",
+             "unlockPassphraseTooShort": "Die Passphrase muss mindestens 8 Zeichen lang sein",
+             "lockedBannerBody": "Dein Verschlüsselungsschlüssel ist gesperrt. Gib deine Passphrase ein, um die Verschlüsselung für diese Sitzung zu aktivieren.",
+-            "rotateNotSupportedWeb": "Schlüsselrotation ist im Web nicht verfügbar. Verwende die Desktop-App."
++            "rotateNotSupportedWeb": "Schlüsselrotation ist im Web nicht verfügbar. Verwende die Desktop-App.",
++            "experimental": "Experimentell"
+         },
+         "mediaAutoDownload": "Medien automatisch herunterladen",
+         "mediaAutoDownloadDescription": "Legen Sie fest, wann Bilder, Videos und Dateien automatisch geladen werden.",
+@@ -1411,6 +1450,18 @@
+             "descriptionWindows": "Wenn aktiviert, wird Fluux beim Minimieren oder Schließen im Infobereich ausgeblendet.",
+             "descriptionLinux": "Wenn aktiviert, wird Fluux beim Schließen im Infobereich ausgeblendet, sofern dies unterstützt wird. Das Minimieren verhält sich weiterhin wie auf Ihrem Desktop üblich.",
+             "unavailableLinux": "Kein kompatibler Infobereich ist verfügbar. Beim Schließen wird Fluux beendet."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1846,7 +1897,11 @@
+         "allow_subscription": "Benutzern erlauben, Raumnachrichten zu abonnieren, ohne anwesend zu sein. Abonnenten erhalten Nachrichten, ohne dem Raum beizutreten, nützlich für mobile Clients oder Benachrichtigungen.",
+         "muc#roomconfig_voicerequestmininterval": "Minimale Wartezeit (in Sekunden) zwischen Rederechtsanfragen desselben Besuchers.",
+         "enable_hats": "Anzeige von Abzeichen neben Teilnehmernamen aktivieren, die besondere Rollen oder Zugehörigkeiten anzeigen.",
+-        "mam": "Nachrichtenarchiv (MAM) aktivieren, damit Clients vergangene Nachrichten beim Beitreten oder Wiederverbinden abrufen können. Dies ist der Verlauf, den Teilnehmer in ihrer Chat-App sehen."
++        "mam": "Nachrichtenarchiv (MAM) aktivieren, damit Clients vergangene Nachrichten beim Beitreten oder Wiederverbinden abrufen können. Dies ist der Verlauf, den Teilnehmer in ihrer Chat-App sehen.",
++        "allow_visitor_status": "Besuchern erlauben, eine Statusnachricht in ihre Anwesenheit aufzunehmen.",
++        "allow_visitor_nickchange": "Besuchern erlauben, ihren Spitznamen im Raum zu ändern.",
++        "allow_voice_requests": "Besuchern in einem moderierten Raum erlauben, das Rederecht anzufordern.",
++        "voice_request_min_interval": "Minimale Wartezeit (in Sekunden) zwischen Rederechtsanfragen desselben Besuchers."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux ist bereits in einem anderen Tab geöffnet",

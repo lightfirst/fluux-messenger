@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/he.json b/apps/fluux/src/i18n/locales/he.json
+index 4d531448b..64cfc6bf6 100644
+--- a/apps/fluux/src/i18n/locales/he.json
++++ b/apps/fluux/src/i18n/locales/he.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "תוקף האישור הזה פג או שהוא הונפק לשם אחר, ולכן לא ניתן לסמוך עליו.",
+             "failed": "לא ניתן להשלים שלב זה: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "התחברות לשרת XMPP",
++        "title": "FluuxTier",
++        "subtitle": "התחברו לחדרי צ'אט והקימו את הרשת שלכם",
+         "jidLabel": "JID (מזהה Jabber)",
+         "jidPlaceholder": "user@example.com",
+         "jidInvalid": "הזינו JID בתבנית name@example.com",
+         "passwordLabel": "סיסמה",
+         "serverLabel": "שרת (אופציונלי)",
+-        "serverPlaceholder": "wss://chat.example.com/ws",
++        "serverPlaceholder": "wss://chat.example.com:5443/ws",
+         "serverPlaceholderDesktop": "example.com או tls://host:port",
+         "serverHint": "השאר ריק לשימוש בדומיין מה-JID",
+         "serverHintDesktop": "השאר ריק לזיהוי אוטומטי. תומך בדומיין, tls://host:port, tcp://host:port",
+@@ -86,7 +86,33 @@
+                 "changed": "השרת שלח אישור שונה מזה שסמכת עליו עבור החשבון הזה, ולכן ההתחברות נעצרה. בדוק עם מנהל השרת לפני שתסמוך על החדש."
+             }
+         },
+-        "advancedMode": "מצב מתקדם"
++        "advancedMode": "מצב מתקדם",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "הזן דומיין (WebSocket פורט 5443 כברירת מחדל) או כתובת wss:// מלאה; נתיבים נפוצים (/ws, /xmpp, /xmpp-websocket) נבדקים אוטומטית",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "לא ניתן להגיע לשרת. בדקו את הכתובת והפורט, כללי חומת אש/העברת פורטים, ושהדומיין נפתר כראוי מהרשת שלכם.",
++            "ws-path-not-found": "השרת מגיב, אבל כל נתיבי ה-WebSocket הסטנדרטיים נדחו (404). הגדירו מטפל WebSocket בשרת (ejabberd: request_handlers עם /ws: ejabberd_http_ws) והפעילו מחדש את ejabberd. פתיחת הכתובת בדפדפן אמורה להציג את עמוד המידע של WebSocket.",
++            "stream-error": "השרת דחה את זרם ההרשמה (ראה אבחון למטה).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "עדכון זמין",
+@@ -136,7 +162,8 @@
+         "changeStatus": "שינוי סטטוס",
+         "localTime": "השעה המקומית של איש הקשר",
+         "monthsAgo": "לפני {{count}} חודשים",
+-        "yearsAgo": "לפני {{count}} שנים"
++        "yearsAgo": "לפני {{count}} שנים",
++        "idle": "לא פעיל"
+     },
+     "status": {
+         "reconnecting": "מתחבר מחדש...",
+@@ -876,32 +903,41 @@
+         "showLinkImage": "הצג תמונה",
+         "emojiSuggestions": "הצעות אמוג'י",
+         "saveMessage": "שמירת ההודעה",
+-        "removeFromSaved": "הסרה מהשמורות"
++        "removeFromSaved": "הסרה מהשמורות",
++        "keyChangeBanner": {
++            "title": "מפתח ההצפנה של {{name}} השתנה",
++            "body": "נראה שאיש קשר זה החליף את מפתח ההצפנה שלו. באפשרותך לאמת את טביעת האצבע החדשה כדי לשחזר אמון מלא, או לקבל אותה ללא אימות כדי להמשיך עם אמון בסיסי.",
++            "reVerify": "אמת מחדש",
++            "encryptionBlocked": "ההצפנה מושהית בשיחה זו עד שתטפל בשינוי.",
++            "acceptWithoutVerifying": "קבל ללא אימות",
++            "acceptedWithoutVerifying": "המפתח החדש התקבל. העמית לא אומת",
++            "acceptFailed": "לא ניתן לקבל את המפתח החדש. נסה שוב"
++        }
+     },
+     "dates": {
+         "today": "היום",
+         "yesterday": "אתמול"
+     },
+     "settings": {
+-    "nativeNotificationTone": "צליל התראות",
+-    "nativeNotificationToneDescription": "בחרו את הצליל להתראות ברקע. שקט אינו משנה את הצלילים ביישום.",
+-    "nativeSoundDescription": "השמעת צלילים ביישום ועבור התראות ברקע.",
+-    "notificationTone_default": "ברירת המחדל של המערכת",
+-    "notificationTone_bell": "פעמון",
+-    "notificationTone_chime": "צלצול",
+-    "notificationTone_pulse": "פעימה",
+-    "notificationTone_silent": "שקט",
+-    "oxNotificationPreview": "תצוגה מקדימה של הודעות מוצפנות",
+-    "oxNotificationPreviewDescription": "הצגת תוכן ההודעות בהתראות. התוכן עשוי להופיע במסך הנעילה בהתאם להגדרות iOS שלך.",
+-    "oxNotificationPreviewFailed": "לא ניתן להפעיל תצוגות מקדימות. יש לוודא ש־OpenPGP והחיבור השמור זמינים.",
+-    "oxNotificationPreviewNeedsPassword": "הזינו את הסיסמה שלכם כדי שתוסף ההתראות יוכל לאחזר הודעות מוצפנות.",
+-    "oxNotificationPreviewKeyUnavailable": "לא ניתן להשתמש במפתח ה-OpenPGP שלך לתצוגות מקדימות. ודא ש-OpenPGP אינו נעול ושלמפתח שלך יש מפתח משנה להצפנה שתוקפו לא פג.",
+-    "oxNotificationPreviewServerUnreachable": "לא ניתן היה להתחבר לשרת שלך כדי להגדיר תצוגות מקדימות. בדוק את החיבור ונסה שוב.",
+-    "oxNotificationPreviewPolicyRefused": "השרת שלך לא הצליח לעמוד ברמת החיבור המינימלית שבחרת, ולכן תצוגות מקדימות לא הוגדרו. ההתראות יישארו כלליות.",
+-    "oxNotificationPreviewPolicyUnsupported": "המכשיר הזה אינו יכול להציע את רמת החיבור המינימלית שלך, ולכן התצוגות המקדימות לא הוגדרו. ההתראות נשארות כלליות.",
+-    "oxNotificationPreviewCertificateUntrusted": "האישור של השרת נדחה, ולכן התצוגות המקדימות לא הוגדרו. ההתראות נשארות כלליות.",
+-    "oxNotificationPreviewPasswordRefused": "השרת דחה את הסיסמה הזו.",
+-    "oxNotificationPreviewPasswordSubmit": "הפעלת תצוגות מקדימות",
++        "nativeNotificationTone": "צליל התראות",
++        "nativeNotificationToneDescription": "בחרו את הצליל להתראות ברקע. שקט אינו משנה את הצלילים ביישום.",
++        "nativeSoundDescription": "השמעת צלילים ביישום ועבור התראות ברקע.",
++        "notificationTone_default": "ברירת המחדל של המערכת",
++        "notificationTone_bell": "פעמון",
++        "notificationTone_chime": "צלצול",
++        "notificationTone_pulse": "פעימה",
++        "notificationTone_silent": "שקט",
++        "oxNotificationPreview": "תצוגה מקדימה של הודעות מוצפנות",
++        "oxNotificationPreviewDescription": "הצגת תוכן ההודעות בהתראות. התוכן עשוי להופיע במסך הנעילה בהתאם להגדרות iOS שלך.",
++        "oxNotificationPreviewFailed": "לא ניתן להפעיל תצוגות מקדימות. יש לוודא ש־OpenPGP והחיבור השמור זמינים.",
++        "oxNotificationPreviewNeedsPassword": "הזינו את הסיסמה שלכם כדי שתוסף ההתראות יוכל לאחזר הודעות מוצפנות.",
++        "oxNotificationPreviewKeyUnavailable": "לא ניתן להשתמש במפתח ה-OpenPGP שלך לתצוגות מקדימות. ודא ש-OpenPGP אינו נעול ושלמפתח שלך יש מפתח משנה להצפנה שתוקפו לא פג.",
++        "oxNotificationPreviewServerUnreachable": "לא ניתן היה להתחבר לשרת שלך כדי להגדיר תצוגות מקדימות. בדוק את החיבור ונסה שוב.",
++        "oxNotificationPreviewPolicyRefused": "השרת שלך לא הצליח לעמוד ברמת החיבור המינימלית שבחרת, ולכן תצוגות מקדימות לא הוגדרו. ההתראות יישארו כלליות.",
++        "oxNotificationPreviewPolicyUnsupported": "המכשיר הזה אינו יכול להציע את רמת החיבור המינימלית שלך, ולכן התצוגות המקדימות לא הוגדרו. ההתראות נשארות כלליות.",
++        "oxNotificationPreviewCertificateUntrusted": "האישור של השרת נדחה, ולכן התצוגות המקדימות לא הוגדרו. ההתראות נשארות כלליות.",
++        "oxNotificationPreviewPasswordRefused": "השרת דחה את הסיסמה הזו.",
++        "oxNotificationPreviewPasswordSubmit": "הפעלת תצוגות מקדימות",
+         "title": "הגדרות",
+         "categories": {
+             "profile": "פרופיל",
+@@ -915,7 +951,8 @@
+             "encryption": "הצפנה",
+             "privacy": "פרטיות",
+             "mcp": "שילוב Claude",
+-            "advanced": "מתקדם"
++            "advanced": "מתקדם",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "הפרופיל שלך, החשבון והמכשירים המחוברים.",
+@@ -929,7 +966,8 @@
+             "storage": "מדיה שמורה במטמון של מכשיר זה והמקום שהיא תופסת.",
+             "updates": "שמור על Fluux מעודכן.",
+             "mcp": "הגדרות הגשר המקומי של Claude.",
+-            "advanced": "כלי פיתוח ואבחון."
++            "advanced": "כלי פיתוח ואבחון.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "כללי",
+@@ -1342,7 +1380,8 @@
+             "unlockPassphraseMismatch": "ביטויי הסיסמה אינם תואמים",
+             "unlockPassphraseTooShort": "ביטוי הסיסמה חייב להכיל לפחות 8 תווים",
+             "lockedBannerBody": "מפתח ההצפנה שלך נעול. הזן את ביטוי הסיסמה כדי לאפשר הצפנה לסשן זה.",
+-            "rotateNotSupportedWeb": "סיבוב מפתחות אינו זמין באינטרנט. השתמש ביישום שולחן העבודה."
++            "rotateNotSupportedWeb": "סיבוב מפתחות אינו זמין באינטרנט. השתמש ביישום שולחן העבודה.",
++            "experimental": "ניסיוני"
+         },
+         "mediaAutoDownload": "הורדה אוטומטית של מדיה",
+         "mediaAutoDownloadDescription": "בחר מתי תמונות, סרטונים וקבצים נטענים אוטומטית.",
+@@ -1411,6 +1450,18 @@
+             "descriptionWindows": "כאשר האפשרות מופעלת, מזעור או סגירה של Fluux מסתירים אותו במגש המערכת.",
+             "descriptionLinux": "כאשר האפשרות מופעלת, סגירת Fluux מסתירה אותו במגש המערכת אם קיימת תמיכה. המזעור נשאר בהתאם להתנהגות הרגילה של שולחן העבודה.",
+             "unavailableLinux": "אין מגש מערכת תואם זמין. סגירת Fluux תצא מהיישום."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1846,7 +1897,11 @@
+         "allow_subscription": "אפשר למשתמשים להירשם להודעות החדר מבלי להיות נוכחים. מנויים מקבלים הודעות מבלי להצטרף לחדר, שימושי ללקוחות ניידים או התראות.",
+         "muc#roomconfig_voicerequestmininterval": "זמן המתנה מינימלי (בשניות) בין בקשות קול מאותו מבקר.",
+         "enable_hats": "הפעל תצוגת תגים ליד שמות משתתפים, המציגים תפקידים או שיוכים מיוחדים.",
+-        "mam": "הפעל ארכיון הודעות (MAM) כדי שלקוחות יוכלו לשלוף הודעות עבר בעת הצטרפות או חיבור מחדש. זו ההיסטוריה שהמשתתפים רואים באפליקציית הצ'אט שלהם."
++        "mam": "הפעל ארכיון הודעות (MAM) כדי שלקוחות יוכלו לשלוף הודעות עבר בעת הצטרפות או חיבור מחדש. זו ההיסטוריה שהמשתתפים רואים באפליקציית הצ'אט שלהם.",
++        "allow_visitor_status": "אפשר למבקרים לכלול הודעת סטטוס עם הנוכחות שלהם.",
++        "allow_visitor_nickchange": "אפשר למבקרים לשנות את הכינוי שלהם בחדר.",
++        "allow_voice_requests": "אפשר למבקרים בחדר מנוהל לבקש הרשאה לדבר.",
++        "voice_request_min_interval": "זמן המתנה מינימלי (בשניות) בין בקשות קול מאותו מבקר."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux כבר פתוח בלשונית אחרת",

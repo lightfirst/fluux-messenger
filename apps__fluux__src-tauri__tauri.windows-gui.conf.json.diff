@@ -1,0 +1,12 @@
+diff --git a/apps/fluux/src-tauri/tauri.windows-gui.conf.json b/apps/fluux/src-tauri/tauri.windows-gui.conf.json
+index de9b17b17..69b10f973 100644
+--- a/apps/fluux/src-tauri/tauri.windows-gui.conf.json
++++ b/apps/fluux/src-tauri/tauri.windows-gui.conf.json
+@@ -1,6 +1,6 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+-  "productName": "Fluux Messenger Dev GUI Test",
++  "productName": "FluuxTier Dev GUI Test",
+   "identifier": "net.processone.fluux.dev.gui-test",
+   "build": {
+     "features": ["production-tls", "windows-gui-test"]

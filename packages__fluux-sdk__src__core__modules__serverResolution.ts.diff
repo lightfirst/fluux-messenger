@@ -1,0 +1,34 @@
+diff --git a/packages/fluux-sdk/src/core/modules/serverResolution.ts b/packages/fluux-sdk/src/core/modules/serverResolution.ts
+index b9acb1bab..501d90837 100644
+--- a/packages/fluux-sdk/src/core/modules/serverResolution.ts
++++ b/packages/fluux-sdk/src/core/modules/serverResolution.ts
+@@ -35,11 +35,26 @@ export function shouldSkipDiscovery(server: string, skipDiscovery?: boolean): bo
+ /**
+  * The WebSocket URL assumed for a host that advertises none.
+  *
+- * The conventional endpoint of an XMPP server that terminates WebSocket on the
+- * same host. It is a guess, and it is the last thing tried.
++ * ejabberd 默认把 WebSocket 挂在 5443 端口（/ws 路径）：浏览器端 wss:// 不写端口
++ * 会走 443，连不上 ejabberd 的默认 WebSocket 监听（实测
++ * "WebSocket is closed before the connection is established"）。因此对只填
++ * 域名的服务器，默认补 5443 端口；host 已带端口（host:port）时尊重用户输入，
++ * 仅补 /ws 路径。这是最后的猜测，排在 XEP-0156 发现与配置的兑底之后。
+  */
+ export function defaultWebSocketUrl(host: string): string {
+-  return `wss://${host}/ws`
++  const hasExplicitPort = /:\d+$/.test(host)
++  return `wss://${host}${hasExplicitPort ? '' : ':5443'}/ws`
++}
++
++/**
++ * Compatibility alias of {@link defaultWebSocketUrl} ("guess" naming).
++ *
++ * Early patch notes exported this helper under the name `guessWebSocketUrls`;
++ * the alias keeps entry files that still re-export that name compiling, and it
++ * always follows the current rule (default port 5443 + /ws, explicit port kept).
++ */
++export function guessWebSocketUrls(host: string): string {
++  return defaultWebSocketUrl(host)
+ }
+ 
+ /**

@@ -58,7 +58,9 @@ export function useDeepLink() {
   // Action-only hooks: this hook is always mounted, so it must not subscribe
   // to the roster, chats or rooms (a presence burst would re-render it).
   const { addConversation } = useChatActions()
-  const { joinRoom, joinResult, getRoomInfo, isNonAnonymousRoomAcknowledged, domainHostsRooms } = useRoomActions()
+  // isNonAnonymousRoomAcknowledged 已移除（EasyTier 集成）：非匿名房间直接进入，
+  // 真实 JID 展示是 IP 广播映射的前提，见 useRoomJoinWarning。
+  const { joinRoom, joinResult, getRoomInfo, domainHostsRooms } = useRoomActions()
   const { navigateToConversation, navigateToRoom, navigateToContactRequests } = useNavigateToTarget()
   const { t } = useTranslation()
   const addToast = useToastStore((s) => s.addToast)
@@ -198,18 +200,9 @@ export function useDeepLink() {
 
       console.log('[DeepLink] Joining room:', roomJid, { nickname, password: password ? '***' : undefined })
 
-      // Issue #37: a deep link must not silently auto-join a room that would expose
-      // the user's real JID (non-anonymous, non-private) unless already acknowledged.
-      // Inspect first; if it exposes the JID and isn't acknowledged, navigate to the
-      // room without joining so the user joins it deliberately (and sees the warning)
-      // from the room view's Join button.
+      // Issue #37 gate removed (EasyTier 集成)：非匿名房间直接进入，不再拦截
+      // 自动加入、也不弹确认（真实 JID 展示是 IP 广播映射的前提，见 useRoomJoinWarning）。
       const features = await getRoomInfo(roomJid).catch(() => null)
-      const exposesRealJid = features ? features.isNonAnonymous && !features.isPrivate : false
-      if (exposesRealJid && !isNonAnonymousRoomAcknowledged(roomJid)) {
-        console.warn('[DeepLink] Not auto-joining non-anonymous room (real-JID exposure not acknowledged):', roomJid)
-        navigateToRoom(roomJid)
-        return
-      }
 
       // Join the room (reuse the inspection to avoid a second disco query)
       const joinOptions = { ...(password ? { password } : {}), ...(features ? { knownFeatures: features } : {}) }

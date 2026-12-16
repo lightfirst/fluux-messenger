@@ -1,0 +1,20 @@
+diff --git a/apps/fluux/src-tauri/tauri.android.conf.json b/apps/fluux/src-tauri/tauri.android.conf.json
+index bdc9f1030..f53a7b0d3 100644
+--- a/apps/fluux/src-tauri/tauri.android.conf.json
++++ b/apps/fluux/src-tauri/tauri.android.conf.json
+@@ -1,13 +1,13 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+-  "productName": "Fluux Messenger Android Dev",
++  "productName": "FluuxTier Android Dev",
+   "identifier": "net.processone.fluux",
+   "build": {
+     "features": ["mobile-minimum-qualified"],
+     "beforeDevCommand": "npm run dev -- --host 0.0.0.0"
+   },
+   "app": {
+-    "windows": [{ "title": "Fluux Messenger Android Dev", "useHttpsScheme": false }],
++    "windows": [{ "title": "FluuxTier Android Dev", "useHttpsScheme": false }],
+     "security": { "capabilities": ["android"] }
+   },
+   "bundle": {

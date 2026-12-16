@@ -46,14 +46,14 @@
             "notReviewable": "This certificate is expired or issued for another name, so it cannot be trusted.",
             "failed": "Could not complete this step: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Connect to your XMPP server",
+        "title": "FluuxTier",
+        "subtitle": "Connect to chat rooms and build your mesh network",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "user@example.com",
         "jidInvalid": "Enter a JID like name@example.com",
         "passwordLabel": "Password",
         "serverLabel": "Server (Optional)",
-        "serverPlaceholder": "wss://chat.example.com/ws",
+        "serverPlaceholder": "wss://chat.example.com:5443/ws",
         "serverPlaceholderDesktop": "example.com or tls://host:port",
         "serverHint": "Leave empty to use domain from JID",
         "serverHintDesktop": "Leave empty to auto-detect. Supports domain, tls://host:port, tcp://host:port",
@@ -86,6 +86,32 @@
                 "generic": "The server's security certificate could not be verified. Check the server address below, or contact the server administrator.",
                 "changed": "The server sent a different certificate than the one you trusted for this account, so sign-in stopped. Check with the server administrator before trusting the new one."
             }
+        },
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Enter a domain (WebSocket defaults to port 5443) or a full wss:// address; common paths like /ws, /xmpp and /xmpp-websocket are probed automatically",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Cannot reach the server. Check the address and port, firewall/port-forwarding rules, and that the domain resolves correctly from your network.",
+            "ws-path-not-found": "The server answered, but every standard WebSocket path was rejected (404). Configure a WebSocket handler on the server (ejabberd: request_handlers with /ws: ejabberd_http_ws) and restart ejabberd. Opening the address in a browser should show the WebSocket info page.",
+            "stream-error": "The server rejected the registration stream (see the per-address diagnostics below).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
         }
     },
     "sidebar": {
@@ -135,7 +161,8 @@
         "changeStatus": "Change status",
         "localTime": "Contact's local time",
         "monthsAgo": "{{count}}mo ago",
-        "yearsAgo": "{{count}}y ago"
+        "yearsAgo": "{{count}}y ago",
+        "idle": "Idle"
     },
     "status": {
         "reconnecting": "Reconnecting...",
@@ -873,32 +900,41 @@
         "showLinkImage": "Show image",
         "emojiSuggestions": "Emoji suggestions",
         "saveMessage": "Save message",
-        "removeFromSaved": "Remove from saved"
+        "removeFromSaved": "Remove from saved",
+        "keyChangeBanner": {
+            "title": "{{name}}'s encryption key has changed",
+            "body": "This contact appears to have rotated their encryption key. You can verify the new fingerprint to restore full trust, or accept it without verifying to continue with basic trust.",
+            "encryptionBlocked": "Encryption is paused for this conversation until you resolve the change.",
+            "reVerify": "Verify and accept",
+            "acceptWithoutVerifying": "Accept without verifying",
+            "acceptedWithoutVerifying": "New key accepted. Peer is unverified",
+            "acceptFailed": "Couldn't accept the new key. Try again"
+        }
     },
     "dates": {
         "today": "Today",
         "yesterday": "Yesterday"
     },
     "settings": {
-    "nativeNotificationTone": "Notification tone",
-    "nativeNotificationToneDescription": "Choose the sound for background notifications. Silent leaves in-app sounds unchanged.",
-    "nativeSoundDescription": "Play sounds in the app and for background notifications.",
-    "notificationTone_default": "System default",
-    "notificationTone_bell": "Bell",
-    "notificationTone_chime": "Chime",
-    "notificationTone_pulse": "Pulse",
-    "notificationTone_silent": "Silent",
-    "oxNotificationPreview": "Encrypted message previews",
-    "oxNotificationPreviewDescription": "Show message content in notifications. It may appear on the lock screen depending on your iOS settings.",
-    "oxNotificationPreviewFailed": "Could not enable previews. Check that OpenPGP and your saved connection are available.",
-    "oxNotificationPreviewNeedsPassword": "Enter your password so the notification extension can fetch encrypted messages.",
-    "oxNotificationPreviewKeyUnavailable": "Your OpenPGP key cannot be used for previews. Make sure OpenPGP is unlocked and your key has an encryption subkey that has not expired.",
-    "oxNotificationPreviewServerUnreachable": "Your server could not be reached to set up previews. Check your connection and try again.",
-    "oxNotificationPreviewPolicyRefused": "Your server could not meet your minimum connection level, so previews were not set up. Notifications stay generic.",
-    "oxNotificationPreviewPolicyUnsupported": "This device cannot offer your minimum connection level, so previews were not set up. Notifications stay generic.",
-    "oxNotificationPreviewCertificateUntrusted": "Your server's certificate was rejected, so previews were not set up. Notifications stay generic.",
-    "oxNotificationPreviewPasswordRefused": "The server refused this password.",
-    "oxNotificationPreviewPasswordSubmit": "Enable previews",
+        "nativeNotificationTone": "Notification tone",
+        "nativeNotificationToneDescription": "Choose the sound for background notifications. Silent leaves in-app sounds unchanged.",
+        "nativeSoundDescription": "Play sounds in the app and for background notifications.",
+        "notificationTone_default": "System default",
+        "notificationTone_bell": "Bell",
+        "notificationTone_chime": "Chime",
+        "notificationTone_pulse": "Pulse",
+        "notificationTone_silent": "Silent",
+        "oxNotificationPreview": "Encrypted message previews",
+        "oxNotificationPreviewDescription": "Show message content in notifications. It may appear on the lock screen depending on your iOS settings.",
+        "oxNotificationPreviewFailed": "Could not enable previews. Check that OpenPGP and your saved connection are available.",
+        "oxNotificationPreviewNeedsPassword": "Enter your password so the notification extension can fetch encrypted messages.",
+        "oxNotificationPreviewKeyUnavailable": "Your OpenPGP key cannot be used for previews. Make sure OpenPGP is unlocked and your key has an encryption subkey that has not expired.",
+        "oxNotificationPreviewServerUnreachable": "Your server could not be reached to set up previews. Check your connection and try again.",
+        "oxNotificationPreviewPolicyRefused": "Your server could not meet your minimum connection level, so previews were not set up. Notifications stay generic.",
+        "oxNotificationPreviewPolicyUnsupported": "This device cannot offer your minimum connection level, so previews were not set up. Notifications stay generic.",
+        "oxNotificationPreviewCertificateUntrusted": "Your server's certificate was rejected, so previews were not set up. Notifications stay generic.",
+        "oxNotificationPreviewPasswordRefused": "The server refused this password.",
+        "oxNotificationPreviewPasswordSubmit": "Enable previews",
         "title": "Settings",
         "categories": {
             "profile": "Profile",
@@ -912,7 +948,8 @@
             "encryption": "Encryption",
             "privacy": "Privacy",
             "mcp": "Claude Integration",
-            "advanced": "Advanced"
+            "advanced": "Advanced",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Your profile, account and connected devices.",
@@ -926,7 +963,8 @@
             "storage": "Media cached on this device and the space it uses.",
             "updates": "Keep Fluux up to date.",
             "mcp": "Settings for the local Claude bridge.",
-            "advanced": "Developer tools and diagnostics."
+            "advanced": "Developer tools and diagnostics.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "General",
@@ -1204,7 +1242,8 @@
             "unlockPassphraseMismatch": "Passphrases don't match",
             "unlockPassphraseTooShort": "Passphrase must be at least 8 characters",
             "lockedBannerBody": "Your encryption key is locked. Enter your passphrase to enable encryption for this session.",
-            "rotateNotSupportedWeb": "Key rotation is not available on the web. Use the desktop app."
+            "rotateNotSupportedWeb": "Key rotation is not available on the web. Use the desktop app.",
+            "experimental": "Experimental"
         },
         "blocked": {
             "title": "Blocked Users",
@@ -1408,6 +1447,18 @@
             "descriptionWindows": "When enabled, minimizing or closing Fluux hides it in the system tray.",
             "descriptionLinux": "When enabled, closing Fluux hides it in the system tray when supported. Minimizing keeps your desktop's normal behavior.",
             "unavailableLinux": "No compatible system tray is available. Closing Fluux will quit the app."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1843,7 +1894,11 @@
         "allow_subscription": "Allow users to subscribe to room messages without being present. Subscribers receive messages without joining the room, useful for mobile clients or notifications.",
         "muc#roomconfig_voicerequestmininterval": "Minimum wait time (in seconds) between voice requests from the same visitor.",
         "enable_hats": "Enable badge display next to participant names, showing special roles or affiliations.",
-        "mam": "Enable message archive (MAM) so clients can fetch past messages when joining or reconnecting. This is the history participants see in their chat app."
+        "mam": "Enable message archive (MAM) so clients can fetch past messages when joining or reconnecting. This is the history participants see in their chat app.",
+        "allow_visitor_status": "Allow visitors to include a status message with their presence.",
+        "allow_visitor_nickchange": "Allow visitors to change their nickname in the room.",
+        "allow_voice_requests": "Allow visitors in a moderated room to request permission to speak.",
+        "voice_request_min_interval": "Minimum wait time (in seconds) between voice requests from the same visitor."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux is already open in another tab",

@@ -1,0 +1,23 @@
+diff --git a/apps/fluux/src/components/OccupantPanel.tsx b/apps/fluux/src/components/OccupantPanel.tsx
+index a64081af6..dd213d317 100644
+--- a/apps/fluux/src/components/OccupantPanel.tsx
++++ b/apps/fluux/src/components/OccupantPanel.tsx
+@@ -28,6 +28,7 @@ import { useToastStore } from '@/stores/toastStore'
+ import { getTranslatedShowText } from '@/utils/presence'
+ import { detectRenderLoop } from '@/utils/renderLoopDetector'
+ import { groupOccupantsByRole, type GroupedOccupant } from '@/utils/occupantGrouping'
++import { EtIpLine } from '@/easytier/EtIpLine'
+ import { OccupantModerationModal } from './OccupantModerationModal'
+ import { UserInfoPopover } from './conversation/UserInfoPopover'
+ import { Shield, Crown, UserCheck, X, ArrowLeft, MessageCircle, EyeOff, User, Settings, Ear, ChevronRight, ChevronDown } from 'lucide-react'
+@@ -296,6 +297,10 @@ const OccupantRow = memo(function OccupantRow({
+           {group.bareJid && (
+             <p className="text-xs text-fluux-muted truncate">{group.bareJid}</p>
+           )}
++          {/* EasyTier 组网 IP + 延迟/丢包（无数据时不占位）。
++              需求三：成员 IP 优先按对方在房间内直接发来的 IP 信息（房间+昵称映射）匹配，
++              不走 JID；该昵称尚无信标时才回退真实 JID 映射 */}
++          <EtIpLine roomJid={roomJid} nick={group.primaryNick} jid={group.bareJid} />
+         </div>
+       </div>
+     </Tooltip>

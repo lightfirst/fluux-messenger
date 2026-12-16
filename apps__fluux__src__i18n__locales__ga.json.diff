@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/ga.json b/apps/fluux/src/i18n/locales/ga.json
+index d80f30240..4fa898d9a 100644
+--- a/apps/fluux/src/i18n/locales/ga.json
++++ b/apps/fluux/src/i18n/locales/ga.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Tá an deimhniú seo imithe in éag nó eisíodh é d'ainm eile, mar sin ní féidir muinín a chur ann.",
+             "failed": "Níorbh fhéidir an chéim seo a chur i gcrích: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Ceangail le do fhreastalaí XMPP",
++        "title": "FluuxTier",
++        "subtitle": "Ceangail le seomraí comhrá agus tóg do líonra",
+         "jidLabel": "JID (Aitheantas Jabber)",
+         "jidPlaceholder": "úsáideoir@sampla.ie",
+         "jidInvalid": "Cuir isteach JID ar nós ainm@example.com",
+         "passwordLabel": "Pasfhocal",
+         "serverLabel": "Freastalaí (Roghnach)",
+-        "serverPlaceholder": "wss://chat.sampla.ie/ws",
++        "serverPlaceholder": "wss://chat.sampla.ie:5443/ws",
+         "serverPlaceholderDesktop": "sampla.ie nó tls://óstach:port",
+         "serverHint": "Fág folamh chun fearann ón JID a úsáid",
+         "serverHintDesktop": "Fág folamh le haghaidh uathbhrath. Tacaíonn le fearann, tls://óstach:port, tcp://óstach:port",
+@@ -86,7 +86,33 @@
+                 "changed": "Sheol an freastalaí deimhniú difriúil leis an gceann ar chuir tú muinín ann don chuntas seo, mar sin stopadh an logáil isteach. Seiceáil le riarthóir an fhreastalaí sula gcuireann tú muinín sa cheann nua."
+             }
+         },
+-        "advancedMode": "Mód ardleibhéil"
++        "advancedMode": "Mód ardleibhéil",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Cuir isteach fearann (WebSocket port 5443 réamhshocraithe) nó seoladh wss:// iomlán; déantar na cosáin choitianta (/ws, /xmpp, /xmpp-websocket) a thriail go huathoibríoch",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Ní féidir teacht ar an bhfreastalaí. Seiceáil an seoladh agus an port, rialacha balla dóiteáin/athsheoladh poirt, agus go réitíonn an fearainn i gceart ó do líonra.",
++            "ws-path-not-found": "Freagraíonn an freastalaí, ach diúltaíodh do gach cosán WebSocket caighdeánach (404). Cumraigh láimhseálaí WebSocket ar an bhfreastalaí (ejabberd: request_handlers le /ws: ejabberd_http_ws) agus atosaigh ejabberd. Nuair a osclaítear an seoladh i mbrabhsálaí, ba chóir go dtaispeánfadh sé an leathanach eolais WebSocket.",
++            "stream-error": "Dhiúltaigh an freastalaí an sruth clárúcháin (féach na diagnóisí thíos).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Nuashonrú ar fáil",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Athraigh stádas",
+         "localTime": "Am áitiúil an teagmhálaí",
+         "monthsAgo": "{{count}} mhí ó shin",
+-        "yearsAgo": "{{count}} bl ó shin"
++        "yearsAgo": "{{count}} bl ó shin",
++        "idle": "Díomhaoin"
+     },
+     "status": {
+         "reconnecting": "Ag athcheangal...",
+@@ -879,32 +906,41 @@
+         "showLinkImage": "Taispeáin íomhá",
+         "emojiSuggestions": "Moltaí emoji",
+         "saveMessage": "Sábháil an teachtaireacht",
+-        "removeFromSaved": "Bain de na cinn shábháilte"
++        "removeFromSaved": "Bain de na cinn shábháilte",
++        "keyChangeBanner": {
++            "title": "Tá eochair criptiúcháin {{name}} athraithe",
++            "body": "Is cosúil go bhfuil an teagmhálaí seo tar éis a eochair chriptiúcháin a rothlú. Is féidir leat an méarlorg nua a fhíorú chun iontaoibh iomlán a athbhunú, nó glacadh leis gan fíorú chun leanúint ar aghaidh le hiontaoibh bhunúsach.",
++            "reVerify": "Athfhíoraigh",
++            "encryptionBlocked": "Tá an criptiúchán ar fionraí sa chomhrá seo go dtí go réitíonn tú an t-athrú.",
++            "acceptWithoutVerifying": "Glac leis gan fíorú",
++            "acceptedWithoutVerifying": "Glacadh leis an eochair nua. Níl an piara fíoraithe",
++            "acceptFailed": "Níorbh fhéidir glacadh leis an eochair nua. Bain triail eile as"
++        }
+     },
+     "dates": {
+         "today": "Inniu",
+         "yesterday": "Inné"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Fuaim fógra",
+-    "nativeNotificationToneDescription": "Roghnaigh fuaim d’fhógraí sa chúlra. Ní athraíonn Ciúin fuaimeanna san aip.",
+-    "nativeSoundDescription": "Seinn fuaimeanna san aip agus d’fhógraí sa chúlra.",
+-    "notificationTone_default": "Réamhshocrú an chórais",
+-    "notificationTone_bell": "Clog",
+-    "notificationTone_chime": "Cling",
+-    "notificationTone_pulse": "Buille",
+-    "notificationTone_silent": "Ciúin",
+-    "oxNotificationPreview": "Réamhamhairc ar theachtaireachtaí criptithe",
+-    "oxNotificationPreviewDescription": "Taispeáin ábhar na dteachtaireachtaí i bhfógraí. D’fhéadfadh sé a bheith le feiceáil ar an scáileán glasála ag brath ar do shocruithe iOS.",
+-    "oxNotificationPreviewFailed": "Níorbh fhéidir réamhamhairc a chumasú. Seiceáil go bhfuil OpenPGP agus do nasc sábháilte ar fáil.",
+-    "oxNotificationPreviewNeedsPassword": "Cuir isteach do phasfhocal ionas gur féidir leis an síneadh fógraí teachtaireachtaí criptithe a fháil.",
+-    "oxNotificationPreviewKeyUnavailable": "Ní féidir d'eochair OpenPGP a úsáid le haghaidh réamhamhairc. Deimhnigh go bhfuil OpenPGP díghlasáilte agus go bhfuil fo-eochair chriptithe nach bhfuil imithe in éag ag d'eochair.",
+-    "oxNotificationPreviewServerUnreachable": "Níorbh fhéidir teagmháil a dhéanamh le do fhreastalaí chun réamhamhairc a shocrú. Seiceáil do cheangal agus bain triail eile as.",
+-    "oxNotificationPreviewPolicyRefused": "Níor éirigh le do fhreastalaí an leibhéal nasctha íosta a shocraigh tú a chomhlíonadh, mar sin níor socraíodh réamhamharcanna. Fanann na fógraí ginearálta.",
+-    "oxNotificationPreviewPolicyUnsupported": "Ní féidir leis an ngléas seo do íosleibhéal nasctha a thairiscint, mar sin níor socraíodh réamhamhairc. Fanann fógraí ginearálta.",
+-    "oxNotificationPreviewCertificateUntrusted": "Diúltaíodh deimhniú do fhreastalaí, mar sin níor socraíodh réamhamhairc. Fanann fógraí ginearálta.",
+-    "oxNotificationPreviewPasswordRefused": "Dhiúltaigh an freastalaí don phasfhocal seo.",
+-    "oxNotificationPreviewPasswordSubmit": "Cumasaigh réamhamhairc",
++        "nativeNotificationTone": "Fuaim fógra",
++        "nativeNotificationToneDescription": "Roghnaigh fuaim d’fhógraí sa chúlra. Ní athraíonn Ciúin fuaimeanna san aip.",
++        "nativeSoundDescription": "Seinn fuaimeanna san aip agus d’fhógraí sa chúlra.",
++        "notificationTone_default": "Réamhshocrú an chórais",
++        "notificationTone_bell": "Clog",
++        "notificationTone_chime": "Cling",
++        "notificationTone_pulse": "Buille",
++        "notificationTone_silent": "Ciúin",
++        "oxNotificationPreview": "Réamhamhairc ar theachtaireachtaí criptithe",
++        "oxNotificationPreviewDescription": "Taispeáin ábhar na dteachtaireachtaí i bhfógraí. D’fhéadfadh sé a bheith le feiceáil ar an scáileán glasála ag brath ar do shocruithe iOS.",
++        "oxNotificationPreviewFailed": "Níorbh fhéidir réamhamhairc a chumasú. Seiceáil go bhfuil OpenPGP agus do nasc sábháilte ar fáil.",
++        "oxNotificationPreviewNeedsPassword": "Cuir isteach do phasfhocal ionas gur féidir leis an síneadh fógraí teachtaireachtaí criptithe a fháil.",
++        "oxNotificationPreviewKeyUnavailable": "Ní féidir d'eochair OpenPGP a úsáid le haghaidh réamhamhairc. Deimhnigh go bhfuil OpenPGP díghlasáilte agus go bhfuil fo-eochair chriptithe nach bhfuil imithe in éag ag d'eochair.",
++        "oxNotificationPreviewServerUnreachable": "Níorbh fhéidir teagmháil a dhéanamh le do fhreastalaí chun réamhamhairc a shocrú. Seiceáil do cheangal agus bain triail eile as.",
++        "oxNotificationPreviewPolicyRefused": "Níor éirigh le do fhreastalaí an leibhéal nasctha íosta a shocraigh tú a chomhlíonadh, mar sin níor socraíodh réamhamharcanna. Fanann na fógraí ginearálta.",
++        "oxNotificationPreviewPolicyUnsupported": "Ní féidir leis an ngléas seo do íosleibhéal nasctha a thairiscint, mar sin níor socraíodh réamhamhairc. Fanann fógraí ginearálta.",
++        "oxNotificationPreviewCertificateUntrusted": "Diúltaíodh deimhniú do fhreastalaí, mar sin níor socraíodh réamhamhairc. Fanann fógraí ginearálta.",
++        "oxNotificationPreviewPasswordRefused": "Dhiúltaigh an freastalaí don phasfhocal seo.",
++        "oxNotificationPreviewPasswordSubmit": "Cumasaigh réamhamhairc",
+         "title": "Socruithe",
+         "categories": {
+             "profile": "Próifíl",
+@@ -918,7 +954,8 @@
+             "encryption": "Criptiúchán",
+             "privacy": "Príobháideacht",
+             "mcp": "Comhtháthú Claude",
+-            "advanced": "Ardleibhéal"
++            "advanced": "Ardleibhéal",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Do phróifíl, do chuntas agus do ghléasanna ceangailte.",
+@@ -932,7 +969,8 @@
+             "storage": "Meáin i dtaisce ar an ngléas seo agus an spás a úsáideann siad.",
+             "updates": "Coinnigh Fluux cothrom le dáta.",
+             "mcp": "Socruithe don droichead áitiúil Claude.",
+-            "advanced": "Uirlisí forbróra agus diagnóisic."
++            "advanced": "Uirlisí forbróra agus diagnóisic.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Ginearálta",
+@@ -1345,7 +1383,8 @@
+             "unlockPassphraseMismatch": "Ní hionann na pasfhrásaí",
+             "unlockPassphraseTooShort": "Caithfidh an pasfhrása a bheith ar a laghad 8 gcarachtar",
+             "lockedBannerBody": "Tá d'eochair criptiúcháin glasáilte. Cuir isteach do phasfhrása chun criptiú a chumasú don seisiún seo.",
+-            "rotateNotSupportedWeb": "Níl rothlú eochrach ar fáil ar an ngréasán. Úsáid an aip deisce."
++            "rotateNotSupportedWeb": "Níl rothlú eochrach ar fáil ar an ngréasán. Úsáid an aip deisce.",
++            "experimental": "Turgnamhach"
+         },
+         "mediaAutoDownload": "Íoslódáil uathoibríoch meán",
+         "mediaAutoDownloadDescription": "Roghnaigh cathain a luchtaítear íomhánna, físeáin agus comhaid go huathoibríoch.",
+@@ -1414,6 +1453,18 @@
+             "descriptionWindows": "Nuair atá sé cumasaithe, folaítear Fluux i dtráidire an chórais nuair a íoslaghdaítear nó a dhúntar é.",
+             "descriptionLinux": "Nuair atá sé cumasaithe, folaítear Fluux i dtráidire an chórais nuair a dhúntar é má thacaítear leis. Leanann íoslaghdú gnáthiompar na deisce.",
+             "unavailableLinux": "Níl tráidire córais comhoiriúnach ar fáil. Scoirfear Fluux nuair a dhúnfar é."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1849,7 +1900,11 @@
+         "allow_subscription": "Lig d'úsáideoirí liostáil le teachtaireachtaí seomra gan a bheith i láthair. Faigheann síntiúsóirí teachtaireachtaí gan dul isteach sa seomra, úsáideach do chliaint soghluaiste nó fógraí.",
+         "muc#roomconfig_voicerequestmininterval": "Íos-am feithimh (i soicindí) idir iarratais chainte ón gcuairteoir céanna.",
+         "enable_hats": "Cumasaigh taispeáint suaitheantais in aice le hainmneacha na rannpháirtithe, a léiríonn róil nó cleamhnachtaí speisialta.",
+-        "mam": "Cumasaigh cartlann teachtaireachtaí (MAM) ionas gur féidir le cliaint teachtaireachtaí roimhe seo a fháil agus iad ag dul isteach nó ag athcheangal. Seo an stair a fheiceann rannpháirtithe ina n-aip chomhrá."
++        "mam": "Cumasaigh cartlann teachtaireachtaí (MAM) ionas gur féidir le cliaint teachtaireachtaí roimhe seo a fháil agus iad ag dul isteach nó ag athcheangal. Seo an stair a fheiceann rannpháirtithe ina n-aip chomhrá.",
++        "allow_visitor_status": "Lig do chuairteoirí teachtaireacht stádais a chur lena láithreacht.",
++        "allow_visitor_nickchange": "Lig do chuairteoirí a leasainm a athrú sa seomra.",
++        "allow_voice_requests": "Lig do chuairteoirí i seomra modhnaithe cead cainte a iarraidh.",
++        "voice_request_min_interval": "Íos-am feithimh (i soicindí) idir iarratais chainte ón gcuairteoir céanna."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Tá Fluux oscailte cheana i gcluaisín eile",

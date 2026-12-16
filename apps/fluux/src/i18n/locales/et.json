@@ -46,14 +46,14 @@
             "notReviewable": "See sertifikaat on aegunud või välja antud teisele nimele, seega ei saa seda usaldada.",
             "failed": "Seda sammu ei õnnestunud lõpule viia: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Ühenda oma XMPP serveriga",
+        "title": "FluuxTier",
+        "subtitle": "Ühenduge jututubadega ja looge oma võrk",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "kasutaja@naide.ee",
         "jidInvalid": "Sisestage JID kujul nimi@example.com",
         "passwordLabel": "Parool",
         "serverLabel": "Server (valikuline)",
-        "serverPlaceholder": "wss://chat.naide.ee/ws",
+        "serverPlaceholder": "wss://chat.naide.ee:5443/ws",
         "serverPlaceholderDesktop": "naide.ee või tls://host:port",
         "serverHint": "Jäta tühjaks, et kasutada domeeni JID-ist",
         "serverHintDesktop": "Jäta tühjaks automaatseks tuvastamiseks. Toetab domeeni, tls://host:port, tcp://host:port",
@@ -86,7 +86,33 @@
                 "changed": "Server saatis teistsuguse sertifikaadi kui see, mida selle konto jaoks usaldasid, seega sisselogimine peatati. Pea enne uue usaldamist nõu serveri administraatoriga."
             }
         },
-        "advancedMode": "Täpsem režiim"
+        "advancedMode": "Täpsem režiim",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Sisesta domeen (WebSocket vaikimisi port 5443) või täielik wss://-aadress; tavalised teed (/ws, /xmpp, /xmpp-websocket) proovitakse automaatselt",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Serveriga ei saada ühendust. Kontrollige aadressi ja porti, tulemüüri/pordi edastamise reegleid ning et domeen laheneb teie võrgus õigesti.",
+            "ws-path-not-found": "Server vastab, kuid kõik standardsed WebSocket-rajad lükati tagasi (404). Seadistage serveris WebSocket-i käitleja (ejabberd: request_handlers koos /ws: ejabberd_http_ws) ja taaskäivitage ejabberd. Aadressi avamisel brauseris peaks ilmuma WebSocket-i teabeleht.",
+            "stream-error": "Server lükkas registreerimisvoo tagasi (vt allolevat diagnostikat).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Uuendus saadaval",
@@ -137,7 +163,8 @@
         "monthsAgo": "{{count}} kuud tagasi",
         "yearsAgo": "{{count}} aastat tagasi",
         "monthsAgo_one": "{{count}} kuu tagasi",
-        "yearsAgo_one": "{{count}} aasta tagasi"
+        "yearsAgo_one": "{{count}} aasta tagasi",
+        "idle": "Jõude"
     },
     "status": {
         "reconnecting": "Taasühendamine...",
@@ -875,32 +902,41 @@
         "showLinkImage": "Kuva pilt",
         "emojiSuggestions": "Emoji soovitused",
         "saveMessage": "Salvesta sõnum",
-        "removeFromSaved": "Eemalda salvestatutest"
+        "removeFromSaved": "Eemalda salvestatutest",
+        "keyChangeBanner": {
+            "title": "{{name}} krüpteerimisvõti on muutunud",
+            "body": "Tundub, et see kontakt on oma krüpteerimisvõtme vahetanud. Saad uue sõrmejälje kinnitada täieliku usalduse taastamiseks või selle ilma kinnitamata vastu võtta, et jätkata põhilise usaldusega.",
+            "reVerify": "Kinnita uuesti",
+            "encryptionBlocked": "Krüpteerimine on selle vestluse jaoks peatatud, kuni muudatuse lahendad.",
+            "acceptWithoutVerifying": "Võta vastu ilma kinnitamata",
+            "acceptedWithoutVerifying": "Uus võti vastu võetud. Kontakt on kinnitamata",
+            "acceptFailed": "Uue võtme vastuvõtmine ebaõnnestus. Proovi uuesti"
+        }
     },
     "dates": {
         "today": "Täna",
         "yesterday": "Eile"
     },
     "settings": {
-    "nativeNotificationTone": "Teavituse heli",
-    "nativeNotificationToneDescription": "Vali taustateavituste heli. Hääletu säilitab rakenduse helid.",
-    "nativeSoundDescription": "Esita helisid rakenduses ja taustateavituste puhul.",
-    "notificationTone_default": "Süsteemi vaikeheli",
-    "notificationTone_bell": "Kell",
-    "notificationTone_chime": "Kellamäng",
-    "notificationTone_pulse": "Pulss",
-    "notificationTone_silent": "Hääletu",
-    "oxNotificationPreview": "Krüptitud sõnumite eelvaated",
-    "oxNotificationPreviewDescription": "Kuva sõnumite sisu teavitustes. Olenevalt iOS-i seadetest võidakse seda kuvada ka lukustuskuval.",
-    "oxNotificationPreviewFailed": "Eelvaateid ei saanud lubada. Kontrolli, kas OpenPGP ja salvestatud ühendus on saadaval.",
-    "oxNotificationPreviewNeedsPassword": "Sisesta parool, et teavituste laiendus saaks krüpteeritud sõnumeid tuua.",
-    "oxNotificationPreviewKeyUnavailable": "Sinu OpenPGP võtit ei saa eelvaadete jaoks kasutada. Veendu, et OpenPGP on lukust lahti ja võtmel on aegumata krüpteerimise alamvõti.",
-    "oxNotificationPreviewServerUnreachable": "Eelvaadete seadistamiseks ei õnnestunud serveriga ühendust saada. Kontrolli ühendust ja proovi uuesti.",
-    "oxNotificationPreviewPolicyRefused": "Sinu server ei suutnud täita valitud minimaalset ühenduse taset, seetõttu eelvaateid ei seadistatud. Teavitused jäävad üldisteks.",
-    "oxNotificationPreviewPolicyUnsupported": "See seade ei saa pakkuda teie määratud minimaalset ühenduse taset, seega eelvaateid ei seadistatud. Teavitused jäävad üldiseks.",
-    "oxNotificationPreviewCertificateUntrusted": "Serveri sertifikaat lükati tagasi, seega eelvaateid ei seadistatud. Teavitused jäävad üldiseks.",
-    "oxNotificationPreviewPasswordRefused": "Server lükkas selle parooli tagasi.",
-    "oxNotificationPreviewPasswordSubmit": "Lülita eelvaated sisse",
+        "nativeNotificationTone": "Teavituse heli",
+        "nativeNotificationToneDescription": "Vali taustateavituste heli. Hääletu säilitab rakenduse helid.",
+        "nativeSoundDescription": "Esita helisid rakenduses ja taustateavituste puhul.",
+        "notificationTone_default": "Süsteemi vaikeheli",
+        "notificationTone_bell": "Kell",
+        "notificationTone_chime": "Kellamäng",
+        "notificationTone_pulse": "Pulss",
+        "notificationTone_silent": "Hääletu",
+        "oxNotificationPreview": "Krüptitud sõnumite eelvaated",
+        "oxNotificationPreviewDescription": "Kuva sõnumite sisu teavitustes. Olenevalt iOS-i seadetest võidakse seda kuvada ka lukustuskuval.",
+        "oxNotificationPreviewFailed": "Eelvaateid ei saanud lubada. Kontrolli, kas OpenPGP ja salvestatud ühendus on saadaval.",
+        "oxNotificationPreviewNeedsPassword": "Sisesta parool, et teavituste laiendus saaks krüpteeritud sõnumeid tuua.",
+        "oxNotificationPreviewKeyUnavailable": "Sinu OpenPGP võtit ei saa eelvaadete jaoks kasutada. Veendu, et OpenPGP on lukust lahti ja võtmel on aegumata krüpteerimise alamvõti.",
+        "oxNotificationPreviewServerUnreachable": "Eelvaadete seadistamiseks ei õnnestunud serveriga ühendust saada. Kontrolli ühendust ja proovi uuesti.",
+        "oxNotificationPreviewPolicyRefused": "Sinu server ei suutnud täita valitud minimaalset ühenduse taset, seetõttu eelvaateid ei seadistatud. Teavitused jäävad üldisteks.",
+        "oxNotificationPreviewPolicyUnsupported": "See seade ei saa pakkuda teie määratud minimaalset ühenduse taset, seega eelvaateid ei seadistatud. Teavitused jäävad üldiseks.",
+        "oxNotificationPreviewCertificateUntrusted": "Serveri sertifikaat lükati tagasi, seega eelvaateid ei seadistatud. Teavitused jäävad üldiseks.",
+        "oxNotificationPreviewPasswordRefused": "Server lükkas selle parooli tagasi.",
+        "oxNotificationPreviewPasswordSubmit": "Lülita eelvaated sisse",
         "title": "Seaded",
         "categories": {
             "profile": "Profiil",
@@ -914,7 +950,8 @@
             "encryption": "Krüpteerimine",
             "privacy": "Privaatsus",
             "mcp": "Claude'i integratsioon",
-            "advanced": "Täpsem"
+            "advanced": "Täpsem",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Sinu profiil, konto ja ühendatud seadmed.",
@@ -928,7 +965,8 @@
             "storage": "Selles seadmes vahemällu salvestatud meedia ja selle kasutatav ruum.",
             "updates": "Hoia Fluux ajakohasena.",
             "mcp": "Kohaliku Claude'i silla seaded.",
-            "advanced": "Arendaja tööriistad ja diagnostika."
+            "advanced": "Arendaja tööriistad ja diagnostika.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "Üldine",
@@ -1341,7 +1379,8 @@
             "unlockPassphraseMismatch": "Paroolid ei ühti",
             "unlockPassphraseTooShort": "Parool peab olema vähemalt 8 märki pikk",
             "lockedBannerBody": "Sinu krüpteerimisvõti on lukustatud. Sisesta parool krüpteerimise aktiveerimiseks selle seansi jaoks.",
-            "rotateNotSupportedWeb": "Võtme rotatsioon ei ole veebis saadaval. Kasuta lauaarvutirakendust."
+            "rotateNotSupportedWeb": "Võtme rotatsioon ei ole veebis saadaval. Kasuta lauaarvutirakendust.",
+            "experimental": "Eksperimentaalne"
         },
         "mediaAutoDownload": "Meedia automaatne allalaadimine",
         "mediaAutoDownloadDescription": "Valige, millal pildid, videod ja failid automaatselt laaditakse.",
@@ -1410,6 +1449,18 @@
             "descriptionWindows": "Kui see on lubatud, peidetakse Fluux minimeerimisel või sulgemisel süsteemisalve.",
             "descriptionLinux": "Kui see on lubatud, peidetakse Fluux sulgemisel süsteemisalve, kui see on toetatud. Minimeerimine järgib töölaua tavapärast käitumist.",
             "unavailableLinux": "Ühilduvat süsteemisalve pole saadaval. Fluuxi sulgemine lõpetab rakenduse."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1845,7 +1896,11 @@
         "allow_subscription": "Luba kasutajatel tellida ruumi sõnumeid ilma kohal olemata. Tellijad saavad sõnumeid ilma ruumiga liitumata, kasulik mobiiliklientide või teavituste jaoks.",
         "muc#roomconfig_voicerequestmininterval": "Minimaalne ooteaeg (sekundites) sama külastaja sõnaõiguse taotluste vahel.",
         "enable_hats": "Luba märkide kuvamine osalejanimede kõrval, mis näitavad erirollidele või kuuluvusi.",
-        "mam": "Luba sõnumiarhiiv (MAM), et kliendid saaksid liitumisel või taasühendumisel varasemaid sõnumeid tuua. See on ajalugu, mida osalejad oma vestlusrakenduses näevad."
+        "mam": "Luba sõnumiarhiiv (MAM), et kliendid saaksid liitumisel või taasühendumisel varasemaid sõnumeid tuua. See on ajalugu, mida osalejad oma vestlusrakenduses näevad.",
+        "allow_visitor_status": "Luba külastajatel lisada oma kohalolekule olekusõnum.",
+        "allow_visitor_nickchange": "Luba külastajatel muuta oma hüüdnime ruumis.",
+        "allow_voice_requests": "Luba külastajatel modereeritud ruumis taotleda sõnaõigust.",
+        "voice_request_min_interval": "Minimaalne ooteaeg (sekundites) sama külastaja sõnaõiguse taotluste vahel."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux on juba teises vahekaardil avatud",

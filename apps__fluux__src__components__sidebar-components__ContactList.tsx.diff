@@ -1,0 +1,21 @@
+diff --git a/apps/fluux/src/components/sidebar-components/ContactList.tsx b/apps/fluux/src/components/sidebar-components/ContactList.tsx
+index 4e0c8ea48..00b6f3584 100644
+--- a/apps/fluux/src/components/sidebar-components/ContactList.tsx
++++ b/apps/fluux/src/components/sidebar-components/ContactList.tsx
+@@ -11,6 +11,7 @@ import { RenameContactModal } from '../RenameContactModal'
+ import { SidebarTooltip as Tooltip } from './SidebarTooltip'
+ import { useSidebarZone, ContactTooltipContent } from './types'
+ import { useSettingsStore } from '@/stores/settingsStore'
++import { EtIpLine } from '@/easytier/EtIpLine'
+ import { getTranslatedStatusText } from '@/utils/statusText'
+ import { detectRenderLoop } from '@/utils/renderLoopDetector'
+ import { MessageCircle, Trash2, Pencil, Server, Users, Search } from 'lucide-react'
+@@ -407,6 +408,8 @@ const ContactItem = memo(function ContactItem({
+             ) : (
+               <p className="truncate text-xs opacity-75">{getTranslatedStatusText(contact, t)}</p>
+             )}
++            {/* EasyTier 组网 IP + 延迟/丢包（无数据时不占位） */}
++            <EtIpLine jid={jid} />
+           </div>
+         </div>
+       </Tooltip>

@@ -11,7 +11,8 @@ import { useTranslation } from 'react-i18next'
 import { BrandMark } from './brand/BrandMark'
 import { detectRenderLoop } from '@/utils/renderLoopDetector'
 import { useConnectionStatus, useConnectionActions, useXMPPContext, deleteFastToken, classifyConnectionError, validateBareJid, connectionStore } from '@fluux/sdk'
-import { Loader2, KeyRound, Eye, EyeOff, Wrench } from 'lucide-react'
+import { expandWebSocketUrlCandidates, isAuthOrStreamFailure, registerXmppAccount, XmppRegisterError, type XmppRegisterErrorCode } from '@/utils/xmppRegister'
+import { Loader2, KeyRound, Eye, EyeOff, Wrench, UserPlus, ArrowLeft } from 'lucide-react'
 import { saveSession } from '@/utils/sessionStorage'
 import { onSignInAccepted } from '@/utils/signInAccepted'
 import { getResource } from '@/utils/xmppResource'
@@ -19,7 +20,7 @@ import { hasSavedCredentials, getCredentials, saveCredentials, deleteCredentials
 import { platform } from '@/platform'
 import { getConnectionServerOptions } from '@/config/wellKnownServers'
 import { useWindowDrag } from '@/hooks'
-import { clearStartupReconnectCancellation, isStartupReconnectAllowed } from '@/utils/reconnectIntent'
+import { clearStartupReconnectCancellation, getReconnectIntent, isStartupReconnectAllowed } from '@/utils/reconnectIntent'
 import { isShuttingDown } from '@/utils/appShutdown'
 import { prewarmOpenpgpUnlock } from '@/utils/openpgpPrewarm'
 import { ensureDeepLinkRouter } from '@/utils/deepLinkRouter'
@@ -30,6 +31,7 @@ import { useLoginPrefillStore } from '@/stores/loginPrefillStore'
 import { useLoginPrefillDeepLink } from '@/hooks/useLoginPrefillDeepLink'
 import { useToastStore } from '@/stores/toastStore'
 import { normalizeWebSocketAddress } from '@/utils/webSocketAddress'
+import { useEtBridgeStore } from '@/easytier/bridge'
 
 const STORAGE_KEY_SERVER = 'xmpp-last-server'
 const STORAGE_KEY_REMEMBER = 'xmpp-remember-me'
@@ -256,6 +258,58 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
     clearPrefill()
   }, [prefill, clearPrefill, i18n, retireFormAttempt])
 
+  // EasyTier 宿主（iframe）自动登录：宿主通过 fluux:credentials 下发已保存的
+  // 账号密码，这里自动填充表单并登录一次（成功登录过则重启后免手动输入）。
+  const etPendingCredentials = useEtBridgeStore((s) => s.pendingCredentials)
+  const etConsumePendingCredentials = useEtBridgeStore((s) => s.consumePendingCredentials)
+  useEffect(() => {
+    if (!etPendingCredentials) return
+    // 凭据加载（localStorage/密钥链）完成后再动作
+    if (isLoadingCredentials || loadedFromKeychain) return
+    if (status === 'connecting' || status === 'online') {
+      // 会话已在恢复/已在线：自动登录无需进行
+      etConsumePendingCredentials()
+      return
+    }
+    if (status === 'error') return // 等用户手动处理
+    if (getReconnectIntent() === 'logged-out') {
+      etConsumePendingCredentials()
+      return
+    }
+    if (isShuttingDown() || isStartupRecoveryDisconnect()) return
+    // 深链 prefill 优先
+    if (prefill || linkPrefillAppliedRef.current) return
+
+    const creds = etPendingCredentials
+    etConsumePendingCredentials()
+    hasAutoConnected.current = true
+    // 预填表单（登录失败时用户可直接修改重试）
+    setJid(creds.jid)
+    if (creds.server) {
+      setServer(creds.server)
+      setShowServerField(true)
+    }
+    setPassword(creds.password)
+    setRememberMe(true)
+
+    const autoLogin = async () => {
+      const serverOptions = getConnectionServerOptions(creds.jid, creds.server || '')
+      try {
+        if (claimConnection && !(await claimConnection(creds.jid))) return
+        void prewarmOpenpgpUnlock(creds.jid)
+        const resource = getResource()
+        await prepareNativePushAccount(creds.jid)
+        await connect({ jid: creds.jid, password: creds.password, ...serverOptions, resource, lang: i18n.language, disableSmKeepalive: platform().hasNativeConnectionKeepalive, rememberSession: true })
+        // 与手动登录一致：保存会话，支持页面内重载自动恢复
+        saveSession(creds.jid, creds.password, serverOptions.server)
+      } catch {
+        // 错误由连接状态展示；表单已预填，等待用户修改/重试
+      }
+    }
+    void autoLogin()
+  }, [etPendingCredentials, isLoadingCredentials, loadedFromKeychain, status, prefill, claimConnection, connect, i18n.language, etConsumePendingCredentials])
+
+
   // Handle authentication errors + auto-reveal server field on non-auth errors
   useEffect(() => {
     if (!error) return
@@ -364,6 +418,64 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
 
   const isConnecting = status === 'connecting'
   const isLoading = isLoadingCredentials || isConnecting || isSavingDefault
+
+  // 带内注册（需求五-v6）：独立短连接在服务器上创建新账号，不影响已登录会话
+  // ---------------------------------------------------------------------------
+  const [mode, setMode] = useState<'login' | 'register'>('login')  // 原导出损坏行已修复：[mode, setMode]
+  const [regUsername, setRegUsername] = useState('')
+  const [regPassword, setRegPassword] = useState('')
+  const [regConfirm, setRegConfirm] = useState('')
+  const [regServer, setRegServer] = useState('')
+  const [regBusy, setRegBusy] = useState(false)
+  const [regError, setRegError] = useState<XmppRegisterErrorCode | 'mismatch' | null>(null)
+  /** v11.6：逐候选地址的探测/连接结果（纯诊断数据，错误消息下方直接展示） */
+  const [regDetails, setRegDetails] = useState<string[]>([])
+  const [regSuccess, setRegSuccess] = useState(false)
+
+  const enterRegisterMode = () => {
+    // 服务器预填：优先取登录表单的服务器，其次从 JID 域名推导
+    if (!regServer) {
+      const domainFromJid = jid.includes('@') ? jid.split('@')[1]?.trim() : ''
+      setRegServer(server || domainFromJid || '')
+    }
+    setRegError(null)
+    setRegDetails([])
+    setRegSuccess(false)
+    setMode('register')
+  }
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (regPassword !== regConfirm) {
+      setRegError('mismatch')
+      return
+    }
+    setRegBusy(true)
+    setRegError(null)
+    setRegDetails([])
+    try {
+      const result = await registerXmppAccount({
+        username: regUsername,
+        password: regPassword,
+        server: regServer,
+      })
+      // 注册成功：账号密码预填回登录表单，用户点「连接」直接登录。
+      // 服务器字段回填实际注册成功的 WebSocket 地址（v11.5）：用户填错
+      // 路径时注册模块已自动换到正确地址，这里直接复用胜出者，
+      // 避免登录时再用错误路径连一次（F12 里的 404 二次出现）。
+      setJid(result.jid)
+      setPassword(regPassword)
+      setServer(result.websocketUrl)
+      setCredentialsModified(true)
+      setRegSuccess(true)
+      setMode('login')
+    } catch (err) {
+      setRegError(err instanceof XmppRegisterError ? err.code : 'unknown')
+      if (err instanceof XmppRegisterError && err.details) setRegDetails(err.details)
+    } finally {
+      setRegBusy(false)
+    }
+  }
   // A numbered attempt may be waiting for the native answer; the floor stays changeable meanwhile.
   const nativeLevelsPending = useNativeLevelsPending()
   const levels = useAvailableMinimumLevels()
@@ -424,7 +536,8 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
     if (!formStillCurrent()) return
 
     const serverOptions = getConnectionServerOptions(loginJid, server)
-    const actualServer = serverOptions.server
+    const primaryServer = serverOptions.server
+    let actualServer = primaryServer
 
     if (nativeLogin) retainPreviousLoginMinimum(loginJid)
     // Save JID and server for next time
@@ -493,7 +606,41 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
         clearStartupReconnectCancellation()
         await minimumSaved().catch(showMinimumNotSaved)
         if (!formStillCurrent()) { stopSaving(); return }
-        await connect({ jid: loginJid, password, ...serverOptions, resource, lang: i18n.language, disableSmKeepalive: platform().hasNativeConnectionKeepalive, rememberSession: rememberMe, ...(certificateApproval ? { certificateApproval } : {}) })
+
+        // v11.5 服务器路径自愈：完整 ws(s):// 地址填错路径（如照抄了别的
+        // 服务器的 /xmpp 而自己的 ejabberd 是 /ws）时，SDK 会原样直连并
+        // 报 404。这里把地址展开成候选列表（原样优先，同源标准路径兜底），
+        // 连不上且不是认证/流层错误时自动换下一个路径；胜出者回写
+        // localStorage，下次登录直接命中。域名形式先走 SDK 常规解析
+        // （XEP-0156 发现 → defaultWebSocketUrl 猜测），失败后再试显式 5443 路径。
+        const pathCandidates = expandWebSocketUrlCandidates(actualServer)
+        const candidates = actualServer && !/^wss?:\/\//i.test(actualServer)
+          ? [actualServer, ...pathCandidates]
+          : (pathCandidates.length > 0 ? pathCandidates : [actualServer])
+        let lastError: unknown = null
+        for (const candidate of candidates) {
+          try {
+            // 先写再连：onSignInAccepted 回调在 connect 内部触发，
+            // 需要看到当前尝试的地址（连上即胜出者）
+            actualServer = candidate
+            if (!formStillCurrent()) { stopSaving(); return }
+            await connect({ jid: loginJid, password, ...serverOptions, server: candidate, resource, lang: i18n.language, disableSmKeepalive: platform().hasNativeConnectionKeepalive, rememberSession: rememberMe, ...(certificateApproval ? { certificateApproval } : {}) })
+            if (candidate !== primaryServer) {
+              // 换路径后连上了：把胜出地址持久化，下次直接命中
+              localStorage.setItem(STORAGE_KEY_SERVER, candidate)
+            }
+            lastError = null
+            break
+          } catch (error) {
+            lastError = error
+            // 服务器已应答（认证/流层错误）或用户取消：地址没错，换路径无意义
+            if (isAuthOrStreamFailure(error)) break
+          }
+        }
+        if (lastError) {
+          stopSaving()
+          throw lastError
+        }
       } catch (error) {
         stopSaving()
         throw error
@@ -528,9 +675,142 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
           <p className="text-fluux-muted mt-2">{t('login.subtitle')}</p>
         </div>
 
-        {/* Login Form */}
+            {/* 注册成功提示（回到登录表单后展示，用户编辑表单即消失） */}
+      {regSuccess && (
+        <div className="mb-4 p-3 rounded-lg border border-fluux-brand/40 bg-fluux-brand/10 text-sm text-fluux-text">
+          {t('login.registerSuccess')}
+        </div>
+      )}
+
+      {/* 登录表单 / 注册表单（带内注册，需求五-v6） */}
+      {mode === 'register' ? (
+        <form onSubmit={handleRegister} name="register" className="bg-fluux-sidebar rounded-lg p-6 space-y-4 border border-[color:var(--fluux-surface-divider)] shadow-[var(--fluux-shadow-overlay)]">
+          <p className="text-xs text-fluux-muted">{t('login.registerHint')}</p>
+          {/* 用户名 */}
+          <div>
+            <label htmlFor="reg-username" className="block text-xs font-semibold text-fluux-muted uppercase mb-2">
+              {t('login.usernameLabel')}
+            </label>
+            <TextInput
+              id="reg-username"
+              type="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={regUsername}
+              onChange={(e) => { setRegUsername(e.target.value); setRegError(null) }}
+              placeholder={t('login.usernamePlaceholder')}
+              required
+              disabled={regBusy}
+              autoFocus
+              className="w-full px-3 py-2 bg-fluux-bg text-fluux-text rounded
+                         border border-fluux-border focus:border-fluux-brand
+                         focus-visible:ring-2 focus-visible:ring-fluux-brand/50
+                         placeholder:text-fluux-muted disabled:opacity-50"
+            />
+          </div>
+          {/* 密码 */}
+          <div>
+            <label htmlFor="reg-password" className="block text-xs font-semibold text-fluux-muted uppercase mb-2">
+              {t('login.passwordLabel')}
+            </label>
+            <input
+              id="reg-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={regPassword}
+              onChange={(e) => { setRegPassword(e.target.value); setRegError(null) }}
+              required
+              disabled={regBusy}
+              className="w-full px-3 py-2 bg-fluux-bg text-fluux-text rounded
+                         border border-fluux-border focus:border-fluux-brand
+                         focus-visible:ring-2 focus-visible:ring-fluux-brand/50
+                         placeholder:text-fluux-muted disabled:opacity-50"
+            />
+          </div>
+          {/* 确认密码 */}
+          <div>
+            <label htmlFor="reg-confirm" className="block text-xs font-semibold text-fluux-muted uppercase mb-2">
+              {t('login.passwordConfirmLabel')}
+            </label>
+            <input
+              id="reg-confirm"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={regConfirm}
+              onChange={(e) => { setRegConfirm(e.target.value); setRegError(null) }}
+              required
+              disabled={regBusy}
+              className="w-full px-3 py-2 bg-fluux-bg text-fluux-text rounded
+                         border border-fluux-border focus:border-fluux-brand
+                         focus-visible:ring-2 focus-visible:ring-fluux-brand/50
+                         placeholder:text-fluux-muted disabled:opacity-50"
+            />
+          </div>
+          {/* 注册服务器 */}
+          <div>
+            <label htmlFor="reg-server" className="block text-xs font-semibold text-fluux-muted uppercase mb-2">
+              {t('login.registerServerLabel')}
+            </label>
+            <TextInput
+              id="reg-server"
+              type="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={regServer}
+              onChange={(e) => { setRegServer(e.target.value); setRegError(null) }}
+              placeholder={t('login.serverPlaceholder')}
+              disabled={regBusy}
+              className="w-full px-3 py-2 bg-fluux-bg text-fluux-text rounded
+                         border border-fluux-border focus:border-fluux-brand
+                         focus-visible:ring-2 focus-visible:ring-fluux-brand/50
+                         placeholder:text-fluux-muted disabled:opacity-50"
+            />
+            <p className="text-xs text-fluux-muted mt-1">{t('login.registerServerHint')}</p>
+          </div>
+          {/* 注册错误（含 v11.6 逐地址诊断表：不用开 F12 就能看到每个地址的实际返回） */}
+          {regError && (
+            <div className="space-y-2">
+              <p className="text-sm text-fluux-error">{t(`login.registerErrors.${regError}`)}</p>
+              {regDetails.length > 0 && (
+                <pre className="text-xs leading-5 text-fluux-muted bg-fluux-bg rounded p-2
+                               border border-fluux-border overflow-x-auto whitespace-pre font-mono">{regDetails.join('\n')}</pre>
+              )}
+            </div>
+          )}
+          {/* 注册按钮 */}
+          <button
+            type="submit"
+            disabled={regBusy || !regUsername.trim() || !regPassword || !regConfirm}
+            className="w-full py-2.5 bg-fluux-brand hover:bg-fluux-brand-hover
+                       text-fluux-text-on-accent font-medium rounded transition-colors
+                       disabled:opacity-50 disabled:cursor-not-allowed
+                       flex items-center justify-center gap-2"
+          >
+            {regBusy ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                {t('login.registering')}
+              </>
+            ) : (
+              <>
+                <UserPlus className="size-4" />
+                {t('login.registerAction')}
+              </>
+            )}
+          </button>
+        </form>
+      ) : (
         <form ref={loginFormRef} onSubmit={e => {
           e.preventDefault()
+          setRegSuccess(false)
           if (platform().shell !== 'mobile') { void submitLogin(); return }
           setReviewAttempt(value => value + 1)
           const revision = formRevision.current
@@ -756,31 +1036,32 @@ export function LoginScreen({ claimConnection }: LoginScreenProps) {
             )}
           </button>
         </form>
+      )}
 
-        {/* Footer */}
-        <div className="text-center text-fluux-muted text-sm mt-6">
-          <p>
-            {t('login.madeBy')}{' '}
-            <a
-              href="https://www.process-one.net"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-fluux-brand hover:underline"
+        {/* 注册入口 / 返回登录 */}
+        <div className="text-center mt-4">
+          {mode === 'register' ? (
+            <button
+              type="button"
+              onClick={() => { setMode('login'); setRegError(null) }}
+              disabled={regBusy}
+              className="inline-flex items-center gap-1.5 text-sm text-fluux-brand hover:underline disabled:opacity-50"
             >
-              ProcessOne
-            </a>
-            {' · '}
-            {t('login.poweredBy')}{' '}
-            <a
-              href="https://xmpp.org"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-fluux-brand hover:underline"
+              <ArrowLeft className="size-4" />
+              {t('login.backToLogin')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={enterRegisterMode}
+              className="inline-flex items-center gap-1.5 text-sm text-fluux-brand hover:underline"
             >
-              XMPP
-            </a>
-          </p>
+              <UserPlus className="size-4" />
+              {t('login.noAccount')}
+            </button>
+          )}
         </div>
+
         </div>
       </div>
     </div>

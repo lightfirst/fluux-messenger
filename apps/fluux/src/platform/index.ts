@@ -30,6 +30,10 @@ export {
  * runs, which is the only signal available synchronously at module scope.
  */
 function detectShell(): PlatformShell {
+  // EasyTier iframe 宿主：页面虽由 Tauri WebView 加载（能看到宿主泄漏进来的
+  // __TAURI_INTERNALS__），但那些 internals 属于宿主页，本页的 Tauri 命令并不可用。
+  // 强制按 web shell 运行（WebSocket XMPP），否则 XMPP 连接完全失败。
+  if (typeof window !== 'undefined' && window.self !== window.top) return 'web'
   if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return 'web'
   // plugin-os injects its compile-time platform synchronously, including on
   // iPads whose user agent reports macOS. Old desktop shells may lack it.

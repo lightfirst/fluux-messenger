@@ -1,0 +1,17 @@
+diff --git a/packages/fluux-sdk/src/core/namespaces.ts b/packages/fluux-sdk/src/core/namespaces.ts
+index 2eebf5fc4..5fc49f316 100644
+--- a/packages/fluux-sdk/src/core/namespaces.ts
++++ b/packages/fluux-sdk/src/core/namespaces.ts
+@@ -143,6 +143,12 @@ export const NS_PINNED_CONVERSATIONS_NOTIFY = 'urn:xmpp:fluux:pinned-conversatio
+ // XEP-0334: Message Processing Hints
+ export const NS_HINTS = 'urn:xmpp:hints'
+ 
++// Custom: EasyTier 组网 IP 信标（Fluux × EasyTier 宿主集成）。
++// `<etip xmlns="urn:fluuxtier:ip:1" ip="10.0.0.2"/>` 随 message 携带发送者的
++// 组网虚拟 IP；无 <body>，不渲染为聊天气泡，也不进档案（no-copy /
++// no-permanent-store hint）。收发两侧的解析见 apps/fluux/src/easytier/。
++export const NS_ETIP = 'urn:fluuxtier:ip:1'
++
+ // XEP-0380: Explicit Message Encryption
+ export const NS_EME = 'urn:xmpp:eme:0'
+ 

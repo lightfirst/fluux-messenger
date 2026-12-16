@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/mt.json b/apps/fluux/src/i18n/locales/mt.json
+index ac5c712d7..dc1d4afc2 100644
+--- a/apps/fluux/src/i18n/locales/mt.json
++++ b/apps/fluux/src/i18n/locales/mt.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Dan iċ-ċertifikat skada jew inħareġ għal isem ieħor, għalhekk ma jistax jiġi fdat.",
+             "failed": "Ma kienx possibbli titlesta din il-pass: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Ikkonnettja mas-server XMPP tiegħek",
++        "title": "FluuxTier",
++        "subtitle": "Ikkonnettja mas-swali ta' chat u ibni n-netwerk tiegħek",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "utent@eżempju.com",
+         "jidInvalid": "Daħħal JID bħal isem@example.com",
+         "passwordLabel": "Password",
+         "serverLabel": "Server (Mhux obbligatorju)",
+-        "serverPlaceholder": "wss://chat.eżempju.com/ws",
++        "serverPlaceholder": "wss://chat.eżempju.com:5443/ws",
+         "serverPlaceholderDesktop": "eżempju.com jew tls://host:port",
+         "serverHint": "Ħalli vojt biex tuża d-dominju mill-JID",
+         "serverHintDesktop": "Ħalli vojt għal detezzjoni awtomatika. Jappoġġja dominju, tls://host:port, tcp://host:port",
+@@ -86,7 +86,33 @@
+                 "changed": "Is-server bagħat ċertifikat differenti minn dak li fdajt għal dan il-kont, għalhekk il-bidu tas-sessjoni twaqqaf. Iċċekkja mal-amministratur tas-server qabel tafda dak il-ġdid."
+             }
+         },
+-        "advancedMode": "Modalità avvanzata"
++        "advancedMode": "Modalità avvanzata",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Daħħal dominju (WebSocket port 5443 awtomatiku) jew indirizz wss:// sħiħ; ir-rotti komuni (/ws, /xmpp, /xmpp-websocket) jiġu ppruvati awtomatikament",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Is-server ma jistax jintlaħaq. Iċċekkja l-indirizz u l-port, ir-regoli tal-firewall/port-forwarding, u li d-dominju jinftiehem sew minn netwerk tiegħek.",
++            "ws-path-not-found": "Is-server jirrispondi, imma t-traċċi WebSocket kollha standard ġew miċħuda (404). Ikkonfigura handler WebSocket fis-server (ejabberd: request_handlers b'/ws: ejabberd_http_ws') u agħti restart lill-ejabberd. Meta tiftaħ l-indirizz fil-browser, għandu jidher il-paġna ta' informazzjoni WebSocket.",
++            "stream-error": "Is-server miċħud il-fluss ta' reġistrazzjoni (ara d-dijanjostika hawn taħt).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Aġġornament disponibbli",
+@@ -137,7 +163,8 @@
+         "monthsAgo": "{{count}} xhur ilu",
+         "yearsAgo": "{{count}} snin ilu",
+         "monthsAgo_one": "{{count}} xahar ilu",
+-        "yearsAgo_one": "{{count}} sena ilu"
++        "yearsAgo_one": "{{count}} sena ilu",
++        "idle": "Mitluf"
+     },
+     "status": {
+         "reconnecting": "Qed jerġa' jikkonnettja...",
+@@ -881,32 +908,41 @@
+         "showLinkImage": "Uri l-immaġni",
+         "emojiSuggestions": "Suġġerimenti ta' emoji",
+         "saveMessage": "Issejvja l-messaġġ",
+-        "removeFromSaved": "Neħħi mill-imsejvin"
++        "removeFromSaved": "Neħħi mill-imsejvin",
++        "keyChangeBanner": {
++            "title": "Iċ-ċavetta tal-kriptaġġ ta' {{name}} inbidlet",
++            "body": "Jidher li dan il-kuntatt biddel iċ-ċavetta tal-kriptaġġ tiegħu. Tista' tivverifika l-marka tas-saba' il-ġdida biex terġa' tistabbilixxi l-fiduċja sħiħa, jew taċċettaha mingħajr ma tivverifika biex tkompli b'fiduċja bażika.",
++            "reVerify": "Erġa' vverifika",
++            "encryptionBlocked": "Il-kriptaġġ huwa sospiż għal din il-konversazzjoni sakemm tissolva l-bidla.",
++            "acceptWithoutVerifying": "Aċċetta mingħajr verifika",
++            "acceptedWithoutVerifying": "Iċ-ċavetta l-ġdida ġiet aċċettata. Il-parti l-oħra mhix ivverifikata",
++            "acceptFailed": "Ma stajtx taċċetta ċ-ċavetta l-ġdida. Erġa' pprova"
++        }
+     },
+     "dates": {
+         "today": "Illum",
+         "yesterday": "Ilbieraħ"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Ħoss tan-notifiki",
+-    "nativeNotificationToneDescription": "Agħżel il-ħoss għan-notifiki fl-isfond. Sieket ma jbiddilx il-ħsejjes fl-app.",
+-    "nativeSoundDescription": "Daqq ħsejjes fl-app u għan-notifiki fl-isfond.",
+-    "notificationTone_default": "Default tas-sistema",
+-    "notificationTone_bell": "Qanpiena",
+-    "notificationTone_chime": "Tisfir",
+-    "notificationTone_pulse": "Polz",
+-    "notificationTone_silent": "Siekt",
+-    "oxNotificationPreview": "Previżjonijiet ta’ messaġġi kriptati",
+-    "oxNotificationPreviewDescription": "Uri l-kontenut tal-messaġġi fin-notifiki. Jista’ jidher fuq l-iskrin imsakkar skont is-settings tal-iOS tiegħek.",
+-    "oxNotificationPreviewFailed": "Ma setgħux jiġu attivati l-previżjonijiet. Iċċekkja li OpenPGP u l-konnessjoni ssejvjata huma disponibbli.",
+-    "oxNotificationPreviewNeedsPassword": "Daħħal il-password tiegħek biex l-estensjoni tan-notifiki tkun tista' ġġib messaġġi kriptati.",
+-    "oxNotificationPreviewKeyUnavailable": "Iċ-ċavetta OpenPGP tiegħek ma tistax tintuża għall-previews. Kun żgur li OpenPGP mhux imsakkar u li ċ-ċavetta għandha subċavetta tal-kriptaġġ li ma skadietx.",
+-    "oxNotificationPreviewServerUnreachable": "Ma setax jintlaħaq is-server tiegħek biex jitwaqqfu l-previews. Iċċekkja l-konnessjoni u erġa' pprova.",
+-    "oxNotificationPreviewPolicyRefused": "Is-server tiegħek ma setax jissodisfa l-livell minimu tal-konnessjoni li għażilt, għalhekk il-previewijiet ma ġewx issettjati. In-notifiki jibqgħu ġenerali.",
+-    "oxNotificationPreviewPolicyUnsupported": "Dan l-apparat ma jistax joffri l-livell minimu ta' konnessjoni tiegħek, għalhekk il-previews ma twaqqfux. In-notifiki jibqgħu ġeneriċi.",
+-    "oxNotificationPreviewCertificateUntrusted": "Iċ-ċertifikat tas-server ġie miċħud, għalhekk il-previews ma twaqqfux. In-notifiki jibqgħu ġeneriċi.",
+-    "oxNotificationPreviewPasswordRefused": "Is-server irrifjuta din il-password.",
+-    "oxNotificationPreviewPasswordSubmit": "Ixgħel il-previżjonijiet",
++        "nativeNotificationTone": "Ħoss tan-notifiki",
++        "nativeNotificationToneDescription": "Agħżel il-ħoss għan-notifiki fl-isfond. Sieket ma jbiddilx il-ħsejjes fl-app.",
++        "nativeSoundDescription": "Daqq ħsejjes fl-app u għan-notifiki fl-isfond.",
++        "notificationTone_default": "Default tas-sistema",
++        "notificationTone_bell": "Qanpiena",
++        "notificationTone_chime": "Tisfir",
++        "notificationTone_pulse": "Polz",
++        "notificationTone_silent": "Siekt",
++        "oxNotificationPreview": "Previżjonijiet ta’ messaġġi kriptati",
++        "oxNotificationPreviewDescription": "Uri l-kontenut tal-messaġġi fin-notifiki. Jista’ jidher fuq l-iskrin imsakkar skont is-settings tal-iOS tiegħek.",
++        "oxNotificationPreviewFailed": "Ma setgħux jiġu attivati l-previżjonijiet. Iċċekkja li OpenPGP u l-konnessjoni ssejvjata huma disponibbli.",
++        "oxNotificationPreviewNeedsPassword": "Daħħal il-password tiegħek biex l-estensjoni tan-notifiki tkun tista' ġġib messaġġi kriptati.",
++        "oxNotificationPreviewKeyUnavailable": "Iċ-ċavetta OpenPGP tiegħek ma tistax tintuża għall-previews. Kun żgur li OpenPGP mhux imsakkar u li ċ-ċavetta għandha subċavetta tal-kriptaġġ li ma skadietx.",
++        "oxNotificationPreviewServerUnreachable": "Ma setax jintlaħaq is-server tiegħek biex jitwaqqfu l-previews. Iċċekkja l-konnessjoni u erġa' pprova.",
++        "oxNotificationPreviewPolicyRefused": "Is-server tiegħek ma setax jissodisfa l-livell minimu tal-konnessjoni li għażilt, għalhekk il-previewijiet ma ġewx issettjati. In-notifiki jibqgħu ġenerali.",
++        "oxNotificationPreviewPolicyUnsupported": "Dan l-apparat ma jistax joffri l-livell minimu ta' konnessjoni tiegħek, għalhekk il-previews ma twaqqfux. In-notifiki jibqgħu ġeneriċi.",
++        "oxNotificationPreviewCertificateUntrusted": "Iċ-ċertifikat tas-server ġie miċħud, għalhekk il-previews ma twaqqfux. In-notifiki jibqgħu ġeneriċi.",
++        "oxNotificationPreviewPasswordRefused": "Is-server irrifjuta din il-password.",
++        "oxNotificationPreviewPasswordSubmit": "Ixgħel il-previżjonijiet",
+         "title": "Issettjar",
+         "categories": {
+             "profile": "Profil",
+@@ -920,7 +956,8 @@
+             "encryption": "Kriptaġġ",
+             "privacy": "Privatezza",
+             "mcp": "Integrazzjoni ta' Claude",
+-            "advanced": "Avvanzat"
++            "advanced": "Avvanzat",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Il-profil tiegħek, il-kont u l-apparati konnessi.",
+@@ -934,7 +971,8 @@
+             "storage": "Midja maħżuna fil-cache ta' dan l-apparat u l-ispazju li tuża.",
+             "updates": "Żomm lil Fluux aġġornat.",
+             "mcp": "Settings għall-pont lokali ta' Claude.",
+-            "advanced": "Għodod għall-iżviluppaturi u dijanjostika."
++            "advanced": "Għodod għall-iżviluppaturi u dijanjostika.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Ġenerali",
+@@ -1347,7 +1385,8 @@
+             "unlockPassphraseMismatch": "Il-passphrase ma jaqblux",
+             "unlockPassphraseTooShort": "Il-passphrase għandu jkollu mill-inqas 8 karattri",
+             "lockedBannerBody": "Iċ-ċavetta tal-kriptaġġ tiegħek hija msakkar. Daħħal il-passphrase biex tattiva l-kriptaġġ għal din is-sessjoni.",
+-            "rotateNotSupportedWeb": "Ir-rotazzjoni taċ-ċavetta mhix disponibbli fuq il-web. Uża l-applikazzjoni tal-desktop."
++            "rotateNotSupportedWeb": "Ir-rotazzjoni taċ-ċavetta mhix disponibbli fuq il-web. Uża l-applikazzjoni tal-desktop.",
++            "experimental": "Sperimentali"
+         },
+         "mediaAutoDownload": "Tniżżil awtomatiku tal-midja",
+         "mediaAutoDownloadDescription": "Agħżel meta l-immagini, il-vidjows u l-fajls jitgħabbew awtomatikament.",
+@@ -1416,6 +1455,18 @@
+             "descriptionWindows": "Meta attivat, it-tnaqqis jew l-għeluq jaħbi lil Fluux fit-trej tas-sistema.",
+             "descriptionLinux": "Meta attivat, l-għeluq jaħbi lil Fluux fit-trej tas-sistema jekk ikun appoġġjat. It-tnaqqis iżomm l-imġiba normali tad-desktop.",
+             "unavailableLinux": "M'hemmx trej tas-sistema kompatibbli disponibbli. L-għeluq ta’ Fluux jagħlaq l-applikazzjoni."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1851,7 +1902,11 @@
+         "allow_subscription": "Ippermetti lill-utenti jabbonaw għall-messaġġi tal-kamra mingħajr ma jkunu preżenti. L-abbonati jirċievu messaġġi mingħajr ma jidħlu fil-kamra, utli għal klijenti mobbli jew notifiki.",
+         "muc#roomconfig_voicerequestmininterval": "Ħin minimu ta' stennija (f'sekondi) bejn talbiet ta' vuċi mill-istess viżitatur.",
+         "enable_hats": "Attiva l-wiri ta' badges ħdejn l-ismijiet tal-parteċipanti, li juru rwoli jew affiljazzjonijiet speċjali.",
+-        "mam": "Attiva l-arkivju tal-messaġġi (MAM) biex il-klijenti jkunu jistgħu jiġbru messaġġi ta' qabel meta jingħaqdu jew jerġgħu jikkonnettjaw. Din hija l-istorja li l-parteċipanti jaraw fl-app taċ-chat tagħhom."
++        "mam": "Attiva l-arkivju tal-messaġġi (MAM) biex il-klijenti jkunu jistgħu jiġbru messaġġi ta' qabel meta jingħaqdu jew jerġgħu jikkonnettjaw. Din hija l-istorja li l-parteċipanti jaraw fl-app taċ-chat tagħhom.",
++        "allow_visitor_status": "Ippermetti lill-viżitaturi jinkludu messaġġ ta' status mal-preżenza tagħhom.",
++        "allow_visitor_nickchange": "Ippermetti lill-viżitaturi jibdlu l-laqam tagħhom fil-kamra.",
++        "allow_voice_requests": "Ippermetti lill-viżitaturi f'kamra moderata jitolbu permess biex jitkellmu.",
++        "voice_request_min_interval": "Ħin minimu ta' stennija (f'sekondi) bejn talbiet ta' vuċi mill-istess viżitatur."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux diġà miftuħ f'tab ieħor",

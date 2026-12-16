@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/lt.json b/apps/fluux/src/i18n/locales/lt.json
+index 5841ba4d2..1026da46e 100644
+--- a/apps/fluux/src/i18n/locales/lt.json
++++ b/apps/fluux/src/i18n/locales/lt.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Šio sertifikato galiojimas baigėsi arba jis išduotas kitam vardui, todėl juo negalima pasitikėti.",
+             "failed": "Šio veiksmo atlikti nepavyko: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Prisijunkite prie savo XMPP serverio",
++        "title": "FluuxTier",
++        "subtitle": "Prisijunkite prie pokalbių kambarių ir sukurkite savo tinklą",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "vartotojas@pavyzdys.lt",
+         "jidInvalid": "Įveskite JID formatu vardas@example.com",
+         "passwordLabel": "Slaptažodis",
+         "serverLabel": "Serveris (neprivaloma)",
+-        "serverPlaceholder": "wss://chat.pavyzdys.lt/ws",
++        "serverPlaceholder": "wss://chat.pavyzdys.lt:5443/ws",
+         "serverPlaceholderDesktop": "pavyzdys.lt arba tls://hostas:portas",
+         "serverHint": "Palikite tuščią, kad naudotumėte domeną iš JID",
+         "serverHintDesktop": "Palikite tuščią automatiniam aptikimui. Palaiko domeną, tls://hostas:portas, tcp://hostas:portas",
+@@ -86,7 +86,33 @@
+                 "changed": "Serveris atsiuntė kitą sertifikatą nei tas, kuriuo pasitikėjote šiai paskyrai, todėl prisijungimas sustabdytas. Prieš pasitikėdami nauju, pasitarkite su serverio administratoriumi."
+             }
+         },
+-        "advancedMode": "Išplėstinis režimas"
++        "advancedMode": "Išplėstinis režimas",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Įveskite domeną (WebSocket numatytasis prievadas 5443) arba pilną wss:// adresą; įprasti keliai (/ws, /xmpp, /xmpp-websocket) bandomi automatiškai",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "Nepavyksta pasiekti serverio. Patikrinkite adresą ir prievadą, ugniasienės/prievadų persiuntimo taisykles ir tai, ar domenas iš jūsų tinklo sprendžiamas teisingai.",
++            "ws-path-not-found": "Serveris atsako, bet visi standartiniai WebSocket keliai buvo atmesti (404). Sukonfigūruokite WebSocket apdorojimo priemonę serveryje (ejabberd: request_handlers su /ws: ejabberd_http_ws) ir paleiskite ejabberd iš naujo. Atidarius adresą naršyklėje turėtų pasirodyti WebSocket informacijos puslapis.",
++            "stream-error": "Serveris atmetė registracijos srautą (žr. diagnostiką žemiau).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Yra atnaujinimas",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Keisti būseną",
+         "localTime": "Kontakto vietinis laikas",
+         "monthsAgo": "prieš {{count}} mėn",
+-        "yearsAgo": "prieš {{count}} m"
++        "yearsAgo": "prieš {{count}} m",
++        "idle": "Neaktyvus"
+     },
+     "status": {
+         "reconnecting": "Jungiamasi iš naujo...",
+@@ -877,32 +904,41 @@
+         "showLinkImage": "Rodyti nuotrauką",
+         "emojiSuggestions": "Emoji pasiūlymai",
+         "saveMessage": "Išsaugoti žinutę",
+-        "removeFromSaved": "Pašalinti iš išsaugotų"
++        "removeFromSaved": "Pašalinti iš išsaugotų",
++        "keyChangeBanner": {
++            "title": "{{name}} šifravimo raktas pasikeitė",
++            "body": "Atrodo, kad šis kontaktas pakeitė savo šifravimo raktą. Galite patvirtinti naują pirštų atspaudą, kad atkurtumėte visišką pasitikėjimą, arba priimti jį nepatvirtinus, kad tęstumėte su pagrindiniu pasitikėjimu.",
++            "reVerify": "Patvirtinti iš naujo",
++            "encryptionBlocked": "Šifravimas pristabdytas šiam pokalbiui, kol neišspręsite pakeitimo.",
++            "acceptWithoutVerifying": "Priimti nepatvirtinus",
++            "acceptedWithoutVerifying": "Naujas raktas priimtas. Kontaktas nepatvirtintas",
++            "acceptFailed": "Nepavyko priimti naujo rakto. Bandykite dar kartą"
++        }
+     },
+     "dates": {
+         "today": "Šiandien",
+         "yesterday": "Vakar"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Pranešimų garsas",
+-    "nativeNotificationToneDescription": "Pasirinkite foninių pranešimų garsą. Tylu išsaugo programėlės garsus.",
+-    "nativeSoundDescription": "Leisti garsus programėlėje ir foniniams pranešimams.",
+-    "notificationTone_default": "Sistemos numatytasis",
+-    "notificationTone_bell": "Varpelis",
+-    "notificationTone_chime": "Varpelių melodija",
+-    "notificationTone_pulse": "Pulsas",
+-    "notificationTone_silent": "Tylu",
+-    "oxNotificationPreview": "Šifruotų žinučių peržiūros",
+-    "oxNotificationPreviewDescription": "Rodyti žinučių turinį pranešimuose. Priklausomai nuo „iOS“ nustatymų, jis gali būti matomas ir užrakinimo ekrane.",
+-    "oxNotificationPreviewFailed": "Nepavyko įjungti peržiūrų. Patikrinkite, ar pasiekiami OpenPGP ir išsaugotas ryšys.",
+-    "oxNotificationPreviewNeedsPassword": "Įveskite slaptažodį, kad pranešimų plėtinys galėtų gauti šifruotas žinutes.",
+-    "oxNotificationPreviewKeyUnavailable": "Jūsų OpenPGP rakto negalima naudoti peržiūroms. Įsitikinkite, kad OpenPGP atrakintas ir rakte yra nepasibaigusio galiojimo šifravimo poraktis.",
+-    "oxNotificationPreviewServerUnreachable": "Nepavyko susisiekti su serveriu peržiūroms nustatyti. Patikrinkite ryšį ir bandykite dar kartą.",
+-    "oxNotificationPreviewPolicyRefused": "Jūsų serveris negalėjo užtikrinti nustatyto mažiausio ryšio lygio, todėl peržiūros nebuvo nustatytos. Pranešimai lieka bendri.",
+-    "oxNotificationPreviewPolicyUnsupported": "Šis įrenginys negali pasiūlyti jūsų nustatyto mažiausio ryšio lygio, todėl peržiūros nebuvo nustatytos. Pranešimai lieka bendri.",
+-    "oxNotificationPreviewCertificateUntrusted": "Serverio sertifikatas buvo atmestas, todėl peržiūros nebuvo nustatytos. Pranešimai lieka bendri.",
+-    "oxNotificationPreviewPasswordRefused": "Serveris atmetė šį slaptažodį.",
+-    "oxNotificationPreviewPasswordSubmit": "Įjungti peržiūras",
++        "nativeNotificationTone": "Pranešimų garsas",
++        "nativeNotificationToneDescription": "Pasirinkite foninių pranešimų garsą. Tylu išsaugo programėlės garsus.",
++        "nativeSoundDescription": "Leisti garsus programėlėje ir foniniams pranešimams.",
++        "notificationTone_default": "Sistemos numatytasis",
++        "notificationTone_bell": "Varpelis",
++        "notificationTone_chime": "Varpelių melodija",
++        "notificationTone_pulse": "Pulsas",
++        "notificationTone_silent": "Tylu",
++        "oxNotificationPreview": "Šifruotų žinučių peržiūros",
++        "oxNotificationPreviewDescription": "Rodyti žinučių turinį pranešimuose. Priklausomai nuo „iOS“ nustatymų, jis gali būti matomas ir užrakinimo ekrane.",
++        "oxNotificationPreviewFailed": "Nepavyko įjungti peržiūrų. Patikrinkite, ar pasiekiami OpenPGP ir išsaugotas ryšys.",
++        "oxNotificationPreviewNeedsPassword": "Įveskite slaptažodį, kad pranešimų plėtinys galėtų gauti šifruotas žinutes.",
++        "oxNotificationPreviewKeyUnavailable": "Jūsų OpenPGP rakto negalima naudoti peržiūroms. Įsitikinkite, kad OpenPGP atrakintas ir rakte yra nepasibaigusio galiojimo šifravimo poraktis.",
++        "oxNotificationPreviewServerUnreachable": "Nepavyko susisiekti su serveriu peržiūroms nustatyti. Patikrinkite ryšį ir bandykite dar kartą.",
++        "oxNotificationPreviewPolicyRefused": "Jūsų serveris negalėjo užtikrinti nustatyto mažiausio ryšio lygio, todėl peržiūros nebuvo nustatytos. Pranešimai lieka bendri.",
++        "oxNotificationPreviewPolicyUnsupported": "Šis įrenginys negali pasiūlyti jūsų nustatyto mažiausio ryšio lygio, todėl peržiūros nebuvo nustatytos. Pranešimai lieka bendri.",
++        "oxNotificationPreviewCertificateUntrusted": "Serverio sertifikatas buvo atmestas, todėl peržiūros nebuvo nustatytos. Pranešimai lieka bendri.",
++        "oxNotificationPreviewPasswordRefused": "Serveris atmetė šį slaptažodį.",
++        "oxNotificationPreviewPasswordSubmit": "Įjungti peržiūras",
+         "title": "Nustatymai",
+         "categories": {
+             "profile": "Profilis",
+@@ -916,7 +952,8 @@
+             "encryption": "Šifravimas",
+             "privacy": "Privatumas",
+             "mcp": "Claude integracija",
+-            "advanced": "Išplėstiniai"
++            "advanced": "Išplėstiniai",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Jūsų profilis, paskyra ir prijungti įrenginiai.",
+@@ -930,7 +967,8 @@
+             "storage": "Šio įrenginio podėlyje saugoma medija ir jos užimama vieta.",
+             "updates": "Atnaujinkite Fluux.",
+             "mcp": "Vietinio Claude tilto nustatymai.",
+-            "advanced": "Kūrėjo įrankiai ir diagnostika."
++            "advanced": "Kūrėjo įrankiai ir diagnostika.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Bendra",
+@@ -1343,7 +1381,8 @@
+             "unlockPassphraseMismatch": "Slaptažodžiai nesutampa",
+             "unlockPassphraseTooShort": "Slaptažodį turi sudaryti ne mažiau kaip 8 simboliai",
+             "lockedBannerBody": "Šifravimo raktas užrakintas. Įveskite slaptažodį, kad įjungtumėte šifravimą šiai sesijai.",
+-            "rotateNotSupportedWeb": "Rakto rotacija internete negalima. Naudokite darbalaukio programą."
++            "rotateNotSupportedWeb": "Rakto rotacija internete negalima. Naudokite darbalaukio programą.",
++            "experimental": "Eksperimentinis"
+         },
+         "mediaAutoDownload": "Automatinis medijos atsisiuntimas",
+         "mediaAutoDownloadDescription": "Pasirinkite, kada nuotraukos, vaizdo įrašai ir failai įkeliami automatiškai.",
+@@ -1412,6 +1451,18 @@
+             "descriptionWindows": "Kai įjungta, sumažinus arba uždarius Fluux jis paslepiamas sistemos dėkle.",
+             "descriptionLinux": "Kai įjungta, uždarius Fluux jis paslepiamas sistemos dėkle, jei tai palaikoma. Sumažinimas išlaiko įprastą darbalaukio veikimą.",
+             "unavailableLinux": "Suderinamas sistemos dėklas nepasiekiamas. Uždarius Fluux programa bus baigta."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1847,7 +1898,11 @@
+         "allow_subscription": "Leisti naudotojams prenumeruoti kambario žinutes nesant kambaryje. Prenumeratoriai gauna žinutes neprisijungdami prie kambario, naudinga mobiliems klientams ar pranešimams.",
+         "muc#roomconfig_voicerequestmininterval": "Minimalus laukimo laikas (sekundėmis) tarp to paties lankytojo balso užklausų.",
+         "enable_hats": "Įjungti ženklelių rodymą šalia dalyvių vardų, rodančių specialius vaidmenis ar priklausomybes.",
+-        "mam": "Įjungti žinučių archyvą (MAM), kad klientai galėtų gauti ankstesnes žinutes prisijungiant ar vėl prisijungiant. Tai istorija, kurią dalyviai mato savo pokalbių programėlėje."
++        "mam": "Įjungti žinučių archyvą (MAM), kad klientai galėtų gauti ankstesnes žinutes prisijungiant ar vėl prisijungiant. Tai istorija, kurią dalyviai mato savo pokalbių programėlėje.",
++        "allow_visitor_status": "Leisti lankytojams įtraukti būsenos žinutę į savo buvimą.",
++        "allow_visitor_nickchange": "Leisti lankytojams keisti slapyvardį kambaryje.",
++        "allow_voice_requests": "Leisti lankytojams moderuojamame kambaryje prašyti leidimo kalbėti.",
++        "voice_request_min_interval": "Minimalus laukimo laikas (sekundėmis) tarp to paties lankytojo balso užklausų."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "Fluux jau atidarytas kitame skirtuke",

@@ -16,7 +16,7 @@ export function AboutModal({ onClose }: AboutModalProps) {
   const [copied, setCopied] = useState(false)
 
   const copyVersionInfo = async () => {
-    const info = `Fluux Messenger ${version}\nCommit: ${__GIT_COMMIT__}`
+    const info = `FluuxTier ${version}\nCommit: ${__GIT_COMMIT__}`
     try {
       await navigator.clipboard.writeText(info)
       setCopied(true)
@@ -31,10 +31,10 @@ export function AboutModal({ onClose }: AboutModalProps) {
       <div className="p-6 text-center">
         <img
           src="/logo.png"
-          alt="Fluux Messenger"
+          alt="FluuxTier"
           className="size-16 mx-auto mb-4"
         />
-        <h3 className="text-xl font-bold text-fluux-text mb-1">Fluux Messenger</h3>
+        <h3 className="text-xl font-bold text-fluux-text mb-1">FluuxTier</h3>
         <p className="text-fluux-muted text-sm mb-1">
           {t('about.version', { version })}
         </p>

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Fluux Messenger Dev GUI Test",
+  "productName": "FluuxTier Dev GUI Test",
   "identifier": "net.processone.fluux.dev.gui-test",
   "build": {
     "features": ["production-tls", "windows-gui-test"]

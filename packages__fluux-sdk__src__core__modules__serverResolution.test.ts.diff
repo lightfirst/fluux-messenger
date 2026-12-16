@@ -1,0 +1,118 @@
+diff --git a/packages/fluux-sdk/src/core/modules/serverResolution.test.ts b/packages/fluux-sdk/src/core/modules/serverResolution.test.ts
+index c8ee00cca..310377115 100644
+--- a/packages/fluux-sdk/src/core/modules/serverResolution.test.ts
++++ b/packages/fluux-sdk/src/core/modules/serverResolution.test.ts
+@@ -6,6 +6,7 @@ import {
+   FAST_XEP0156_DISCOVERY_TIMEOUT_MS,
+   resolveWebSocketUrl,
+   defaultWebSocketUrl,
++  guessWebSocketUrls,
+   reportDiscoveryFallback,
+ } from './serverResolution'
+ 
+@@ -51,7 +52,7 @@ describe('serverResolution', () => {
+     const logger = { addEvent: vi.fn() }
+     const failure = reportDiscoveryFallback('example.com', {
+       endpoints: {}, attempts: [{ url: 'https://example.com/.well-known/host-meta', outcome }],
+-    }, 'wss://example.com/ws', 'guess', logger)
++    }, 'wss://example.com:5443/ws', 'guess', logger)
+     expect(logger.addEvent).toHaveBeenCalledWith(expect.stringContaining(text), 'connection')
+     expect(failure === null).toBe(outcome === 'no-websocket')
+   })
+@@ -64,7 +65,7 @@ describe('serverResolution', () => {
+     const logger = { addEvent: vi.fn() }
+     await resolveWebSocketUrl('example.com', 'example.com', logger)
+     expect(logger.addEvent).toHaveBeenCalledWith(expect.stringContaining(
+-      'request timed out. Falling back to guessed WebSocket URL wss://example.com/ws'
++      'request timed out. Falling back to guessed WebSocket URL wss://example.com:5443/ws'
+     ), 'connection')
+   })
+ 
+@@ -94,7 +95,7 @@ describe('serverResolution', () => {
+     })
+ 
+     it('should return true for wss:// URLs', () => {
+-      expect(shouldSkipDiscovery('wss://example.com/ws')).toBe(true)
++      expect(shouldSkipDiscovery('wss://example.com:5443/ws')).toBe(true)
+     })
+ 
+     it('should return false for plain domain names', () => {
+@@ -111,12 +112,16 @@ describe('serverResolution', () => {
+       expect(getWebSocketUrl('wss://chat.example.com/ws', 'example.com')).toBe('wss://chat.example.com/ws')
+     })
+ 
+-    it('should construct wss URL from server domain', () => {
+-      expect(getWebSocketUrl('chat.example.com', 'example.com')).toBe('wss://chat.example.com/ws')
++    it('should construct wss URL from server domain with default port 5443 (ejabberd)', () => {
++      expect(getWebSocketUrl('chat.example.com', 'example.com')).toBe('wss://chat.example.com:5443/ws')
++    })
++
++    it('should keep an explicit port and only add the /ws path', () => {
++      expect(getWebSocketUrl('chat.example.com:5280', 'example.com')).toBe('wss://chat.example.com:5280/ws')
+     })
+ 
+     it('should fall back to JID domain when server is empty', () => {
+-      expect(getWebSocketUrl('', 'example.com')).toBe('wss://example.com/ws')
++      expect(getWebSocketUrl('', 'example.com')).toBe('wss://example.com:5443/ws')
+     })
+   })
+ 
+@@ -133,14 +138,14 @@ describe('serverResolution', () => {
+       mockDiscover.mockResolvedValue(null)
+ 
+       const result = await resolveWebSocketUrl('example.com', 'example.com')
+-      expect(result).toBe('wss://example.com/ws')
++      expect(result).toBe('wss://example.com:5443/ws')
+     })
+ 
+     it('should fall back to default URL when discovery throws', async () => {
+       mockDiscover.mockRejectedValue(new Error('Network error'))
+ 
+       const result = await resolveWebSocketUrl('example.com', 'example.com')
+-      expect(result).toBe('wss://example.com/ws')
++      expect(result).toBe('wss://example.com:5443/ws')
+     })
+ 
+     it('should use server param as discovery domain when available', async () => {
+@@ -154,7 +159,7 @@ describe('serverResolution', () => {
+       mockDiscover.mockResolvedValue(null)
+ 
+       const result = await resolveWebSocketUrl('', 'example.com')
+-      expect(result).toBe('wss://example.com/ws')
++      expect(result).toBe('wss://example.com:5443/ws')
+       expect(mockDiscover).toHaveBeenCalledWith('example.com', 5000, expect.any(Function))
+     })
+ 
+@@ -259,19 +264,28 @@ describe('serverResolution', () => {
+         'chat.example.com'
+       )
+ 
+-      expect(result).toBe('wss://example.com/ws')
++      expect(result).toBe('wss://example.com:5443/ws')
+     })
+ 
+     it('synthesises the default URL when nothing else applies', async () => {
+       mockDiscover.mockResolvedValue(null)
+ 
+-      expect(await resolveWebSocketUrl('example.com', 'example.com')).toBe('wss://example.com/ws')
++      expect(await resolveWebSocketUrl('example.com', 'example.com')).toBe('wss://example.com:5443/ws')
+     })
+   })
+ 
+   describe('defaultWebSocketUrl', () => {
+-    it('is the URL synthesised for a domain that advertises nothing', () => {
+-      expect(defaultWebSocketUrl('example.com')).toBe('wss://example.com/ws')
++    it('is the URL synthesised for a domain that advertises nothing (ejabberd 默认 5443)', () => {
++      expect(defaultWebSocketUrl('example.com')).toBe('wss://example.com:5443/ws')
++      expect(defaultWebSocketUrl('example.com:5280')).toBe('wss://example.com:5280/ws')
+     })
++
++  describe('guessWebSocketUrls', () => {
++    it('is a compatibility alias of defaultWebSocketUrl (same 5443 rule)', () => {
++      expect(guessWebSocketUrls('supernode.kozow.com')).toBe('wss://supernode.kozow.com:5443/ws')
++      expect(guessWebSocketUrls('host:5280')).toBe('wss://host:5280/ws')
++      expect(guessWebSocketUrls('example.com')).toBe(defaultWebSocketUrl('example.com'))
++    })
++  })
+   })
+ })

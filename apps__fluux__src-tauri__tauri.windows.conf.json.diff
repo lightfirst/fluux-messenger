@@ -1,0 +1,13 @@
+diff --git a/apps/fluux/src-tauri/tauri.windows.conf.json b/apps/fluux/src-tauri/tauri.windows.conf.json
+index 8d4290b4c..d13bad3f8 100644
+--- a/apps/fluux/src-tauri/tauri.windows.conf.json
++++ b/apps/fluux/src-tauri/tauri.windows.conf.json
+@@ -3,7 +3,7 @@
+   "app": {
+     "windows": [
+       {
+-        "title": "Fluux Messenger",
++        "title": "FluuxTier",
+         "width": 1000,
+         "height": 700,
+         "minWidth": 360,

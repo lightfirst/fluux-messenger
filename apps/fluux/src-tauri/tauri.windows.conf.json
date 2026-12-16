@@ -3,7 +3,7 @@
   "app": {
     "windows": [
       {
-        "title": "Fluux Messenger",
+        "title": "FluuxTier",
         "width": 1000,
         "height": 700,
         "minWidth": 360,

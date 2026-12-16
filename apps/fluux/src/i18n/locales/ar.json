@@ -46,14 +46,14 @@
             "notReviewable": "هذه الشهادة منتهية الصلاحية أو صادرة لاسم آخر، لذا لا يمكن الوثوق بها.",
             "failed": "تعذر إكمال هذه الخطوة: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "اتصل بخادم XMPP الخاص بك",
+        "title": "FluuxTier",
+        "subtitle": "الاتصال بغرف الدردشة وبناء شبكتك",
         "jidLabel": "JID (معرّف Jabber)",
         "jidPlaceholder": "user@example.com",
         "jidInvalid": "أدخل معرّف JID بالصيغة name@example.com",
         "passwordLabel": "كلمة المرور",
         "serverLabel": "الخادم (اختياري)",
-        "serverPlaceholder": "wss://chat.example.com/ws",
+        "serverPlaceholder": "wss://chat.example.com:5443/ws",
         "serverPlaceholderDesktop": "example.com أو tls://host:port",
         "serverHint": "اتركه فارغًا لاستخدام النطاق من JID",
         "serverHintDesktop": "اتركه فارغًا للكشف التلقائي. يدعم النطاق، tls://host:port، tcp://host:port",
@@ -86,7 +86,33 @@
                 "changed": "أرسل الخادم شهادة مختلفة عن التي وثقت بها لهذا الحساب، لذا توقف تسجيل الدخول. تحقق مع مسؤول الخادم قبل الوثوق بالشهادة الجديدة."
             }
         },
-        "advancedMode": "الوضع المتقدم"
+        "advancedMode": "الوضع المتقدم",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "أدخل نطاقًا (WebSocket المنفذ 5443 افتراضيًا) أو عنوان wss:// كاملًا؛ يتم تجربة المسارات الشائعة (/ws و/xmpp و/xmpp-websocket) تلقائيًا",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "لا يمكن الوصول إلى الخادم. تحقق من العنوان والمنفذ وقواعد جدار الحماية/إعادة توجيه المنافذ ومن أن النطاق يُحل بشكل صحيح من شبكتك.",
+            "ws-path-not-found": "الخادم يستجيب، لكن جميع مسارات WebSocket القياسية تم رفضها (404). قم بإعداد معالج WebSocket على الخادم (ejabberd: request_handlers مع /ws: ejabberd_http_ws) وأعد تشغيل ejabberd. عند فتح العنوان في المتصفح يجب أن تظهر صفحة معلومات WebSocket.",
+            "stream-error": "رفض الخادم تدفق التسجيل (انظر التشخيص أدناه).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "تحديث متوفر",
@@ -138,7 +164,8 @@
         "changeStatus": "تغيير الحالة",
         "localTime": "التوقيت المحلي لجهة الاتصال",
         "monthsAgo": "منذ {{count}} ش",
-        "yearsAgo": "منذ {{count}} سنة"
+        "yearsAgo": "منذ {{count}} سنة",
+        "idle": "خامل"
     },
     "status": {
         "reconnecting": "جارٍ إعادة الاتصال...",
@@ -884,32 +911,41 @@
         "showLinkImage": "عرض الصورة",
         "emojiSuggestions": "اقتراحات الرموز التعبيرية",
         "saveMessage": "حفظ الرسالة",
-        "removeFromSaved": "إزالة من المحفوظات"
+        "removeFromSaved": "إزالة من المحفوظات",
+        "keyChangeBanner": {
+            "title": "تغيّر مفتاح التشفير الخاص بـ {{name}}",
+            "body": "يبدو أن جهة الاتصال هذه قد قامت بتدوير مفتاح التشفير الخاص بها. يمكنك التحقق من البصمة الجديدة لاستعادة الثقة الكاملة، أو قبولها دون التحقق للاستمرار بثقة أساسية.",
+            "reVerify": "إعادة التحقق",
+            "encryptionBlocked": "التشفير متوقف مؤقتًا لهذه المحادثة حتى تقوم بحل التغيير.",
+            "acceptWithoutVerifying": "قبول بدون تحقق",
+            "acceptedWithoutVerifying": "تم قبول المفتاح الجديد. الطرف الآخر غير موثّق",
+            "acceptFailed": "تعذّر قبول المفتاح الجديد. حاول مرة أخرى"
+        }
     },
     "dates": {
         "today": "اليوم",
         "yesterday": "أمس"
     },
     "settings": {
-    "nativeNotificationTone": "نغمة الإشعارات",
-    "nativeNotificationToneDescription": "اختر صوت الإشعارات في الخلفية. يحافظ الوضع الصامت على الأصوات داخل التطبيق.",
-    "nativeSoundDescription": "تشغيل الأصوات داخل التطبيق وللإشعارات في الخلفية.",
-    "notificationTone_default": "الافتراضي للنظام",
-    "notificationTone_bell": "جرس",
-    "notificationTone_chime": "رنين",
-    "notificationTone_pulse": "نبض",
-    "notificationTone_silent": "صامت",
-    "oxNotificationPreview": "معاينة الرسائل المشفّرة",
-    "oxNotificationPreviewDescription": "عرض محتوى الرسائل في الإشعارات. قد يظهر على شاشة القفل بحسب إعدادات iOS.",
-    "oxNotificationPreviewFailed": "تعذّر تفعيل المعاينات. تحقق من توفر OpenPGP والاتصال المحفوظ.",
-    "oxNotificationPreviewNeedsPassword": "أدخل كلمة المرور حتى تتمكن إضافة الإشعارات من جلب الرسائل المشفرة.",
-    "oxNotificationPreviewKeyUnavailable": "لا يمكن استخدام مفتاح OpenPGP الخاص بك للمعاينات. تأكد من أن OpenPGP غير مقفل وأن مفتاحك يحتوي على مفتاح تشفير فرعي غير منتهي الصلاحية.",
-    "oxNotificationPreviewServerUnreachable": "تعذر الوصول إلى خادمك لإعداد المعاينات. تحقق من اتصالك وحاول مرة أخرى.",
-    "oxNotificationPreviewPolicyRefused": "لم يتمكن خادمك من تلبية الحد الأدنى لمستوى الاتصال الذي حددته، لذلك لم يتم إعداد المعاينات. ستبقى الإشعارات عامة.",
-    "oxNotificationPreviewPolicyUnsupported": "لا يمكن لهذا الجهاز تقديم الحد الأدنى لمستوى الاتصال الذي حددته، لذا لم يتم إعداد المعاينات. تبقى الإشعارات عامة.",
-    "oxNotificationPreviewCertificateUntrusted": "تم رفض شهادة الخادم، لذا لم يتم إعداد المعاينات. تبقى الإشعارات عامة.",
-    "oxNotificationPreviewPasswordRefused": "رفض الخادم كلمة المرور هذه.",
-    "oxNotificationPreviewPasswordSubmit": "تفعيل المعاينات",
+        "nativeNotificationTone": "نغمة الإشعارات",
+        "nativeNotificationToneDescription": "اختر صوت الإشعارات في الخلفية. يحافظ الوضع الصامت على الأصوات داخل التطبيق.",
+        "nativeSoundDescription": "تشغيل الأصوات داخل التطبيق وللإشعارات في الخلفية.",
+        "notificationTone_default": "الافتراضي للنظام",
+        "notificationTone_bell": "جرس",
+        "notificationTone_chime": "رنين",
+        "notificationTone_pulse": "نبض",
+        "notificationTone_silent": "صامت",
+        "oxNotificationPreview": "معاينة الرسائل المشفّرة",
+        "oxNotificationPreviewDescription": "عرض محتوى الرسائل في الإشعارات. قد يظهر على شاشة القفل بحسب إعدادات iOS.",
+        "oxNotificationPreviewFailed": "تعذّر تفعيل المعاينات. تحقق من توفر OpenPGP والاتصال المحفوظ.",
+        "oxNotificationPreviewNeedsPassword": "أدخل كلمة المرور حتى تتمكن إضافة الإشعارات من جلب الرسائل المشفرة.",
+        "oxNotificationPreviewKeyUnavailable": "لا يمكن استخدام مفتاح OpenPGP الخاص بك للمعاينات. تأكد من أن OpenPGP غير مقفل وأن مفتاحك يحتوي على مفتاح تشفير فرعي غير منتهي الصلاحية.",
+        "oxNotificationPreviewServerUnreachable": "تعذر الوصول إلى خادمك لإعداد المعاينات. تحقق من اتصالك وحاول مرة أخرى.",
+        "oxNotificationPreviewPolicyRefused": "لم يتمكن خادمك من تلبية الحد الأدنى لمستوى الاتصال الذي حددته، لذلك لم يتم إعداد المعاينات. ستبقى الإشعارات عامة.",
+        "oxNotificationPreviewPolicyUnsupported": "لا يمكن لهذا الجهاز تقديم الحد الأدنى لمستوى الاتصال الذي حددته، لذا لم يتم إعداد المعاينات. تبقى الإشعارات عامة.",
+        "oxNotificationPreviewCertificateUntrusted": "تم رفض شهادة الخادم، لذا لم يتم إعداد المعاينات. تبقى الإشعارات عامة.",
+        "oxNotificationPreviewPasswordRefused": "رفض الخادم كلمة المرور هذه.",
+        "oxNotificationPreviewPasswordSubmit": "تفعيل المعاينات",
         "title": "الإعدادات",
         "categories": {
             "profile": "الملف الشخصي",
@@ -923,7 +959,8 @@
             "encryption": "التشفير",
             "privacy": "الخصوصية",
             "mcp": "تكامل Claude",
-            "advanced": "متقدم"
+            "advanced": "متقدم",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "ملفك الشخصي وحسابك والأجهزة المتصلة.",
@@ -937,7 +974,8 @@
             "storage": "الوسائط المخزنة مؤقتًا على هذا الجهاز والمساحة التي تشغلها.",
             "updates": "حافظ على تحديث Fluux.",
             "mcp": "إعدادات جسر Claude المحلي.",
-            "advanced": "أدوات المطورين والتشخيص."
+            "advanced": "أدوات المطورين والتشخيص.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "عام",
@@ -1350,7 +1388,8 @@
             "unlockPassphraseMismatch": "عبارتا المرور غير متطابقتين",
             "unlockPassphraseTooShort": "يجب أن تتكون عبارة المرور من 8 أحرف على الأقل",
             "lockedBannerBody": "مفتاح التشفير مقفل. أدخل عبارة المرور لتفعيل التشفير لهذه الجلسة.",
-            "rotateNotSupportedWeb": "دوران المفتاح غير متاح على الويب. استخدم تطبيق سطح المكتب."
+            "rotateNotSupportedWeb": "دوران المفتاح غير متاح على الويب. استخدم تطبيق سطح المكتب.",
+            "experimental": "تجريبي"
         },
         "mediaAutoDownload": "تنزيل الوسائط تلقائيًا",
         "mediaAutoDownloadDescription": "اختر متى يتم تحميل الصور ومقاطع الفيديو والملفات تلقائيًا.",
@@ -1419,6 +1458,18 @@
             "descriptionWindows": "عند التفعيل، يؤدي تصغير Fluux أو إغلاقه إلى إخفائه في علبة النظام.",
             "descriptionLinux": "عند التفعيل، يؤدي إغلاق Fluux إلى إخفائه في علبة النظام إذا كانت مدعومة. يظل التصغير وفق السلوك المعتاد لسطح المكتب.",
             "unavailableLinux": "لا تتوفر علبة نظام متوافقة. سيؤدي إغلاق Fluux إلى إنهاء التطبيق."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1854,7 +1905,11 @@
         "allow_subscription": "السماح للمستخدمين بالاشتراك في رسائل الغرفة دون التواجد. يتلقى المشتركون الرسائل بدون الانضمام، وهو مفيد لعملاء الجوال أو الإشعارات.",
         "muc#roomconfig_voicerequestmininterval": "الحد الأدنى لوقت الانتظار (بالثواني) بين طلبات الصوت من نفس الزائر.",
         "enable_hats": "تفعيل عرض الشارات بجانب أسماء المشاركين، لإظهار الأدوار أو الانتماءات الخاصة.",
-        "mam": "تفعيل أرشيف الرسائل (MAM) حتى يتمكن العملاء من جلب الرسائل السابقة عند الانضمام أو إعادة الاتصال. هذا هو السجل الذي يراه المشاركون في تطبيق الدردشة."
+        "mam": "تفعيل أرشيف الرسائل (MAM) حتى يتمكن العملاء من جلب الرسائل السابقة عند الانضمام أو إعادة الاتصال. هذا هو السجل الذي يراه المشاركون في تطبيق الدردشة.",
+        "allow_visitor_status": "السماح للزوار بتضمين رسالة حالة مع تواجدهم.",
+        "allow_visitor_nickchange": "السماح للزوار بتغيير اسمهم المستعار في الغرفة.",
+        "allow_voice_requests": "السماح للزوار في غرفة مراقبة بطلب إذن للتحدث.",
+        "voice_request_min_interval": "الحد الأدنى لوقت الانتظار (بالثواني) بين طلبات الصوت من نفس الزائر."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux مفتوح بالفعل في تبويب آخر",

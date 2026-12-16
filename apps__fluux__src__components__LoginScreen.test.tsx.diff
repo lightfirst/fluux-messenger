@@ -1,0 +1,70 @@
+diff --git a/apps/fluux/src/components/LoginScreen.test.tsx b/apps/fluux/src/components/LoginScreen.test.tsx
+index f6b0e19b4..5c9b65a8e 100644
+--- a/apps/fluux/src/components/LoginScreen.test.tsx
++++ b/apps/fluux/src/components/LoginScreen.test.tsx
+@@ -498,6 +498,56 @@ describe('LoginScreen', () => {
+ 
+             expect(localStorage.getItem('xmpp-last-server')).toBe('wss://custom.example.com/ws')
+         })
++
++        // v11.5 服务器路径自愈：完整地址填错路径时自动换标准路径重试
++        it('retries the next standard path when a full ws url fails on the transport level', async () => {
++            mockGetDomainFromJid.mockReturnValue('custom.example.com')
++            mockGetFallbackWebsocketUrlForDomain.mockReturnValue(null)
++            // 第一个候选（用户填的 /xmpp）握手 404；第二个候选（/ws）成功
++            mockConnect
++                .mockRejectedValueOnce(new Error('WebSocket connection to wss://custom.example.com:5443/xmpp failed: Unexpected response code: 404'))
++                .mockResolvedValueOnce(null)
++
++            render(<LoginScreen />)
++
++            fireEvent.change(screen.getByLabelText('login.jidLabel'), { target: { value: 'alice@custom.example.com' } })
++            fireEvent.change(screen.getByLabelText('login.passwordLabel'), { target: { value: 'secret' } })
++            fireEvent.click(screen.getByRole('switch', { name: 'login.advancedMode' }))
++            const serverInput = await screen.findByPlaceholderText('login.serverPlaceholder')
++            fireEvent.change(serverInput, { target: { value: 'wss://custom.example.com:5443/xmpp' } })
++            fireEvent.click(screen.getByRole('button', { name: 'login.connect' }))
++
++            await waitFor(() => {
++                expect(mockConnect).toHaveBeenCalledTimes(2)
++            })
++            expect(mockConnect).toHaveBeenNthCalledWith(1, expect.objectContaining({ server: 'wss://custom.example.com:5443/xmpp' }))
++            expect(mockConnect).toHaveBeenNthCalledWith(2, expect.objectContaining({ server: 'wss://custom.example.com:5443/ws' }))
++            // 胜出地址持久化，下次登录直接命中
++            expect(localStorage.getItem('xmpp-last-server')).toBe('wss://custom.example.com:5443/ws')
++        })
++
++        it('does not retry other paths when the server answers with an auth failure', async () => {
++            mockGetDomainFromJid.mockReturnValue('custom.example.com')
++            mockGetFallbackWebsocketUrlForDomain.mockReturnValue(null)
++            mockConnect.mockRejectedValue(new Error('authentication failed: not-authorized'))
++
++            render(<LoginScreen />)
++
++            fireEvent.change(screen.getByLabelText('login.jidLabel'), { target: { value: 'alice@custom.example.com' } })
++            fireEvent.change(screen.getByLabelText('login.passwordLabel'), { target: { value: 'wrong' } })
++            fireEvent.click(screen.getByRole('switch', { name: 'login.advancedMode' }))
++            const serverInput = await screen.findByPlaceholderText('login.serverPlaceholder')
++            fireEvent.change(serverInput, { target: { value: 'wss://custom.example.com:5443/xmpp' } })
++            fireEvent.click(screen.getByRole('button', { name: 'login.connect' }))
++
++            await waitFor(() => {
++                expect(mockConnect).toHaveBeenCalled()
++            })
++            await waitFor(() => {
++                expect(mockConnect).toHaveBeenCalledTimes(1)
++            })
++            expect(localStorage.getItem('xmpp-last-server')).toBe('wss://custom.example.com:5443/xmpp')
++        })
+     })
+ 
+     describe('LoginErrorPanel integration', () => {
+@@ -671,7 +721,7 @@ describe('LoginScreen keychain on iOS', () => {
+         fireEvent.click(container.querySelector('#remember')!)
+         fireEvent.click(screen.getByRole('button', { name: 'login.connect' }))
+ 
+-        await waitFor(() => expect(mockSaveCredentials).toHaveBeenCalledWith('user@example.com', 'typed-secret', expect.anything()))
++        await waitFor(() => expect(mockSaveCredentials).toHaveBeenCalledWith('user@example.com', 'typed-secret', 'example.com'))
+     })
+ })
+ 

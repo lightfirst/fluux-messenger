@@ -46,14 +46,14 @@
             "notReviewable": "Acest certificat a expirat sau a fost emis pentru alt nume, deci nu poate fi de încredere.",
             "failed": "Acest pas nu a putut fi finalizat: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Conectează-te la serverul tău XMPP",
+        "title": "FluuxTier",
+        "subtitle": "Conectați-vă la camerele de chat și construiți-vă rețeaua",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "utilizator@exemplu.com",
         "jidInvalid": "Introduceți un JID precum nume@example.com",
         "passwordLabel": "Parolă",
         "serverLabel": "Server (Opțional)",
-        "serverPlaceholder": "wss://chat.exemplu.com/ws",
+        "serverPlaceholder": "wss://chat.exemplu.com:5443/ws",
         "serverPlaceholderDesktop": "exemplu.com sau tls://host:port",
         "serverHint": "Lasă gol pentru a folosi domeniul din JID",
         "serverHintDesktop": "Lasă gol pentru detectare automată. Suportă domeniu, tls://host:port, tcp://host:port",
@@ -86,7 +86,33 @@
                 "changed": "Serverul a trimis un certificat diferit de cel în care ai avut încredere pentru acest cont, așa că autentificarea a fost oprită. Verifică cu administratorul serverului înainte de a avea încredere în cel nou."
             }
         },
-        "advancedMode": "Mod avansat"
+        "advancedMode": "Mod avansat",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Introduceți un domeniu (WebSocket portul implicit 5443) sau o adresă wss:// completă; căile obișnuite (/ws, /xmpp, /xmpp-websocket) sunt încercate automat",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Serverul nu poate fi contactat. Verificați adresa și portul, regulile de firewall/port forwarding și dacă domeniul se rezolvă corect din rețeaua dvs.",
+            "ws-path-not-found": "Serverul răspunde, dar toate căile WebSocket standard au fost respinse (404). Configurați un handler WebSocket pe server (ejabberd: request_handlers cu /ws: ejabberd_http_ws) și reporniți ejabberd. Deschiderea adresei într-un browser ar trebui să afișeze pagina informativă WebSocket.",
+            "stream-error": "Serverul a respins fluxul de înregistrare (vezi diagnosticul de mai jos).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Actualizare disponibilă",
@@ -137,7 +163,8 @@
         "monthsAgo": "acum {{count}} luni",
         "yearsAgo": "acum {{count}} ani",
         "monthsAgo_one": "acum {{count}} lună",
-        "yearsAgo_one": "acum {{count}} an"
+        "yearsAgo_one": "acum {{count}} an",
+        "idle": "Inactiv"
     },
     "status": {
         "reconnecting": "Se reconectează...",
@@ -877,32 +904,41 @@
         "showLinkImage": "Afișează imaginea",
         "emojiSuggestions": "Sugestii de emoji",
         "saveMessage": "Salvează mesajul",
-        "removeFromSaved": "Elimină din salvate"
+        "removeFromSaved": "Elimină din salvate",
+        "keyChangeBanner": {
+            "title": "Cheia de criptare a lui {{name}} s-a schimbat",
+            "body": "Se pare că acest contact și-a rotit cheia de criptare. Poți verifica noua amprentă pentru a restabili încrederea deplină sau o poți accepta fără verificare pentru a continua cu încredere de bază.",
+            "reVerify": "Reverifică",
+            "encryptionBlocked": "Criptarea este suspendată pentru această conversație până când rezolvi modificarea.",
+            "acceptWithoutVerifying": "Acceptă fără verificare",
+            "acceptedWithoutVerifying": "Cheie nouă acceptată. Contactul nu este verificat",
+            "acceptFailed": "Nu s-a putut accepta noua cheie. Încearcă din nou"
+        }
     },
     "dates": {
         "today": "Astăzi",
         "yesterday": "Ieri"
     },
     "settings": {
-    "nativeNotificationTone": "Sunetul notificărilor",
-    "nativeNotificationToneDescription": "Alege sunetul notificărilor din fundal. Silențios păstrează sunetele din aplicație.",
-    "nativeSoundDescription": "Redă sunete în aplicație și pentru notificările din fundal.",
-    "notificationTone_default": "Implicit al sistemului",
-    "notificationTone_bell": "Clopoțel",
-    "notificationTone_chime": "Carillon",
-    "notificationTone_pulse": "Puls",
-    "notificationTone_silent": "Silențios",
-    "oxNotificationPreview": "Previzualizarea mesajelor criptate",
-    "oxNotificationPreviewDescription": "Afișează conținutul mesajelor în notificări. Acesta poate apărea pe ecranul de blocare, în funcție de configurările iOS.",
-    "oxNotificationPreviewFailed": "Nu s-au putut activa previzualizările. Verifică dacă OpenPGP și conexiunea salvată sunt disponibile.",
-    "oxNotificationPreviewNeedsPassword": "Introduceți parola pentru ca extensia de notificări să poată prelua mesajele criptate.",
-    "oxNotificationPreviewKeyUnavailable": "Cheia ta OpenPGP nu poate fi folosită pentru previzualizări. Verifică dacă OpenPGP este deblocat și dacă cheia are o subcheie de criptare neexpirată.",
-    "oxNotificationPreviewServerUnreachable": "Serverul tău nu a putut fi contactat pentru configurarea previzualizărilor. Verifică conexiunea și încearcă din nou.",
-    "oxNotificationPreviewPolicyRefused": "Serverul tău nu a putut respecta nivelul minim de conexiune ales, așa că previzualizările nu au fost configurate. Notificările rămân generice.",
-    "oxNotificationPreviewPolicyUnsupported": "Acest dispozitiv nu poate oferi nivelul minim de conexiune setat, așa că previzualizările nu au fost configurate. Notificările rămân generice.",
-    "oxNotificationPreviewCertificateUntrusted": "Certificatul serverului a fost respins, așa că previzualizările nu au fost configurate. Notificările rămân generice.",
-    "oxNotificationPreviewPasswordRefused": "Serverul a respins această parolă.",
-    "oxNotificationPreviewPasswordSubmit": "Activează previzualizările",
+        "nativeNotificationTone": "Sunetul notificărilor",
+        "nativeNotificationToneDescription": "Alege sunetul notificărilor din fundal. Silențios păstrează sunetele din aplicație.",
+        "nativeSoundDescription": "Redă sunete în aplicație și pentru notificările din fundal.",
+        "notificationTone_default": "Implicit al sistemului",
+        "notificationTone_bell": "Clopoțel",
+        "notificationTone_chime": "Carillon",
+        "notificationTone_pulse": "Puls",
+        "notificationTone_silent": "Silențios",
+        "oxNotificationPreview": "Previzualizarea mesajelor criptate",
+        "oxNotificationPreviewDescription": "Afișează conținutul mesajelor în notificări. Acesta poate apărea pe ecranul de blocare, în funcție de configurările iOS.",
+        "oxNotificationPreviewFailed": "Nu s-au putut activa previzualizările. Verifică dacă OpenPGP și conexiunea salvată sunt disponibile.",
+        "oxNotificationPreviewNeedsPassword": "Introduceți parola pentru ca extensia de notificări să poată prelua mesajele criptate.",
+        "oxNotificationPreviewKeyUnavailable": "Cheia ta OpenPGP nu poate fi folosită pentru previzualizări. Verifică dacă OpenPGP este deblocat și dacă cheia are o subcheie de criptare neexpirată.",
+        "oxNotificationPreviewServerUnreachable": "Serverul tău nu a putut fi contactat pentru configurarea previzualizărilor. Verifică conexiunea și încearcă din nou.",
+        "oxNotificationPreviewPolicyRefused": "Serverul tău nu a putut respecta nivelul minim de conexiune ales, așa că previzualizările nu au fost configurate. Notificările rămân generice.",
+        "oxNotificationPreviewPolicyUnsupported": "Acest dispozitiv nu poate oferi nivelul minim de conexiune setat, așa că previzualizările nu au fost configurate. Notificările rămân generice.",
+        "oxNotificationPreviewCertificateUntrusted": "Certificatul serverului a fost respins, așa că previzualizările nu au fost configurate. Notificările rămân generice.",
+        "oxNotificationPreviewPasswordRefused": "Serverul a respins această parolă.",
+        "oxNotificationPreviewPasswordSubmit": "Activează previzualizările",
         "title": "Setări",
         "categories": {
             "profile": "Profil",
@@ -916,7 +952,8 @@
             "encryption": "Criptare",
             "privacy": "Confidențialitate",
             "mcp": "Integrare Claude",
-            "advanced": "Avansat"
+            "advanced": "Avansat",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Profilul, contul și dispozitivele conectate.",
@@ -930,7 +967,8 @@
             "storage": "Fișiere media din memoria cache a acestui dispozitiv și spațiul ocupat.",
             "updates": "Păstrați Fluux actualizat.",
             "mcp": "Setările punții Claude locale.",
-            "advanced": "Instrumente pentru dezvoltatori și diagnosticare."
+            "advanced": "Instrumente pentru dezvoltatori și diagnosticare.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "General",
@@ -1343,7 +1381,8 @@
             "unlockPassphraseMismatch": "Parolele nu se potrivesc",
             "unlockPassphraseTooShort": "Parola trebuie să aibă cel puțin 8 caractere",
             "lockedBannerBody": "Cheia de criptare este blocată. Introdu parola pentru a activa criptarea pentru această sesiune.",
-            "rotateNotSupportedWeb": "Rotația cheii nu este disponibilă pe web. Folosește aplicația desktop."
+            "rotateNotSupportedWeb": "Rotația cheii nu este disponibilă pe web. Folosește aplicația desktop.",
+            "experimental": "Experimental"
         },
         "mediaAutoDownload": "Descărcare automată a conținutului media",
         "mediaAutoDownloadDescription": "Alegeți când imaginile, videoclipurile și fișierele se încarcă automat.",
@@ -1412,6 +1451,18 @@
             "descriptionWindows": "Când este activată, minimizarea sau închiderea ascunde Fluux în zona de notificare.",
             "descriptionLinux": "Când este activată, închiderea ascunde Fluux în zona de notificare dacă este acceptată. Minimizarea păstrează comportamentul normal al desktopului.",
             "unavailableLinux": "Nu este disponibilă o zonă de notificare compatibilă. Închiderea va opri Fluux."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1847,7 +1898,11 @@
         "allow_subscription": "Permite utilizatorilor să se aboneze la mesajele camerei fără a fi prezenți. Abonații primesc mesaje fără a intra în cameră, util pentru clienți mobili sau notificări.",
         "muc#roomconfig_voicerequestmininterval": "Timp minim de așteptare (în secunde) între cererile de voce de la același vizitator.",
         "enable_hats": "Activează afișarea insignelor lângă numele participanților, arătând roluri sau afilieri speciale.",
-        "mam": "Activează arhiva de mesaje (MAM) pentru ca clienții să poată obține mesajele anterioare la alăturare sau reconectare. Acesta este istoricul pe care participanții îl văd în aplicația lor de chat."
+        "mam": "Activează arhiva de mesaje (MAM) pentru ca clienții să poată obține mesajele anterioare la alăturare sau reconectare. Acesta este istoricul pe care participanții îl văd în aplicația lor de chat.",
+        "allow_visitor_status": "Permite vizitatorilor să includă un mesaj de stare în prezența lor.",
+        "allow_visitor_nickchange": "Permite vizitatorilor să își schimbe porecla în cameră.",
+        "allow_voice_requests": "Permite vizitatorilor într-o cameră moderată să solicite permisiunea de a vorbi.",
+        "voice_request_min_interval": "Timp minim de așteptare (în secunde) între cererile de voce de la același vizitator."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux este deja deschis într-un alt tab",

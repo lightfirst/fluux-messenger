@@ -32,6 +32,7 @@ import { BottomSheet } from '../ui/BottomSheet'
 import { DEGRADED_STATUS_GRACE_MS, useConnectionStep } from '../ConnectionStep'
 import { PRESENCE_COLORS } from '@/constants/ui'
 import { markReconnectCancelled } from '@/utils/reconnectIntent'
+import { useEtBridgeStore, selectEtSelfDisplayText } from '@/easytier/bridge'
 
 const ChangelogModal = lazy(() => import('../ChangelogModal').then((m) => ({ default: m.ChangelogModal })))
 
@@ -42,6 +43,13 @@ const presenceOptions: { value: Exclude<PresenceStatus, 'offline'>; labelKey: st
   { value: 'away', labelKey: 'presence.away', color: PRESENCE_COLORS.away },
   { value: 'dnd', labelKey: 'presence.dnd', color: PRESENCE_COLORS.dnd },
 ]
+
+/** 用户面板状态行下方：自身的 EasyTier 组网 IP + 连接类型图标（📶/🖧/📱） */
+function EtSelfIpLine() {
+  const text = useEtBridgeStore(selectEtSelfDisplayText)
+  if (!text) return null
+  return <p className="text-[11px] text-fluux-muted truncate leading-4" title={text}>{text}</p>
+}
 
 /** Room kept between the flyout and the window edge. */
 const EDGE_GAP = 4
@@ -605,6 +613,7 @@ export function AccountMenu({ onLogout, onOpenProfile, zoneRef }: AccountMenuPro
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium leading-5 text-fluux-text">{name}</span>
                 <AccountStatusLine text={line.text} tone={line.tone} />
+                <EtSelfIpLine />
               </span>
               <ChevronsUpDown className="size-4 flex-shrink-0 text-fluux-muted" aria-hidden="true" />
             </button>

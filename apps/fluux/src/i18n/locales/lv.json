@@ -46,14 +46,14 @@
             "notReviewable": "Šī sertifikāta derīguma termiņš ir beidzies vai tas izsniegts citam nosaukumam, tāpēc tam nevar uzticēties.",
             "failed": "Šo darbību neizdevās pabeigt: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Savienojieties ar savu XMPP serveri",
+        "title": "FluuxTier",
+        "subtitle": "Izveidojiet savienojumu ar tērzēšanas istabām un uzbūvējiet savu tīklu",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "lietotajs@piemers.com",
         "jidInvalid": "Ievadiet JID formātā vards@example.com",
         "passwordLabel": "Parole",
         "serverLabel": "Serveris (Neobligāts)",
-        "serverPlaceholder": "wss://chat.piemers.com/ws",
+        "serverPlaceholder": "wss://chat.piemers.com:5443/ws",
         "serverPlaceholderDesktop": "piemers.com vai tls://serveris:ports",
         "serverHint": "Atstājiet tukšu, lai izmantotu domēnu no JID",
         "serverHintDesktop": "Atstājiet tukšu automātiskai noteikšanai. Atbalsta domēnu, tls://serveris:ports, tcp://serveris:ports",
@@ -86,7 +86,33 @@
                 "changed": "Serveris nosūtīja citu sertifikātu nekā to, kam uzticējāties šim kontam, tāpēc pieteikšanās tika apturēta. Pirms uzticaties jaunajam, vērsieties pie servera administratora."
             }
         },
-        "advancedMode": "Papildu režīms"
+        "advancedMode": "Papildu režīms",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Ievadiet domēnu (WebSocket noklusējuma ports 5443) vai pilnu wss:// adresi; tipiskie ceļi (/ws, /xmpp, /xmpp-websocket) tiek pārbaudīti automātiski",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Nevar sasniegt serveri. Pārbaudiet adresi un portu, ugunsmūra/portu pārsūtīšanas noteikumus un to, vai domēns no jūsu tīkla atrisinās pareizi.",
+            "ws-path-not-found": "Serveris atbild, bet visi standarta WebSocket ceļi tika noraidīti (404). Konfigurējiet serverī WebSocket apstrādātāju (ejabberd: request_handlers ar /ws: ejabberd_http_ws) un restartējiet ejabberd. Atverot adresi pārlūkprogrammā, vajadzētu parādīties WebSocket informācijas lapai.",
+            "stream-error": "Serveris noraidīja reģistrācijas plūsmu (skat. diagnostiku zemāk).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Pieejams atjauninājums",
@@ -136,7 +162,8 @@
         "localTime": "Kontaktpersonas vietējais laiks",
         "monthsAgo": "pirms {{count}} mēn",
         "yearsAgo": "pirms {{count}} gadiem",
-        "yearsAgo_one": "pirms {{count}} gada"
+        "yearsAgo_one": "pirms {{count}} gada",
+        "idle": "Neaktīvs"
     },
     "status": {
         "reconnecting": "Atkārtoti savienojas...",
@@ -876,32 +903,41 @@
         "showLinkImage": "Rādīt attēlu",
         "emojiSuggestions": "Emoji ieteikumi",
         "saveMessage": "Saglabāt ziņojumu",
-        "removeFromSaved": "Noņemt no saglabātajiem"
+        "removeFromSaved": "Noņemt no saglabātajiem",
+        "keyChangeBanner": {
+            "title": "{{name}} šifrēšanas atslēga ir mainījusies",
+            "body": "Šķiet, ka šis kontakts ir nomainījis savu šifrēšanas atslēgu. Varat verificēt jauno pirkstu nospiedumu, lai atjaunotu pilnīgu uzticību, vai pieņemt to bez verificēšanas, lai turpinātu ar pamata uzticību.",
+            "reVerify": "Pārbaudīt vēlreiz",
+            "encryptionBlocked": "Šifrēšana ir apturēta šai sarunai, līdz atrisināsiet izmaiņu.",
+            "acceptWithoutVerifying": "Pieņemt bez verificēšanas",
+            "acceptedWithoutVerifying": "Jaunā atslēga pieņemta. Partneris nav verificēts",
+            "acceptFailed": "Neizdevās pieņemt jauno atslēgu. Mēģiniet vēlreiz"
+        }
     },
     "dates": {
         "today": "Šodien",
         "yesterday": "Vakar"
     },
     "settings": {
-    "nativeNotificationTone": "Paziņojumu skaņa",
-    "nativeNotificationToneDescription": "Izvēlieties fona paziņojumu skaņu. Klusums saglabā lietotnes skaņas.",
-    "nativeSoundDescription": "Atskaņot skaņas lietotnē un fona paziņojumiem.",
-    "notificationTone_default": "Sistēmas noklusējums",
-    "notificationTone_bell": "Zvans",
-    "notificationTone_chime": "Zvanu melodija",
-    "notificationTone_pulse": "Pulss",
-    "notificationTone_silent": "Klusums",
-    "oxNotificationPreview": "Šifrētu ziņojumu priekšskatījumi",
-    "oxNotificationPreviewDescription": "Rādīt ziņojumu saturu paziņojumos. Atkarībā no iOS iestatījumiem tas var būt redzams arī bloķēšanas ekrānā.",
-    "oxNotificationPreviewFailed": "Neizdevās ieslēgt priekšskatījumus. Pārbaudiet, vai OpenPGP un saglabātais savienojums ir pieejami.",
-    "oxNotificationPreviewNeedsPassword": "Ievadiet paroli, lai paziņojumu paplašinājums varētu ielādēt šifrētas ziņas.",
-    "oxNotificationPreviewKeyUnavailable": "Jūsu OpenPGP atslēgu nevar izmantot priekšskatījumiem. Pārliecinieties, ka OpenPGP ir atbloķēts un atslēgai ir šifrēšanas apakšatslēga, kuras derīgums nav beidzies.",
-    "oxNotificationPreviewServerUnreachable": "Neizdevās sazināties ar serveri, lai iestatītu priekšskatījumus. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
-    "oxNotificationPreviewPolicyRefused": "Jūsu serveris nevarēja nodrošināt izvēlēto minimālo savienojuma līmeni, tāpēc priekšskatījumi netika iestatīti. Paziņojumi paliek vispārīgi.",
-    "oxNotificationPreviewPolicyUnsupported": "Šī ierīce nevar nodrošināt jūsu minimālo savienojuma līmeni, tāpēc priekšskatījumi netika iestatīti. Paziņojumi paliek vispārīgi.",
-    "oxNotificationPreviewCertificateUntrusted": "Servera sertifikāts tika noraidīts, tāpēc priekšskatījumi netika iestatīti. Paziņojumi paliek vispārīgi.",
-    "oxNotificationPreviewPasswordRefused": "Serveris noraidīja šo paroli.",
-    "oxNotificationPreviewPasswordSubmit": "Ieslēgt priekšskatījumus",
+        "nativeNotificationTone": "Paziņojumu skaņa",
+        "nativeNotificationToneDescription": "Izvēlieties fona paziņojumu skaņu. Klusums saglabā lietotnes skaņas.",
+        "nativeSoundDescription": "Atskaņot skaņas lietotnē un fona paziņojumiem.",
+        "notificationTone_default": "Sistēmas noklusējums",
+        "notificationTone_bell": "Zvans",
+        "notificationTone_chime": "Zvanu melodija",
+        "notificationTone_pulse": "Pulss",
+        "notificationTone_silent": "Klusums",
+        "oxNotificationPreview": "Šifrētu ziņojumu priekšskatījumi",
+        "oxNotificationPreviewDescription": "Rādīt ziņojumu saturu paziņojumos. Atkarībā no iOS iestatījumiem tas var būt redzams arī bloķēšanas ekrānā.",
+        "oxNotificationPreviewFailed": "Neizdevās ieslēgt priekšskatījumus. Pārbaudiet, vai OpenPGP un saglabātais savienojums ir pieejami.",
+        "oxNotificationPreviewNeedsPassword": "Ievadiet paroli, lai paziņojumu paplašinājums varētu ielādēt šifrētas ziņas.",
+        "oxNotificationPreviewKeyUnavailable": "Jūsu OpenPGP atslēgu nevar izmantot priekšskatījumiem. Pārliecinieties, ka OpenPGP ir atbloķēts un atslēgai ir šifrēšanas apakšatslēga, kuras derīgums nav beidzies.",
+        "oxNotificationPreviewServerUnreachable": "Neizdevās sazināties ar serveri, lai iestatītu priekšskatījumus. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+        "oxNotificationPreviewPolicyRefused": "Jūsu serveris nevarēja nodrošināt izvēlēto minimālo savienojuma līmeni, tāpēc priekšskatījumi netika iestatīti. Paziņojumi paliek vispārīgi.",
+        "oxNotificationPreviewPolicyUnsupported": "Šī ierīce nevar nodrošināt jūsu minimālo savienojuma līmeni, tāpēc priekšskatījumi netika iestatīti. Paziņojumi paliek vispārīgi.",
+        "oxNotificationPreviewCertificateUntrusted": "Servera sertifikāts tika noraidīts, tāpēc priekšskatījumi netika iestatīti. Paziņojumi paliek vispārīgi.",
+        "oxNotificationPreviewPasswordRefused": "Serveris noraidīja šo paroli.",
+        "oxNotificationPreviewPasswordSubmit": "Ieslēgt priekšskatījumus",
         "title": "Iestatījumi",
         "categories": {
             "profile": "Profils",
@@ -915,7 +951,8 @@
             "encryption": "Šifrēšana",
             "privacy": "Privātums",
             "mcp": "Claude integrācija",
-            "advanced": "Papildu"
+            "advanced": "Papildu",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Jūsu profils, konts un pievienotās ierīces.",
@@ -929,7 +966,8 @@
             "storage": "Šīs ierīces kešatmiņā saglabātā multivide un tās aizņemtā vieta.",
             "updates": "Uzturiet Fluux atjauninātu.",
             "mcp": "Lokālā Claude tilta iestatījumi.",
-            "advanced": "Izstrādātāju rīki un diagnostika."
+            "advanced": "Izstrādātāju rīki un diagnostika.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "Vispārīgi",
@@ -1342,7 +1380,8 @@
             "unlockPassphraseMismatch": "Paroles nesakrīt",
             "unlockPassphraseTooShort": "Parole jābūt vismaz 8 rakstzīmēm",
             "lockedBannerBody": "Jūsu šifrēšanas atslēga ir bloķēta. Ievadiet paroli, lai aktivizētu šifrēšanu šai sesijai.",
-            "rotateNotSupportedWeb": "Atslēgas rotācija nav pieejama tīmeklī. Izmantojiet darbvirsmas lietotni."
+            "rotateNotSupportedWeb": "Atslēgas rotācija nav pieejama tīmeklī. Izmantojiet darbvirsmas lietotni.",
+            "experimental": "Eksperimentāls"
         },
         "mediaAutoDownload": "Automātiska multivides lejupielāde",
         "mediaAutoDownloadDescription": "Izvēlieties, kad attēli, videoklipi un faili tiek ielādēti automātiski.",
@@ -1411,6 +1450,18 @@
             "descriptionWindows": "Ja iespējots, minimizējot vai aizverot Fluux, tas tiek paslēpts sistēmas teknē.",
             "descriptionLinux": "Ja iespējots, aizverot Fluux, tas tiek paslēpts sistēmas teknē, ja tā tiek atbalstīta. Minimizēšana saglabā parasto darbvirsmas darbību.",
             "unavailableLinux": "Saderīga sistēmas tekne nav pieejama. Aizverot Fluux, lietotne tiks izslēgta."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1846,7 +1897,11 @@
         "allow_subscription": "Ļaut lietotājiem abonēt istabas ziņojumus bez klātbūtnes. Abonenti saņem ziņojumus nepievienojoties istabai, noderīgi mobilajiem klientiem vai paziņojumiem.",
         "muc#roomconfig_voicerequestmininterval": "Minimālais gaidīšanas laiks (sekundēs) starp viena un tā paša apmeklētāja balss pieprasījumiem.",
         "enable_hats": "Iespējot nozīmīšu attēlošanu blakus dalībnieku vārdiem, kas norāda īpašas lomas vai piederības.",
-        "mam": "Iespējot ziņojumu arhīvu (MAM), lai klienti varētu iegūt iepriekšējos ziņojumus pievienojoties vai atkārtoti pieslēdzoties. Šī ir vēsture, ko dalībnieki redz savā tērzēšanas lietotnē."
+        "mam": "Iespējot ziņojumu arhīvu (MAM), lai klienti varētu iegūt iepriekšējos ziņojumus pievienojoties vai atkārtoti pieslēdzoties. Šī ir vēsture, ko dalībnieki redz savā tērzēšanas lietotnē.",
+        "allow_visitor_status": "Ļaut apmeklētājiem pievienot statusa ziņojumu savai klātbūtnei.",
+        "allow_visitor_nickchange": "Ļaut apmeklētājiem mainīt segvārdu istabā.",
+        "allow_voice_requests": "Ļaut apmeklētājiem moderētā istabā pieprasīt atļauju runāt.",
+        "voice_request_min_interval": "Minimālais gaidīšanas laiks (sekundēs) starp viena un tā paša apmeklētāja balss pieprasījumiem."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux jau ir atvērts citā cilnē",

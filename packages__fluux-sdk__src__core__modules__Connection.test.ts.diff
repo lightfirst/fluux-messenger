@@ -1,0 +1,40 @@
+diff --git a/packages/fluux-sdk/src/core/modules/Connection.test.ts b/packages/fluux-sdk/src/core/modules/Connection.test.ts
+index f36d46bef..5b58f066b 100644
+--- a/packages/fluux-sdk/src/core/modules/Connection.test.ts
++++ b/packages/fluux-sdk/src/core/modules/Connection.test.ts
+@@ -246,7 +246,7 @@ describe('XMPPClient Connection', () => {
+ 
+       expect(mockClientFactory).toHaveBeenCalledWith(
+         expect.objectContaining({
+-          service: 'wss://example.com/ws',
++          service: 'wss://example.com:5443/ws',
+           domain: 'example.com',
+           timeout: XMPP_STREAM_OPEN_TIMEOUT_MS,
+           credentials: expect.any(Function),
+@@ -269,7 +269,7 @@ describe('XMPPClient Connection', () => {
+       expect(mockDiscoverWebSocket).toHaveBeenCalledWith('example.com', 5000, expect.any(Function))
+       expect(mockClientFactory).toHaveBeenCalledWith(
+         expect.objectContaining({
+-          service: 'wss://example.com/ws',
++          service: 'wss://example.com:5443/ws',
+         })
+       )
+     })
+@@ -373,7 +373,7 @@ describe('XMPPClient Connection', () => {
+         .rejects.toThrow('Connection refused')
+       expect(status).toHaveBeenLastCalledWith({
+         status: 'error', error: 'Connection refused', errorKind: 'unknown',
+-        discoveryFailure: { domain: 'example.com', target: 'wss://example.com/ws', transport: 'websocket' },
++        discoveryFailure: { domain: 'example.com', target: 'wss://example.com:5443/ws', transport: 'websocket' },
+       })
+       await expect(xmppClient.connect({ jid: 'user@example.com', password: 'secret', server: 'wss://explicit.example/ws' }))
+         .rejects.toThrow('Connection refused')
+@@ -1404,7 +1404,7 @@ describe('XMPPClient Connection', () => {
+         jid: 'user@example.com', password: 'secret', server: 'example.com', fallbackWebSocketUrl: configured,
+       }))
+         .rejects.toThrow('Connection refused')
+-      const resolvedServer = method === 'proxy' ? 'ws://127.0.0.1:12345' : rediscovered ?? 'wss://example.com/ws'
++      const resolvedServer = method === 'proxy' ? 'ws://127.0.0.1:12345' : rediscovered ?? 'wss://example.com:5443/ws'
+       expect(status).toHaveBeenLastCalledWith({
+         status: 'error', error: 'Connection refused', errorKind: 'unknown',
+         discoveryFailure: {

@@ -1,0 +1,13 @@
+diff --git a/apps/fluux/src/hooks/useWindowTitle.ts b/apps/fluux/src/hooks/useWindowTitle.ts
+index 1da96cf7e..0ce601c72 100644
+--- a/apps/fluux/src/hooks/useWindowTitle.ts
++++ b/apps/fluux/src/hooks/useWindowTitle.ts
+@@ -3,7 +3,7 @@ import { useChatStore, useRoomStore } from '@fluux/sdk/react'
+ import { useMessageRequestPreviewStore } from '@/stores/messageRequestPreviewStore'
+ import { useRouteSync } from './useRouteSync'
+ 
+-export const APP_NAME = 'Fluux Messenger'
++export const APP_NAME = 'FluuxTier'
+ 
+ /** The window title: the app name, then the open conversation when there is one. */
+ export function formatWindowTitle(conversationName: string | null): string {

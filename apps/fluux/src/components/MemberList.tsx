@@ -3,6 +3,7 @@ import { useChatStore, useConnectionStore } from '@fluux/sdk/react'
 import { detectRenderLoop } from '@/utils/renderLoopDetector'
 import { Avatar } from './Avatar'
 import { UserInfoPopover } from './conversation/UserInfoPopover'
+import { EtIpLine } from '@/easytier/EtIpLine'
 
 export function MemberList() {
   detectRenderLoop('MemberList')
@@ -107,6 +108,8 @@ function MemberItem({ member }: { member: Member }) {
             {member.status}
           </p>
         )}
+        {/* EasyTier 组网 IP + 延迟/丢包 */}
+        <EtIpLine jid={member.jid} />
       </div>
     </div>
   )

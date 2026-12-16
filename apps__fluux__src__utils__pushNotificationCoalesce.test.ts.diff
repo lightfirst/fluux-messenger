@@ -1,0 +1,13 @@
+diff --git a/apps/fluux/src/utils/pushNotificationCoalesce.test.ts b/apps/fluux/src/utils/pushNotificationCoalesce.test.ts
+index e7e9550e4..a3d7ce049 100644
+--- a/apps/fluux/src/utils/pushNotificationCoalesce.test.ts
++++ b/apps/fluux/src/utils/pushNotificationCoalesce.test.ts
+@@ -60,7 +60,7 @@ describe('buildPushNotification', () => {
+ 
+   it('uses generic defaults for an empty payload', () => {
+     const built = buildPushNotification({}, ctx)
+-    expect(built.title).toBe('Fluux Messenger')
++    expect(built.title).toBe('FluuxTier')
+     expect(built.options.body).toBe('New message')
+     expect(built.options.tag).toBe('default')
+   })

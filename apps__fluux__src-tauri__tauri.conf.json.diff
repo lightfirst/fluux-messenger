@@ -1,0 +1,21 @@
+diff --git a/apps/fluux/src-tauri/tauri.conf.json b/apps/fluux/src-tauri/tauri.conf.json
+index 436f4fa75..3a77e63ab 100644
+--- a/apps/fluux/src-tauri/tauri.conf.json
++++ b/apps/fluux/src-tauri/tauri.conf.json
+@@ -1,6 +1,6 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+-  "productName": "Fluux Messenger",
++  "productName": "FluuxTier",
+   "version": "0.19.1",
+   "identifier": "net.processone.fluux",
+   "plugins": {
+@@ -43,7 +43,7 @@
+   "app": {
+     "windows": [
+       {
+-        "title": "Fluux Messenger",
++        "title": "FluuxTier",
+         "width": 1000,
+         "height": 700,
+         "minWidth": 360,

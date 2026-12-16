@@ -104,7 +104,8 @@ export async function invalidateFastTokenOnServer(
     return { ok: false, reason: 'invalid-jid' }
   }
 
-  const wsUrl = server.startsWith('ws') ? server : `wss://${server}/ws`
+  // 与 createXmppClient 同规则：已是 ws(s):// 直接用；域名补默认端口 5443 + /ws
+  const wsUrl = server.startsWith('ws') ? server : `wss://${server}${/:\d+$/.test(server) ? '' : ':5443'}/ws`
 
   return new Promise<InvalidateFastTokenResult>((resolve) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

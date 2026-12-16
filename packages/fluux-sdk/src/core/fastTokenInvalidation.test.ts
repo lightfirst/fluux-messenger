@@ -222,7 +222,7 @@ describe('invalidateFastTokenOnServer', () => {
 
     expect(result.ok).toBe(true)
     const arg = mockClientFactory.mock.calls[0][0] as { service: string }
-    expect(arg.service).toBe('wss://example.com/ws')
+    expect(arg.service).toBe('wss://example.com:5443/ws')
   })
 
   it('resolves {ok:true} when the xmpp.js client emits online', async () => {

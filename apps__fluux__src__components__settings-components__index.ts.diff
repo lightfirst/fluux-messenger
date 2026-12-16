@@ -1,0 +1,12 @@
+diff --git a/apps/fluux/src/components/settings-components/index.ts b/apps/fluux/src/components/settings-components/index.ts
+index bad47e444..e24188850 100644
+--- a/apps/fluux/src/components/settings-components/index.ts
++++ b/apps/fluux/src/components/settings-components/index.ts
+@@ -8,6 +8,7 @@ export { BlockedUsersSettings } from './BlockedUsersSettings'
+ export { StorageSettings } from './StorageSettings'
+ export { EncryptionSettings } from './EncryptionSettings'
+ export { PrivacySettings } from './PrivacySettings'
++export { FirewallSettings } from './FirewallSettings'
+ export { AdvancedSettings } from './AdvancedSettings'
+ export { McpSettings } from './McpSettings'
+ export { SettingsSidebar } from './SettingsSidebar'

@@ -1,0 +1,191 @@
+diff --git a/apps/fluux/src/i18n/locales/hu.json b/apps/fluux/src/i18n/locales/hu.json
+index 721510292..4f83ec9aa 100644
+--- a/apps/fluux/src/i18n/locales/hu.json
++++ b/apps/fluux/src/i18n/locales/hu.json
+@@ -46,14 +46,14 @@
+             "notReviewable": "Ez a tanúsítvány lejárt, vagy más névre állították ki, ezért nem megbízható.",
+             "failed": "Ezt a lépést nem sikerült befejezni: {{error}}"
+         },
+-        "title": "Fluux Messenger",
+-        "subtitle": "Csatlakozás az XMPP szerverhez",
++        "title": "FluuxTier",
++        "subtitle": "Csatlakozz a csevegőszobákhoz, és építsd fel a hálózatodat",
+         "jidLabel": "JID (Jabber ID)",
+         "jidPlaceholder": "felhasználó@példa.hu",
+         "jidInvalid": "Adjon meg egy JID-t, például nev@example.com",
+         "passwordLabel": "Jelszó",
+         "serverLabel": "Szerver (nem kötelező)",
+-        "serverPlaceholder": "wss://chat.example.com/ws",
++        "serverPlaceholder": "wss://chat.example.com:5443/ws",
+         "serverPlaceholderDesktop": "example.com vagy tls://host:port",
+         "serverHint": "Hagyja üresen a JID-ből származó domain használatához",
+         "serverHintDesktop": "Hagyja üresen az automatikus felismeréshez. Támogatott: domain, tls://host:port, tcp://host:port",
+@@ -86,7 +86,33 @@
+                 "changed": "A szerver más tanúsítványt küldött, mint amelyben ennél a fióknál megbízott, ezért a bejelentkezés leállt. Az új tanúsítványban való megbízás előtt egyeztessen a szerver adminisztrátorával."
+             }
+         },
+-        "advancedMode": "Speciális mód"
++        "advancedMode": "Speciális mód",
++        "noAccount": "No account? Register a new one",
++        "backToLogin": "Back to login",
++        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
++        "usernameLabel": "Username",
++        "usernamePlaceholder": "letters / digits / . _ -",
++        "passwordConfirmLabel": "Confirm password",
++        "registerServerLabel": "Server",
++        "registerServerHint": "Adj meg egy domént (WebSocket alapértelmezett portja 5443) vagy teljes wss:// címet; a gyakori útvonalakat (/ws, /xmpp, /xmpp-websocket) a program automatikusan megpróbálja",
++        "registerAction": "Register",
++        "registering": "Registering…",
++        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
++        "registerErrors": {
++            "mismatch": "The two passwords do not match",
++            "conflict": "That username is already taken, try another one",
++            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
++            "not-allowed": "The server does not allow new registrations",
++            "unavailable": "In-band registration is disabled on this server",
++            "constraint": "Registration is rate-limited by the server, please try again later",
++            "timeout": "Registration timed out, check the server address and try again",
++            "network": "Network error: could not establish a registration connection",
++            "server-unreachable": "A szerver nem érhető el. Ellenőrizze a címet és a portot, a tűzfal/porttovábbítási szabályokat, valamint hogy a tartomány a hálózatából megfelelően feloldódik-e.",
++            "ws-path-not-found": "A szerver válaszol, de minden standard WebSocket-útvonal elutasításra került (404). Állítson be WebSocket-kezelőt a szerveren (ejabberd: request_handlers with /ws: ejabberd_http_ws), és indítsa újra az ejabberd-t. A cím böngészőben való megnyitásakor a WebSocket információs oldalának kell megjelennie.",
++            "stream-error": "A szerver elutasította a regisztrációs adatfolyamot (lásd a diagnosztikát lent).",
++            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
++            "unknown": "Registration failed, please try again later"
++        }
+     },
+     "sidebar": {
+         "updateAvailable": "Frissítés érhető el",
+@@ -135,7 +161,8 @@
+         "changeStatus": "Állapot módosítása",
+         "localTime": "A kapcsolat helyi ideje",
+         "monthsAgo": "{{count}} hónapja",
+-        "yearsAgo": "{{count}} éve"
++        "yearsAgo": "{{count}} éve",
++        "idle": "Tétlen"
+     },
+     "status": {
+         "reconnecting": "Újracsatlakozás...",
+@@ -873,32 +900,41 @@
+         "showLinkImage": "Kép megjelenítése",
+         "emojiSuggestions": "Emoji javaslatok",
+         "saveMessage": "Üzenet mentése",
+-        "removeFromSaved": "Eltávolítás a mentettek közül"
++        "removeFromSaved": "Eltávolítás a mentettek közül",
++        "keyChangeBanner": {
++            "title": "{{name}} titkosítási kulcsa megváltozott",
++            "body": "Úgy tűnik, ez a partner lecserélte a titkosítási kulcsát. Ellenőrizheti az új ujjlenyomatot a teljes bizalom visszaállításához, vagy elfogadhatja ellenőrzés nélkül az alapszintű bizalommal való folytatáshoz.",
++            "reVerify": "Újraellenőrzés",
++            "encryptionBlocked": "A titkosítás szünetel ebben a beszélgetésben, amíg meg nem oldja a változást.",
++            "acceptWithoutVerifying": "Elfogadás ellenőrzés nélkül",
++            "acceptedWithoutVerifying": "Új kulcs elfogadva. A partner nincs ellenőrizve",
++            "acceptFailed": "Nem sikerült elfogadni az új kulcsot. Próbálja újra"
++        }
+     },
+     "dates": {
+         "today": "Ma",
+         "yesterday": "Tegnap"
+     },
+     "settings": {
+-    "nativeNotificationTone": "Értesítési hang",
+-    "nativeNotificationToneDescription": "Válassza ki a háttérértesítések hangját. A Néma megőrzi az alkalmazás hangjait.",
+-    "nativeSoundDescription": "Hangok lejátszása az alkalmazásban és a háttérértesítéseknél.",
+-    "notificationTone_default": "Rendszer alapértelmezése",
+-    "notificationTone_bell": "Csengő",
+-    "notificationTone_chime": "Harangjáték",
+-    "notificationTone_pulse": "Pulzus",
+-    "notificationTone_silent": "Néma",
+-    "oxNotificationPreview": "Titkosított üzenetek előnézete",
+-    "oxNotificationPreviewDescription": "Az üzenetek tartalmának megjelenítése az értesítésekben. Az iOS beállításaitól függően a zárolási képernyőn is megjelenhet.",
+-    "oxNotificationPreviewFailed": "Az előnézetek nem kapcsolhatók be. Ellenőrizze, hogy az OpenPGP és a mentett kapcsolat elérhető-e.",
+-    "oxNotificationPreviewNeedsPassword": "Adja meg a jelszavát, hogy az értesítési bővítmény lekérhesse a titkosított üzeneteket.",
+-    "oxNotificationPreviewKeyUnavailable": "Az OpenPGP-kulcsod nem használható előnézetekhez. Ellenőrizd, hogy az OpenPGP fel van-e oldva, és a kulcsodnak van-e le nem járt titkosító alkulcsa.",
+-    "oxNotificationPreviewServerUnreachable": "Nem sikerült elérni a szervert az előnézetek beállításához. Ellenőrizd a kapcsolatot, és próbáld újra.",
+-    "oxNotificationPreviewPolicyRefused": "A kiszolgálód nem tudta teljesíteni a beállított minimális kapcsolatszintet, ezért az előnézetek nem lettek beállítva. Az értesítések általánosak maradnak.",
+-    "oxNotificationPreviewPolicyUnsupported": "Ez az eszköz nem tudja nyújtani a beállított minimális kapcsolati szintet, ezért az előnézetek nem lettek beállítva. Az értesítések általánosak maradnak.",
+-    "oxNotificationPreviewCertificateUntrusted": "A kiszolgáló tanúsítványát elutasították, ezért az előnézetek nem lettek beállítva. Az értesítések általánosak maradnak.",
+-    "oxNotificationPreviewPasswordRefused": "A szerver elutasította ezt a jelszót.",
+-    "oxNotificationPreviewPasswordSubmit": "Előnézetek bekapcsolása",
++        "nativeNotificationTone": "Értesítési hang",
++        "nativeNotificationToneDescription": "Válassza ki a háttérértesítések hangját. A Néma megőrzi az alkalmazás hangjait.",
++        "nativeSoundDescription": "Hangok lejátszása az alkalmazásban és a háttérértesítéseknél.",
++        "notificationTone_default": "Rendszer alapértelmezése",
++        "notificationTone_bell": "Csengő",
++        "notificationTone_chime": "Harangjáték",
++        "notificationTone_pulse": "Pulzus",
++        "notificationTone_silent": "Néma",
++        "oxNotificationPreview": "Titkosított üzenetek előnézete",
++        "oxNotificationPreviewDescription": "Az üzenetek tartalmának megjelenítése az értesítésekben. Az iOS beállításaitól függően a zárolási képernyőn is megjelenhet.",
++        "oxNotificationPreviewFailed": "Az előnézetek nem kapcsolhatók be. Ellenőrizze, hogy az OpenPGP és a mentett kapcsolat elérhető-e.",
++        "oxNotificationPreviewNeedsPassword": "Adja meg a jelszavát, hogy az értesítési bővítmény lekérhesse a titkosított üzeneteket.",
++        "oxNotificationPreviewKeyUnavailable": "Az OpenPGP-kulcsod nem használható előnézetekhez. Ellenőrizd, hogy az OpenPGP fel van-e oldva, és a kulcsodnak van-e le nem járt titkosító alkulcsa.",
++        "oxNotificationPreviewServerUnreachable": "Nem sikerült elérni a szervert az előnézetek beállításához. Ellenőrizd a kapcsolatot, és próbáld újra.",
++        "oxNotificationPreviewPolicyRefused": "A kiszolgálód nem tudta teljesíteni a beállított minimális kapcsolatszintet, ezért az előnézetek nem lettek beállítva. Az értesítések általánosak maradnak.",
++        "oxNotificationPreviewPolicyUnsupported": "Ez az eszköz nem tudja nyújtani a beállított minimális kapcsolati szintet, ezért az előnézetek nem lettek beállítva. Az értesítések általánosak maradnak.",
++        "oxNotificationPreviewCertificateUntrusted": "A kiszolgáló tanúsítványát elutasították, ezért az előnézetek nem lettek beállítva. Az értesítések általánosak maradnak.",
++        "oxNotificationPreviewPasswordRefused": "A szerver elutasította ezt a jelszót.",
++        "oxNotificationPreviewPasswordSubmit": "Előnézetek bekapcsolása",
+         "title": "Beállítások",
+         "categories": {
+             "profile": "Profil",
+@@ -912,7 +948,8 @@
+             "encryption": "Titkosítás",
+             "privacy": "Adatvédelem",
+             "mcp": "Claude-integráció",
+-            "advanced": "Speciális"
++            "advanced": "Speciális",
++            "firewall": "Firewall"
+         },
+         "categoryDescriptions": {
+             "profile": "Profilod, fiókod és a csatlakoztatott eszközök.",
+@@ -926,7 +963,8 @@
+             "storage": "Az eszközön gyorsítótárazott médiafájlok és az általuk elfoglalt hely.",
+             "updates": "Tartsd naprakészen a Fluuxot.",
+             "mcp": "A helyi Claude-híd beállításai.",
+-            "advanced": "Fejlesztői eszközök és diagnosztika."
++            "advanced": "Fejlesztői eszközök és diagnosztika.",
++            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
+         },
+         "groups": {
+             "general": "Általános",
+@@ -1339,7 +1377,8 @@
+             "unlockPassphraseMismatch": "A jelszavak nem egyeznek",
+             "unlockPassphraseTooShort": "A jelszónak legalább 8 karakterből kell állnia",
+             "lockedBannerBody": "A titkosítási kulcs zárolva van. Add meg a jelszavad a titkosítás aktiválásához erre a munkamenetre.",
+-            "rotateNotSupportedWeb": "A kulcsrotáció nem elérhető weben. Használd az asztali alkalmazást."
++            "rotateNotSupportedWeb": "A kulcsrotáció nem elérhető weben. Használd az asztali alkalmazást.",
++            "experimental": "Kísérleti"
+         },
+         "mediaAutoDownload": "Médiatartalmak automatikus letöltése",
+         "mediaAutoDownloadDescription": "Válassza meg, mikor töltődjön be automatikusan a kép, videó és a fájl.",
+@@ -1408,6 +1447,18 @@
+             "descriptionWindows": "Ha engedélyezve van, a Fluux kis méretre állításkor vagy bezáráskor a rendszertálcára kerül.",
+             "descriptionLinux": "Ha engedélyezve van, a Fluux bezáráskor a rendszertálcára kerül, ha ez támogatott. A kis méretre állítás az asztal szokásos működését követi.",
+             "unavailableLinux": "Nem érhető el kompatibilis rendszertálca. A Fluux bezárása kilép az alkalmazásból."
++        },
++        "firewall": {
++            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
++            "placeholder": "Enter an IPv4 address or port (1-65535)",
++            "add": "Add",
++            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
++            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
++            "duplicate": "Entry already exists",
++            "empty": "No manual drop entries yet",
++            "ipBadge": "IP",
++            "portBadge": "Port",
++            "remove": "Remove"
+         }
+     },
+     "update": {
+@@ -1843,7 +1894,11 @@
+         "allow_subscription": "Felhasználók feliratkozhatnak a szoba üzeneteire anélkül, hogy jelen lennének. A feliratkozók üzeneteket kapnak a szobához való csatlakozás nélkül, hasznos mobil kliensek vagy értesítések számára.",
+         "muc#roomconfig_voicerequestmininterval": "Minimális várakozási idő (másodpercben) ugyanazon látogató szólásjog-kérelmei között.",
+         "enable_hats": "Jelvények megjelenítésének engedélyezése a résztvevők neve mellett, amelyek különleges szerepköröket vagy hovatartozást jeleznek.",
+-        "mam": "Üzenetarchívum (MAM) engedélyezése, hogy a kliensek korábbi üzeneteket kérhessenek le csatlakozáskor vagy újracsatlakozáskor. Ez az előzmény, amelyet a résztvevők a csevegőalkalmazásukban látnak."
++        "mam": "Üzenetarchívum (MAM) engedélyezése, hogy a kliensek korábbi üzeneteket kérhessenek le csatlakozáskor vagy újracsatlakozáskor. Ez az előzmény, amelyet a résztvevők a csevegőalkalmazásukban látnak.",
++        "allow_visitor_status": "Látogatók állapotüzenetet csatolhatnak a jelenlétükhöz.",
++        "allow_visitor_nickchange": "Látogatók megváltoztathatják a becenevüket a szobában.",
++        "allow_voice_requests": "Látogatók moderált szobában szólási jogot kérhetnek.",
++        "voice_request_min_interval": "Minimális várakozási idő (másodpercben) ugyanazon látogató szólásjog-kérelmei között."
+     },
+     "tabCoordination": {
+         "alreadyOpen": "A Fluux már nyitva van egy másik lapon",

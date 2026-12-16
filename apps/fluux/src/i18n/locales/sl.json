@@ -46,14 +46,14 @@
             "notReviewable": "To potrdilo je poteklo ali je izdano za drugo ime, zato mu ni mogoče zaupati.",
             "failed": "Tega koraka ni bilo mogoče dokončati: {{error}}"
         },
-        "title": "Fluux Messenger",
-        "subtitle": "Povežite se s svojim XMPP strežnikom",
+        "title": "FluuxTier",
+        "subtitle": "Povežite se s klepetalnicami in zgradite svoje omrežje",
         "jidLabel": "JID (Jabber ID)",
         "jidPlaceholder": "uporabnik@primer.si",
         "jidInvalid": "Vnesite JID v obliki ime@example.com",
         "passwordLabel": "Geslo",
         "serverLabel": "Strežnik (neobvezno)",
-        "serverPlaceholder": "wss://chat.primer.si/ws",
+        "serverPlaceholder": "wss://chat.primer.si:5443/ws",
         "serverPlaceholderDesktop": "primer.si ali tls://gostitelj:vrata",
         "serverHint": "Pustite prazno za uporabo domene iz JID",
         "serverHintDesktop": "Pustite prazno za samodejno zaznavo. Podpira domeno, tls://gostitelj:vrata, tcp://gostitelj:vrata",
@@ -86,7 +86,33 @@
                 "changed": "Strežnik je poslal drugo potrdilo, kot ste mu zaupali za ta račun, zato je bila prijava ustavljena. Preden zaupate novemu, se posvetujte s skrbnikom strežnika."
             }
         },
-        "advancedMode": "Napredni način"
+        "advancedMode": "Napredni način",
+        "noAccount": "No account? Register a new one",
+        "backToLogin": "Back to login",
+        "registerHint": "Create a new account on the server (in-band registration over a separate connection; your current session is not affected).",
+        "usernameLabel": "Username",
+        "usernamePlaceholder": "letters / digits / . _ -",
+        "passwordConfirmLabel": "Confirm password",
+        "registerServerLabel": "Server",
+        "registerServerHint": "Vnesite domeno (WebSocket privzeti vrata 5443) ali celoten naslov wss://; pogoste poti (/ws, /xmpp, /xmpp-websocket) se preizkusijo samodejno",
+        "registerAction": "Register",
+        "registering": "Registering…",
+        "registerSuccess": "Account created! Your credentials are filled in — click \"Connect\" to sign in.",
+        "registerErrors": {
+            "mismatch": "The two passwords do not match",
+            "conflict": "That username is already taken, try another one",
+            "not-acceptable": "The username or password does not meet the server's requirements (the password may be too simple)",
+            "not-allowed": "The server does not allow new registrations",
+            "unavailable": "In-band registration is disabled on this server",
+            "constraint": "Registration is rate-limited by the server, please try again later",
+            "timeout": "Registration timed out, check the server address and try again",
+            "network": "Network error: could not establish a registration connection",
+            "server-unreachable": "Strežnika ni mogoče doseči. Preverite naslov in vrata, pravila požarnega zidu/preusmerjanja vrat ter ali se domena iz vašega omrežja pravilno razreši.",
+            "ws-path-not-found": "Strežnik se odziva, toda vse standardne poti WebSocket so bile zavrnjene (404). Na strežniku nastavite upravljalnik WebSocket (ejabberd: request_handlers s /ws: ejabberd_http_ws) in znova zaženite ejabberd. Ko odprete naslov v brskalniku, naj se prikaže informativna stran WebSocket.",
+            "stream-error": "Strežnik je zavrnil registracijski tok (glejte diagnostiko spodaj).",
+            "malformed": "Invalid input: the username may only contain letters/digits/._- and the server must be a domain",
+            "unknown": "Registration failed, please try again later"
+        }
     },
     "sidebar": {
         "updateAvailable": "Posodobitev je na voljo",
@@ -137,7 +163,8 @@
         "monthsAgo": "pred {{count}} mes",
         "yearsAgo": "pred {{count}} leti",
         "yearsAgo_one": "pred {{count}} letom",
-        "yearsAgo_two": "pred {{count}} letoma"
+        "yearsAgo_two": "pred {{count}} letoma",
+        "idle": "Neaktiven"
     },
     "status": {
         "reconnecting": "Ponovno povezovanje...",
@@ -879,32 +906,41 @@
         "showLinkImage": "Prikaži sliko",
         "emojiSuggestions": "Predlogi emojijev",
         "saveMessage": "Shrani sporočilo",
-        "removeFromSaved": "Odstrani iz shranjenih"
+        "removeFromSaved": "Odstrani iz shranjenih",
+        "keyChangeBanner": {
+            "title": "Šifrirni ključ uporabnika {{name}} se je spremenil",
+            "body": "Zdi se, da je ta stik zamenjal svoj šifrirni ključ. Novi prstni odtis lahko preverite za obnovitev polnega zaupanja ali ga sprejmete brez preverjanja za nadaljevanje z osnovnim zaupanjem.",
+            "reVerify": "Znova preveri",
+            "encryptionBlocked": "Šifriranje je zaustavljeno za ta pogovor, dokler ne razrešite spremembe.",
+            "acceptWithoutVerifying": "Sprejmi brez preverjanja",
+            "acceptedWithoutVerifying": "Nov ključ sprejet. Sogovornik ni preverjen",
+            "acceptFailed": "Novega ključa ni bilo mogoče sprejeti. Poskusite znova"
+        }
     },
     "dates": {
         "today": "Danes",
         "yesterday": "Včeraj"
     },
     "settings": {
-    "nativeNotificationTone": "Zvok obvestil",
-    "nativeNotificationToneDescription": "Izberite zvok obvestil v ozadju. Tiho ohrani zvoke v aplikaciji.",
-    "nativeSoundDescription": "Predvajaj zvoke v aplikaciji in za obvestila v ozadju.",
-    "notificationTone_default": "Sistemsko privzeto",
-    "notificationTone_bell": "Zvonec",
-    "notificationTone_chime": "Zvončki",
-    "notificationTone_pulse": "Pulz",
-    "notificationTone_silent": "Tiho",
-    "oxNotificationPreview": "Predogledi šifriranih sporočil",
-    "oxNotificationPreviewDescription": "Prikaži vsebino sporočil v obvestilih. Glede na nastavitve iOS se lahko prikaže tudi na zaklenjenem zaslonu.",
-    "oxNotificationPreviewFailed": "Predogledov ni bilo mogoče omogočiti. Preverite, ali sta OpenPGP in shranjena povezava na voljo.",
-    "oxNotificationPreviewNeedsPassword": "Vnesite geslo, da bo razširitev obvestil lahko pridobivala šifrirana sporočila.",
-    "oxNotificationPreviewKeyUnavailable": "Vašega ključa OpenPGP ni mogoče uporabiti za predoglede. Preverite, ali je OpenPGP odklenjen in ali ima ključ podključ za šifriranje, ki ni potekel.",
-    "oxNotificationPreviewServerUnreachable": "Za nastavitev predogledov ni bilo mogoče vzpostaviti povezave s strežnikom. Preverite povezavo in poskusite znova.",
-    "oxNotificationPreviewPolicyRefused": "Vaš strežnik ni mogel izpolniti izbrane najnižje ravni povezave, zato predogledi niso nastavljeni. Obvestila ostajajo splošna.",
-    "oxNotificationPreviewPolicyUnsupported": "Ta naprava ne more ponuditi vaše najnižje ravni povezave, zato predogledi niso bili nastavljeni. Obvestila ostajajo splošna.",
-    "oxNotificationPreviewCertificateUntrusted": "Potrdilo strežnika je bilo zavrnjeno, zato predogledi niso bili nastavljeni. Obvestila ostajajo splošna.",
-    "oxNotificationPreviewPasswordRefused": "Strežnik je zavrnil to geslo.",
-    "oxNotificationPreviewPasswordSubmit": "Vklopi predoglede",
+        "nativeNotificationTone": "Zvok obvestil",
+        "nativeNotificationToneDescription": "Izberite zvok obvestil v ozadju. Tiho ohrani zvoke v aplikaciji.",
+        "nativeSoundDescription": "Predvajaj zvoke v aplikaciji in za obvestila v ozadju.",
+        "notificationTone_default": "Sistemsko privzeto",
+        "notificationTone_bell": "Zvonec",
+        "notificationTone_chime": "Zvončki",
+        "notificationTone_pulse": "Pulz",
+        "notificationTone_silent": "Tiho",
+        "oxNotificationPreview": "Predogledi šifriranih sporočil",
+        "oxNotificationPreviewDescription": "Prikaži vsebino sporočil v obvestilih. Glede na nastavitve iOS se lahko prikaže tudi na zaklenjenem zaslonu.",
+        "oxNotificationPreviewFailed": "Predogledov ni bilo mogoče omogočiti. Preverite, ali sta OpenPGP in shranjena povezava na voljo.",
+        "oxNotificationPreviewNeedsPassword": "Vnesite geslo, da bo razširitev obvestil lahko pridobivala šifrirana sporočila.",
+        "oxNotificationPreviewKeyUnavailable": "Vašega ključa OpenPGP ni mogoče uporabiti za predoglede. Preverite, ali je OpenPGP odklenjen in ali ima ključ podključ za šifriranje, ki ni potekel.",
+        "oxNotificationPreviewServerUnreachable": "Za nastavitev predogledov ni bilo mogoče vzpostaviti povezave s strežnikom. Preverite povezavo in poskusite znova.",
+        "oxNotificationPreviewPolicyRefused": "Vaš strežnik ni mogel izpolniti izbrane najnižje ravni povezave, zato predogledi niso nastavljeni. Obvestila ostajajo splošna.",
+        "oxNotificationPreviewPolicyUnsupported": "Ta naprava ne more ponuditi vaše najnižje ravni povezave, zato predogledi niso bili nastavljeni. Obvestila ostajajo splošna.",
+        "oxNotificationPreviewCertificateUntrusted": "Potrdilo strežnika je bilo zavrnjeno, zato predogledi niso bili nastavljeni. Obvestila ostajajo splošna.",
+        "oxNotificationPreviewPasswordRefused": "Strežnik je zavrnil to geslo.",
+        "oxNotificationPreviewPasswordSubmit": "Vklopi predoglede",
         "title": "Nastavitve",
         "categories": {
             "profile": "Profil",
@@ -918,7 +954,8 @@
             "encryption": "Šifriranje",
             "privacy": "Zasebnost",
             "mcp": "Integracija s Claude",
-            "advanced": "Napredno"
+            "advanced": "Napredno",
+            "firewall": "Firewall"
         },
         "categoryDescriptions": {
             "profile": "Vaš profil, račun in povezane naprave.",
@@ -932,7 +969,8 @@
             "storage": "Predstavnost v predpomnilniku te naprave in prostor, ki ga zaseda.",
             "updates": "Poskrbite, da bo Fluux posodobljen.",
             "mcp": "Nastavitve lokalnega mostu Claude.",
-            "advanced": "Orodja za razvijalce in diagnostika."
+            "advanced": "Orodja za razvijalce in diagnostika.",
+            "firewall": "Keep specific IP ranges reachable through the EasyTier tunnel"
         },
         "groups": {
             "general": "Splošno",
@@ -1345,7 +1383,8 @@
             "unlockPassphraseMismatch": "Gesli se ne ujemata",
             "unlockPassphraseTooShort": "Geslo mora imeti vsaj 8 znakov",
             "lockedBannerBody": "Šifrirni ključ je zaklenjen. Vnesite geslo za aktivacijo šifriranja za to sejo.",
-            "rotateNotSupportedWeb": "Rotacija ključev v spletu ni na voljo. Uporabite namizno aplikacijo."
+            "rotateNotSupportedWeb": "Rotacija ključev v spletu ni na voljo. Uporabite namizno aplikacijo.",
+            "experimental": "Eksperimentalno"
         },
         "mediaAutoDownload": "Samodejni prenos predstavnosti",
         "mediaAutoDownloadDescription": "Izberite, kdaj se slike, videi in datoteke naložijo samodejno.",
@@ -1414,6 +1453,18 @@
             "descriptionWindows": "Ko je omogočeno, se Fluux ob minimiziranju ali zapiranju skrije v sistemsko vrstico.",
             "descriptionLinux": "Ko je omogočeno, se Fluux ob zapiranju skrije v sistemsko vrstico, če je podprta. Minimiziranje ohrani običajno vedenje namizja.",
             "unavailableLinux": "Združljiva sistemska vrstica ni na voljo. Ob zapiranju se bo Fluux končal."
+        },
+        "firewall": {
+            "description": "Manually add IP addresses or ports to drop. Changes hot-patch the running ACL immediately (without interrupting the VPN) and are saved locally, restored after a restart.",
+            "placeholder": "Enter an IPv4 address or port (1-65535)",
+            "add": "Add",
+            "hint": "A valid IPv4 drops all traffic for that IP; a number (1-65535) drops traffic destined to that port.",
+            "invalidEntry": "Invalid entry: enter a valid IPv4 address or a port between 1 and 65535",
+            "duplicate": "Entry already exists",
+            "empty": "No manual drop entries yet",
+            "ipBadge": "IP",
+            "portBadge": "Port",
+            "remove": "Remove"
         }
     },
     "update": {
@@ -1849,7 +1900,11 @@
         "allow_subscription": "Dovoli uporabnikom naročanje na sporočila sobe brez prisotnosti. Naročniki prejemajo sporočila brez pridružitve sobi, uporabno za mobilne odjemalce ali obvestila.",
         "muc#roomconfig_voicerequestmininterval": "Najmanjši čakalni čas (v sekundah) med zahtevami za govor istega obiskovalca.",
         "enable_hats": "Omogoči prikaz značk ob imenih udeležencev, ki prikazujejo posebne vloge ali pripadnosti.",
-        "mam": "Omogoči arhiv sporočil (MAM), da lahko odjemalci pridobijo pretekla sporočila ob pridružitvi ali ponovni povezavi. To je zgodovina, ki jo udeleženci vidijo v svoji aplikaciji za klepet."
+        "mam": "Omogoči arhiv sporočil (MAM), da lahko odjemalci pridobijo pretekla sporočila ob pridružitvi ali ponovni povezavi. To je zgodovina, ki jo udeleženci vidijo v svoji aplikaciji za klepet.",
+        "allow_visitor_status": "Dovoli obiskovalcem, da vključijo sporočilo o stanju v svojo prisotnost.",
+        "allow_visitor_nickchange": "Dovoli obiskovalcem, da spremenijo vzdevek v sobi.",
+        "allow_voice_requests": "Dovoli obiskovalcem v moderirani sobi, da zahtevajo dovoljenje za govor.",
+        "voice_request_min_interval": "Najmanjši čakalni čas (v sekundah) med zahtevami za govor istega obiskovalca."
     },
     "tabCoordination": {
         "alreadyOpen": "Fluux je že odprt v drugem zavihku",

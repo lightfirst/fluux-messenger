@@ -1,0 +1,21 @@
+diff --git a/apps/fluux/src/App.tsx b/apps/fluux/src/App.tsx
+index 2b518eae8..2be234e54 100644
+--- a/apps/fluux/src/App.tsx
++++ b/apps/fluux/src/App.tsx
+@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
+ import { Routes, Route, Navigate } from 'react-router'
+ import { useTranslation } from 'react-i18next'
+ import { useForgetWrapOnAccountChange } from '@/hooks/useForgetWrapOnAccountChange'
++import { useEasyTierBridge } from './easytier/useEasyTierBridge'
+ import { useWrapIdentityAliases } from '@/hooks/useWrapIdentityAliases'
+ import { useConnectionStatus, useXMPPContext } from '@fluux/sdk'
+ import type { E2EEManager } from '@fluux/sdk'
+@@ -94,6 +95,8 @@ function App() {
+   const { client } = useXMPPContext()
+   useEffect(() => installStartupCleanup(() => client.disconnect()), [client])
+   useMcpBridge(client)
++  // EasyTier 宿主桥：登录/登出上报、IP 广播与展示数据（仅在 iframe 内激活）
++  useEasyTierBridge(client)
+   const { t } = useTranslation()
+   const addToast = useToastStore((s) => s.addToast)
+   const tabCoordination = useTabCoordination(() => {

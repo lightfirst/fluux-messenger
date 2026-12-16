@@ -1,0 +1,21 @@
+diff --git a/apps/fluux/src/components/SettingsView.tsx b/apps/fluux/src/components/SettingsView.tsx
+index 6aa3fbda0..2503110d7 100644
+--- a/apps/fluux/src/components/SettingsView.tsx
++++ b/apps/fluux/src/components/SettingsView.tsx
+@@ -13,6 +13,7 @@ import {
+   StorageSettings,
+   EncryptionSettings,
+   PrivacySettings,
++  FirewallSettings,
+   AdvancedSettings,
+   McpSettings,
+   SETTINGS_CATEGORIES,
+@@ -71,6 +72,8 @@ export function SettingsView({ onBack, onSubPageBack, showOverview = false }: Se
+         return <NotificationsSettings />
+       case 'privacy':
+         return <PrivacySettings />
++      case 'firewall':
++        return <FirewallSettings />
+       case 'updates':
+         // Platform availability is handled by resolveSettingsCategory above
+         // (updaterOnly config), so this case only renders where it applies.

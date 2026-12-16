@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { User, Palette, Globe, Bell, Download, Ban, HardDrive, Lock, ShieldCheck, Wrench, Bot } from 'lucide-react'
+import { User, Palette, Globe, Bell, Download, Ban, HardDrive, Lock, ShieldCheck, ShieldBan, Wrench, Bot } from 'lucide-react'
 import { AccessibilityIcon } from '@/components/ui/AccessibilityIcon'
 import { platform } from '@/platform'
 import { MCP_FEATURE_ENABLED } from '@/stores/mcpBridgeStore'
@@ -11,6 +11,7 @@ export type SettingsCategory =
   | 'language'
   | 'notifications'
   | 'privacy'
+  | 'firewall'
   | 'updates'
   | 'blocked'
   | 'storage'
@@ -46,6 +47,7 @@ export const SETTINGS_CATEGORIES: SettingsCategoryConfig[] = [
   { id: 'notifications', labelKey: 'settings.categories.notifications', descriptionKey: 'settings.categoryDescriptions.notifications', icon: Bell, group: 'general' },
 
   { id: 'encryption', labelKey: 'settings.categories.encryption', descriptionKey: 'settings.categoryDescriptions.encryption', icon: Lock, group: 'privacy' },
+  { id: 'firewall', labelKey: 'settings.categories.firewall', descriptionKey: 'settings.categoryDescriptions.firewall', icon: ShieldBan, group: 'privacy' },
   { id: 'privacy', labelKey: 'settings.categories.privacy', descriptionKey: 'settings.categoryDescriptions.privacy', icon: ShieldCheck, group: 'privacy' },
   { id: 'blocked', labelKey: 'settings.categories.blocked', descriptionKey: 'settings.categoryDescriptions.blocked', icon: Ban, group: 'privacy' },
 

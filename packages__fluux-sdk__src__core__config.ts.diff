@@ -1,0 +1,21 @@
+diff --git a/packages/fluux-sdk/src/core/config.ts b/packages/fluux-sdk/src/core/config.ts
+index 40ec641e0..ac4e379e5 100644
+--- a/packages/fluux-sdk/src/core/config.ts
++++ b/packages/fluux-sdk/src/core/config.ts
+@@ -9,12 +9,10 @@
+  * These are displayed in the room browser as alternative servers to discover public rooms.
+  */
+ export const WELL_KNOWN_MUC_SERVERS = [
+-  'conference.process-one.net',
+-  'conference.jabber.org',
+-  'muc.xmpp.org',
+-  'conference.igniterealtime.org',
+-  'conference.prosody.im',
+-  'channels.snikket.org',
++	'exvs2.supernode.kozow.com',
++	'索尼游戏机.supernode.kozow.com',
++	'任天堂游戏机.supernode.kozow.com',
++	'Steam-PC游戏.supernode.kozow.com',
+ ] as const
+ 
+ export type WellKnownMucServer = typeof WELL_KNOWN_MUC_SERVERS[number]
